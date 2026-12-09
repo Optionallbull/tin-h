@@ -970,13 +970,240 @@
     }));
   }
 
+  /* ------------------------------------------------------------------------
+     7. LỚP PHỦ CANVAS2D TRÊN ẢNH BÌA HERO (MƯA ĐỘNG + ĐÈN NGỦ + ĐÈN PIN)
+     ------------------------------------------------------------------------ */
+  function startHeroOverlay(canvas) {
+    if (!canvas || !canvas.getContext) return;
+    canvas.width = 1280;
+    canvas.height = 720;
+    var ctx = canvas.getContext('2d');
+
+    var rng = mulberry32(9915);
+    var drops = [];
+    for (var i = 0; i < 64; i++) {
+      drops.push({
+        x: canvas.width * (0.52 + rng() * 0.34),
+        y: canvas.height * (0.04 + rng() * 0.68),
+        len: 14 + rng() * 28,
+        vy: 1.8 + rng() * 2.8,
+        a: 0.14 + rng() * 0.28,
+      });
+    }
+    var motes = [];
+    for (var m = 0; m < 28; m++) {
+      motes.push({
+        x: canvas.width * (0.35 + rng() * 0.6),
+        y: canvas.height * (0.15 + rng() * 0.72),
+        r: 0.9 + rng() * 1.9,
+        vx: (rng() - 0.5) * 0.25,
+        vy: -0.12 - rng() * 0.22,
+        a: 0.15 + rng() * 0.35,
+      });
+    }
+
+    var pointer = { x: 0.65, y: 0.48, active: false };
+    var parent = canvas.parentElement;
+    if (parent && parent.addEventListener) {
+      parent.addEventListener('pointermove', function (ev) {
+        var r = canvas.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        pointer.x = (ev.clientX - r.left) / r.width;
+        pointer.y = (ev.clientY - r.top) / r.height;
+        pointer.active = true;
+      });
+      parent.addEventListener('pointerleave', function () { pointer.active = false; });
+    }
+
+    var reduced = typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || typeof requestAnimationFrame !== 'function') return;
+
+    var visible = true;
+    var t = 0;
+    if (typeof IntersectionObserver !== 'undefined') {
+      var obs = new IntersectionObserver(function (entries) {
+        visible = entries[0] && entries[0].isIntersecting;
+      });
+      obs.observe(canvas);
+    }
+
+    var rafId = 0;
+    function tick() {
+      rafId = requestAnimationFrame(tick);
+      if (!visible) return;
+      t += 0.028;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Nhịp thở ánh đèn ngủ tungsten bên khung cửa sổ
+      var glow = 0.08 + Math.sin(t * 1.3) * 0.035 + Math.sin(t * 3.8) * 0.015;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      var lampG = ctx.createRadialGradient(
+        canvas.width * 0.72, canvas.height * 0.54, 10,
+        canvas.width * 0.72, canvas.height * 0.54, canvas.width * 0.22
+      );
+      lampG.addColorStop(0, 'rgba(242, 178, 88,' + glow.toFixed(3) + ')');
+      lampG.addColorStop(1, 'rgba(242, 178, 88, 0)');
+      ctx.fillStyle = lampG;
+      ctx.beginPath();
+      ctx.arc(canvas.width * 0.72, canvas.height * 0.54, canvas.width * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Luồng đèn pin pháp y teal bám con trỏ
+      if (pointer.active) {
+        var gx = pointer.x * canvas.width;
+        var gy = pointer.y * canvas.height;
+        var fl = ctx.createRadialGradient(gx, gy, 8, gx, gy, 200);
+        fl.addColorStop(0, 'rgba(73, 197, 182, 0.16)');
+        fl.addColorStop(1, 'rgba(73, 197, 182, 0)');
+        ctx.fillStyle = fl;
+        ctx.beginPath();
+        ctx.arc(gx, gy, 200, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Hạt bụi li ti lơ lửng trong luồng đèn
+      ctx.save();
+      for (var m = 0; m < motes.length; m++) {
+        var mt = motes[m];
+        mt.x += mt.vx + Math.sin(t + m) * 0.08;
+        mt.y += mt.vy;
+        if (mt.y < canvas.height * 0.1) { mt.y = canvas.height * 0.85; }
+        ctx.fillStyle = 'rgba(248, 226, 186,' + (mt.a * (0.6 + 0.4 * Math.sin(t * 1.6 + m))).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(mt.x, mt.y, mt.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Mưa rơi chéo ngoài ô cửa kính
+      ctx.strokeStyle = 'rgba(155, 224, 218, 0.34)';
+      ctx.lineWidth = 1.15;
+      for (var i = 0; i < drops.length; i++) {
+        var d = drops[i];
+        d.y += d.vy;
+        d.x -= d.vy * 0.14;
+        if (d.y > canvas.height * 0.7) {
+          d.y = canvas.height * 0.05;
+          d.x = canvas.width * (0.54 + ((i * 29) % 100) / 310);
+        }
+        ctx.globalAlpha = d.a;
+        ctx.beginPath();
+        ctx.moveTo(d.x, d.y);
+        ctx.lineTo(d.x - d.len * 0.14, d.y + d.len);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    rafId = requestAnimationFrame(tick);
+    return function stop() { cancelAnimationFrame(rafId); };
+  }
+
+  /* ------------------------------------------------------------------------
+     8. SÓNG ÂM HỘP THƯ THOẠI SIMULACRA (CANVAS2D AUDIO WAVEFORM)
+     ------------------------------------------------------------------------ */
+  function drawWaveform(canvas, progress, playing) {
+    if (!canvas || !canvas.getContext) return;
+    var w = canvas.width || 340;
+    var h = canvas.height || 54;
+    var ctx = canvas.getContext('2d');
+    var rng = mulberry32(1820);
+
+    ctx.fillStyle = '#04080a';
+    ctx.fillRect(0, 0, w, h);
+
+    var bars = 46;
+    var gap = w / bars;
+    var t = Date.now() * 0.008;
+    for (var i = 0; i < bars; i++) {
+      var frac = i / bars;
+      var baseH = 0.18 + rng() * 0.72;
+      var pulse = playing ? (0.72 + 0.32 * Math.sin(t + i * 0.55)) : 1;
+      var bh = Math.max(4, baseH * pulse * (h - 14));
+      var x = i * gap + 2;
+      var y = (h - bh) * 0.5;
+      ctx.fillStyle = frac <= progress ? '#49c5b6' : 'rgba(135, 165, 173, 0.28)';
+      ctx.fillRect(x, y, Math.max(2, gap - 3), bh);
+    }
+    // Kim phát màu đỏ
+    var px = Math.max(1, Math.min(w - 2, progress * w));
+    ctx.fillStyle = '#d43b32';
+    ctx.fillRect(px, 2, 2, h - 4);
+  }
+
+  /* ------------------------------------------------------------------------
+     9. THẺ CHỨNG NHẬN PHÁ ÁN (XUẤT PNG 1200×630 BẰNG CANVAS2D)
+     ------------------------------------------------------------------------ */
+  function renderVictoryCard(canvas, rank, stats) {
+    if (!canvas || !canvas.getContext) return;
+    canvas.width = 1200;
+    canvas.height = 630;
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width, h = canvas.height;
+    var rng = mulberry32(20260414);
+
+    ctx.fillStyle = '#050506';
+    ctx.fillRect(0, 0, w, h);
+    for (var y = 0; y < h; y += 22) {
+      bristleStroke(ctx, -12, y, w + 12, y + (rng() - 0.5) * 6, {
+        color: '#0d1015', width: 28, alpha: 0.52, bristles: 11, rng: rng,
+      });
+    }
+    inkWash(ctx, w * 0.82, h * 0.25, 260, 220, '#49c5b6', 0.16, 0, rng);
+    inkWash(ctx, w * 0.18, h * 0.78, 240, 200, '#d43b32', 0.15, 0, rng);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(36, 36, w - 72, h - 72);
+
+    ctx.fillStyle = '#49c5b6';
+    ctx.font = '600 18px "JetBrains Mono", monospace';
+    ctx.fillText('HỒ SƠ SỐ 01 // TÂN AN HÒA · ĐÃ PHÁ ÁN', 76, 108);
+
+    ctx.fillStyle = '#f5f2eb';
+    ctx.font = '600 66px "Cormorant Garamond", Georgia, serif';
+    ctx.fillText('Mâm Cơm Giỗ Cuối Cùng', 76, 194);
+
+    waxPencil(ctx, 76, 218, 680, 218, '#d43b32', 3, 0.85, rng);
+
+    ctx.fillStyle = '#cfd4da';
+    ctx.font = '500 22px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('Người trực tiếp đổi viên K8: Trương Thị Lan (bị khống chế)', 76, 282);
+    ctx.fillText('Chủ mưu đứng sau: Nguyễn Thị Hạnh (Giám đốc Công ty Gia Hưng)', 76, 322);
+    ctx.fillText('Hạng điều tra viên: HẠNG ' + rank + '  ·  ' + stats, 76, 378);
+
+    ctx.fillStyle = '#8f969e';
+    ctx.font = '500 16px "JetBrains Mono", monospace';
+    ctx.fillText('TIN HỌC LỚP 10–11 · PYTHON AST WORKER · GEMINI AI · CANVAS2D', 76, 548);
+
+    // Con dấu sáp đỏ lớn ở góc phải
+    var sx = w - 210, sy = h - 190;
+    inkWash(ctx, sx, sy, 92, 92, '#7d1712', 0.96, 0.15, rng);
+    inkWash(ctx, sx - 4, sy - 4, 72, 72, '#d43b32', 0.85, -0.2, rng);
+    waxCircle(ctx, sx, sy, 68, 68, '#f5c7bc', rng);
+    ctx.fillStyle = '#fff5ec';
+    ctx.textAlign = 'center';
+    ctx.font = '700 44px "Cormorant Garamond", Georgia, serif';
+    ctx.fillText('HẠNG ' + rank, sx, sy + 6);
+    ctx.font = '600 14px "JetBrains Mono", monospace';
+    ctx.fillText('CASE CLOSED', sx, sy + 36);
+    ctx.textAlign = 'left';
+
+    filmGrain(ctx, w, h, rng);
+  }
+
   global.DossierArt = {
     startHeroLoop: startHeroLoop,
+    startHeroOverlay: startHeroOverlay,
     paintHeroBase: paintHeroBase,
     paintEvidencePlate: paintEvidencePlate,
     paintPortrait: paintPortrait,
     paintBrandSeal: paintBrandSeal,
     paintCorkboard: paintCorkboard,
+    drawWaveform: drawWaveform,
+    renderVictoryCard: renderVictoryCard,
     installBrushTextures: installBrushTextures,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -132,6 +132,62 @@
     return data;
   }
 
+  function sfx(name) {
+    if (window.NoirSound && typeof window.NoirSound[name] === 'function') {
+      window.NoirSound[name]();
+    }
+  }
+
+  var auditUseCode = true;
+  var vmState = { playing: false, progress: 0, timer: null };
+  var missionTargetTab = 'scene';
+
+  function updateMissionBar() {
+    var p = state.progress;
+    var txt = $('#missionText');
+    var btn = $('#missionJumpBtn');
+    if (!txt || !btn) return;
+    if (p.solved) {
+      txt.textContent = '✓ HỒ SƠ ĐÃ KHÉP — Bạn đã phá giải trọn vẹn vụ án! Bấm để xem lại Thẻ Chứng Nhận Phá Án.';
+      btn.textContent = 'Xem Chứng Nhận →';
+      missionTargetTab = 'victory';
+      return;
+    }
+    if (p.hotspots.length < 3) {
+      txt.textContent = '01 · Rê đèn UV trên 2 ảnh pháp y và bấm thu giữ đủ 3 vật chứng (' + p.hotspots.length + '/3).';
+      btn.textContent = 'Tới Tab 01 →';
+      missionTargetTab = 'scene';
+    } else if (!p.pythonAudit) {
+      txt.textContent = '02 · Sửa lỗi & biên dịch code Python AST lọc 9 lệnh rút ruột 1,8 tỷ từ bảng SAO_KE.';
+      btn.textContent = 'Tới Tab 02 →';
+      missionTargetTab = 'timeline';
+    } else if (!p.pythonDecode) {
+      txt.textContent = '02 · Viết & biên dịch 3 biểu thức Python giải mã tem nhị phân và xâu đảo ngược log_ma.';
+      btn.textContent = 'Tới Tab 02 →';
+      missionTargetTab = 'timeline';
+    } else if (!p.timelineSolved) {
+      txt.textContent = '02 · Gắn cờ đúng 2 mốc Camera có lời khai mâu thuẫn rồi bấm Đối chiếu bằng Python.';
+      btn.textContent = 'Tới Tab 02 →';
+      missionTargetTab = 'timeline';
+    } else if (!p.reconstructed) {
+      txt.textContent = '03 · Vào Điện Thoại Simulacra ghép lại 3 mảnh tin nhắn bị hỏng (P0).';
+      btn.textContent = 'Tới Tab 03 →';
+      missionTargetTab = 'phone';
+    } else if (!p.unlockedNote) {
+      txt.textContent = '03 · Nhập mã PIN 4 chữ số vừa giải từ Python / Hộp thư thoại để mở tệp mật (P1).';
+      btn.textContent = 'Tới Tab 03 →';
+      missionTargetTab = 'phone';
+    } else if (p.links.length < 3) {
+      txt.textContent = '04 · Nối đủ 3 cặp Dây Đỏ mâu thuẫn trên Bảng Obsidian (' + p.links.length + '/3).';
+      btn.textContent = 'Tới Tab 04 →';
+      missionTargetTab = 'board';
+    } else {
+      txt.textContent = '05 · Đặt chứng cứ thép lên bàn chất vấn nghi phạm bằng Gemini AI và nộp Phiếu Phá Án!';
+      btn.textContent = 'Tới Tab 05 →';
+      missionTargetTab = 'interrogate';
+    }
+  }
+
   /* ------------------------------------------------------------------------
      CẬP NHẬT TOPBAR & TRẠNG THÁI AI
      ------------------------------------------------------------------------ */
@@ -155,6 +211,7 @@
     $('#hotspotStatus').textContent = spots === 3
       ? '✓ Đã thu giữ đủ 3/3 vật chứng hiện trường'
       : 'Đã thu giữ ' + spots + '/3 vật chứng hiện trường';
+    updateMissionBar();
   }
 
   function updateAiStatusUI() {
@@ -284,6 +341,7 @@
     try {
       var res = await apiRequest('/api/inspect', 'POST', { spot_id: spotId });
       if (res.found && state.progress.hotspots.indexOf(spotId) === -1) {
+        sfx('shutter');
         state.progress.hotspots.push(spotId);
         persistProgress();
         renderForensicScenes();
@@ -417,11 +475,13 @@
     try {
       var res = await apiRequest('/api/timeline', 'POST', { flagged: state.progress.timelineFlagged });
       if (res.verified) {
+        sfx('compileOk');
         state.progress.timelineSolved = true;
         persistProgress();
         fb.className = 'feedback-bar ok';
         fb.textContent = '✓ ' + res.message;
       } else {
+        sfx('compileErr');
         fb.className = 'feedback-bar err';
         fb.textContent = '✕ ' + res.message;
       }
@@ -431,29 +491,79 @@
     }
   }
 
+  var loopAnimTimer = null;
+  function animateLedgerSteps(steps) {
+    var box = $('#pyLoopVis');
+    if (!box || !steps || !steps.length) return;
+    if (loopAnimTimer) clearInterval(loopAnimTimer);
+    box.hidden = false;
+    box.innerHTML =
+      '<div class="loop-vis-head">' +
+        '<span>VÒNG LẶP: for gd in SAO_KE (12 bản ghi)</span>' +
+        '<span id="loopCounter">tong_rut_ruot = 0 triệu</span>' +
+      '</div>' +
+      '<div class="loop-rows">' +
+        steps.map(function (st, idx) {
+          return (
+            '<div class="loop-row" id="lrow-' + idx + '">' +
+              '<span>' + esc(st.ma_gd) + ' · ' + esc(st.nguoi_nhan) + '</span>' +
+              '<span>' + (st.co_phieu_nhap_kho ? 'Có phiếu' : 'Không phiếu') + ' · ' + esc(st.so_tien) + 'tr</span>' +
+            '</div>'
+          );
+        }).join('') +
+      '</div>';
+
+    var idx = 0;
+    loopAnimTimer = setInterval(function () {
+      if (idx >= steps.length) {
+        clearInterval(loopAnimTimer);
+        loopAnimTimer = null;
+        return;
+      }
+      var st = steps[idx];
+      var row = $('#lrow-' + idx);
+      if (row) {
+        row.classList.add('scanning');
+        setTimeout(function (el, matched) {
+          el.classList.remove('scanning');
+          el.classList.add(matched ? 'hit' : 'skip');
+        }, 120, row, st.matched);
+      }
+      var cnt = $('#loopCounter');
+      if (cnt) cnt.textContent = 'tong_rut_ruot = ' + st.running_total + ' triệu';
+      idx++;
+    }, 90);
+  }
+
   async function submitPyAudit(ev) {
     ev.preventDefault();
     var out = $('#pyAuditOutput');
+    var payload = auditUseCode
+      ? { code: $('#pyCustomCode').value }
+      : { receiver: $('#pyRecv').value, operator: $('#pyOp').value, receipt_flag: $('#pyRcpt').value };
+
     try {
-      var res = await apiRequest('/api/python-audit', 'POST', {
-        receiver: $('#pyRecv').value,
-        operator: $('#pyOp').value,
-        receipt_flag: $('#pyRcpt').value,
-      });
+      var res = await apiRequest('/api/python-audit', 'POST', payload);
+      if (!res.compiled) {
+        sfx('compileErr');
+        out.className = 'py-output err';
+        out.innerHTML = '<strong>✕ Lỗi biên dịch Python (ast.parse):</strong><br><code>' + esc(res.syntax_error || res.message) + '</code>';
+        $('#pyLoopVis').hidden = true;
+        return;
+      }
+      sfx(res.solved ? 'compileOk' : 'compileErr');
       out.className = 'py-output ' + (res.solved ? 'ok' : 'err');
-      var chips = (res.matched_rows || []).map(function (r) {
-        return '<span class="ledger-chip">' + esc(r.ma_gd) + ' · ' + esc(r.nguoi_nhan) + ' · ' + esc(r.so_tien) + 'tr</span>';
-      }).join('');
       out.innerHTML =
         '<strong>' + (res.solved ? '✓ ' : '✕ ') + esc(res.message) + '</strong>' +
-        '<code class="sql-line">SQL lớp 11: ' + esc(res.sql_equiv) + '</code>' +
-        '<div>Kết quả lọc: <strong>' + esc(res.count) + ' giao dịch</strong> · Tổng: <strong>' + esc(res.total_million) + ' triệu</strong></div>' +
-        '<div class="ledger-chips">' + chips + '</div>';
+        '<code class="sql-line">AST đã biên dịch: ' + esc(res.ast_summary) + '  |  SQL: ' + esc(res.sql_equiv) + '</code>' +
+        '<div>Kết quả chạy vòng lặp: <strong>' + esc(res.count) + ' giao dịch khớp</strong> · Tổng: <strong>' + esc(res.total_million) + ' triệu</strong></div>';
+      animateLedgerSteps(res.steps || []);
       if (res.solved) {
         state.progress.pythonAudit = true;
         persistProgress();
       }
     } catch (err) {
+      sfx('compileErr');
       out.className = 'py-output err';
       out.textContent = err.message;
     }
@@ -464,17 +574,24 @@
     var out = $('#pyDecodeOutput');
     try {
       var res = await apiRequest('/api/python-decode', 'POST', {
-        binary_drug: $('#inpBinDrug').value,
-        sliced_account: $('#inpSliceAcc').value,
-        sliced_pin: $('#inpSlicePin').value,
+        expr_drug: $('#exprDrug').value,
+        expr_account: $('#exprAcc').value,
+        expr_pin: $('#exprPin').value,
       });
+      sfx(res.solved ? 'compileOk' : 'compileErr');
+      var o = res.outputs || {};
       out.className = 'py-output ' + (res.solved ? 'ok' : 'err');
-      out.innerHTML = '<strong>' + (res.solved ? '✓ ' : '✕ ') + esc(res.message) + '</strong>';
+      out.innerHTML =
+        '<strong>' + (res.solved ? '✓ ' : '✕ ') + esc(res.message) + '</strong>' +
+        '<code class="sql-line">&gt;&gt;&gt; ma_thuoc = ' + esc(JSON.stringify(o.drug)) +
+        '  |  tai_khoan = ' + esc(JSON.stringify(o.account)) +
+        '  |  ma_pin = ' + esc(JSON.stringify(o.pin)) + '</code>';
       if (res.solved) {
         state.progress.pythonDecode = true;
         persistProgress();
       }
     } catch (err) {
+      sfx('compileErr');
       out.className = 'py-output err';
       out.textContent = err.message;
     }
@@ -483,8 +600,14 @@
   /* ------------------------------------------------------------------------
      TAB 03: ĐIỆN THOẠI SIMULACRA (KHÔI PHỤC TIN NHẮN VỠ + HỘP THƯ THOẠI + PIN)
      ------------------------------------------------------------------------ */
+  function stopVoicemail() {
+    vmState.playing = false;
+    if (vmState.timer) { clearInterval(vmState.timer); vmState.timer = null; }
+  }
+
   function renderPhone() {
     if (!state.caseData) return;
+    stopVoicemail();
     var phone = state.caseData.phone;
     var puzzle = state.caseData.corrupted_chat;
     var screen = $('#phoneScreen');
@@ -564,6 +687,7 @@
 
         $$('.shard-btn', screen).forEach(function (btn) {
           btn.addEventListener('click', function () {
+            sfx('pinKey');
             var emptyIdx = state.shardSlots.indexOf(null);
             if (emptyIdx !== -1) {
               state.shardSlots[emptyIdx] = btn.dataset.shard;
@@ -586,8 +710,18 @@
       }
     } else if (state.activePhoneApp === 'calls') {
       var fam = phone.zalo_family;
+      var vmCall = phone.calls[0];
+      var otherCalls = phone.calls.slice(1);
       screen.innerHTML =
-        phone.calls.map(function (c) {
+        '<div class="voicemail-box">' +
+          '<div class="msg-meta"><strong>HỘP THƯ THOẠI · ' + esc(vmCall.name) + '</strong><span>' + esc(vmCall.time) + '</span></div>' +
+          '<div class="voicemail-ctrl">' +
+            '<button type="button" class="vm-play-btn" id="vmPlayBtn">▶ Phát</button>' +
+            '<canvas id="voicemailWave" class="vm-wave" width="320" height="46"></canvas>' +
+          '</div>' +
+          '<div id="vmCaption" class="vm-caption">Bấm "▶ Phát" hoặc kéo thanh sóng âm để nghe gỡ băng hộp thư thoại của Luật sư Trần Minh...</div>' +
+        '</div>' +
+        otherCalls.map(function (c) {
           return (
             '<div class="call-row">' +
               '<strong>' + esc(c.name) + ' · ' + esc(c.number) + '</strong>' +
@@ -607,6 +741,49 @@
             );
           }).join('') +
         '</div>';
+
+      var waveCv = $('#voicemailWave');
+      var vmCap = $('#vmCaption');
+      var vmBtn = $('#vmPlayBtn');
+      var vmLines = [
+        { at: 0.0, text: '[00:01] “Anh Phúc ơi, giữ sức khỏe tối nay nhé...”' },
+        { at: 0.34, text: '[00:03] “Đúng 09:00 sáng ngày 14 tháng 04 (14/04) anh qua Văn phòng Công chứng Tân An...”' },
+        { at: 0.7, text: '[00:06] “...để ký bản di chúc mới và bàn giao hồ sơ kiểm toán Gia Hưng nhé anh.”' },
+      ];
+      function updateVmUI() {
+        if (window.DossierArt) window.DossierArt.drawWaveform(waveCv, vmState.progress, vmState.playing);
+        var line = vmLines[0].text;
+        for (var i = 0; i < vmLines.length; i++) {
+          if (vmState.progress >= vmLines[i].at) line = vmLines[i].text;
+        }
+        if (vmState.progress > 0) vmCap.textContent = line;
+        vmBtn.textContent = vmState.playing ? '❚❚ Dừng' : '▶ Phát';
+      }
+      updateVmUI();
+      vmBtn.addEventListener('click', function () {
+        if (vmState.playing) {
+          stopVoicemail();
+          updateVmUI();
+          return;
+        }
+        if (vmState.progress >= 1) vmState.progress = 0;
+        vmState.playing = true;
+        sfx('pinKey');
+        vmState.timer = setInterval(function () {
+          vmState.progress = Math.min(1, vmState.progress + 0.025);
+          updateVmUI();
+          if (vmState.progress >= 1) {
+            stopVoicemail();
+            updateVmUI();
+          }
+        }, 120);
+      });
+      waveCv.addEventListener('click', function (ev) {
+        var r = waveCv.getBoundingClientRect();
+        if (!r.width) return;
+        vmState.progress = Math.max(0.02, Math.min(1, (ev.clientX - r.left) / r.width));
+        updateVmUI();
+      });
     } else {
       if (state.progress.unlockedNote) {
         var note = state.progress.unlockedNote;
@@ -663,24 +840,29 @@
   async function submitReconstruct() {
     var st = $('#restoreStatus');
     if (state.shardSlots.indexOf(null) !== -1) {
+      sfx('compileErr');
       if (st) st.textContent = 'Hãy xếp đủ cả 3 mảnh vào 3 ô bị hỏng trước khi khôi phục.';
       return;
     }
     try {
       var res = await apiRequest('/api/reconstruct', 'POST', { order: state.shardSlots });
       if (res.restored) {
+        sfx('compileOk');
         state.progress.reconstructed = true;
         persistProgress();
         renderPhone();
       } else if (st) {
+        sfx('glitch');
         st.textContent = res.message;
       }
     } catch (err) {
+      sfx('glitch');
       if (st) st.textContent = err.message;
     }
   }
 
   async function handlePinKey(key) {
+    sfx('pinKey');
     if (key === 'Xóa') {
       state.pinBuffer = state.pinBuffer.slice(0, -1);
       renderPhone();
@@ -701,24 +883,28 @@
   async function submitPin() {
     var st = $('#pinStatus');
     if (state.pinBuffer.length !== 4) {
+      sfx('compileErr');
       if (st) st.textContent = 'Nhập đủ 4 chữ số (DDMM).';
       return;
     }
     try {
       var res = await apiRequest('/api/decrypt', 'POST', { pin: state.pinBuffer });
       if (res.unlocked && res.note) {
+        sfx('compileOk');
         state.progress.unlockedNote = res.note;
         state.pinBuffer = '';
         persistProgress();
         renderPhone();
         renderVerdictForm();
       } else {
+        sfx('glitch');
         if (st) st.textContent = res.message || 'Sai mã PIN.';
         state.pinBuffer = '';
         var disp = $('#pinDisplay');
         if (disp) disp.textContent = '• • • •';
       }
     } catch (err) {
+      sfx('glitch');
       if (st) st.textContent = err.message;
     }
   }
@@ -771,6 +957,7 @@
   async function handlePinClick(pinId) {
     var fb = $('#boardFeedback');
     if (!state.selectedBoardId) {
+      sfx('pinKey');
       state.selectedBoardId = pinId;
       fb.className = 'feedback-inline';
       fb.textContent = 'Đang chọn ' + pinId + ' — bấm thẻ thứ hai để kéo dây đỏ...';
@@ -790,6 +977,7 @@
     try {
       var res = await apiRequest('/api/connect', 'POST', { a: a, b: b });
       if (res.matched && res.link) {
+        sfx('stringSnap');
         if (!state.progress.links.some(function (x) { return x.id === res.link.id; })) {
           state.progress.links.push(res.link);
           persistProgress();
@@ -797,10 +985,12 @@
         fb.className = 'feedback-inline';
         fb.textContent = '✓ ' + res.message;
       } else {
+        sfx('compileErr');
         fb.className = 'feedback-inline err';
         fb.textContent = '✕ ' + res.message;
       }
     } catch (err) {
+      sfx('compileErr');
       fb.className = 'feedback-inline err';
       fb.textContent = err.message;
     }
@@ -1043,8 +1233,32 @@
       var resBox = $('#verdictResult');
       resBox.hidden = false;
       resBox.className = 'verdict-result win';
-      resBox.textContent = state.progress.epilogue;
+      resBox.innerHTML =
+        '<div>' + esc(state.progress.epilogue) + '</div>' +
+        '<button type="button" class="btn btn-primary btn-sm" id="reopenVictoryBtn" style="margin-top:10px">Mở Thẻ Chứng Nhận Phá Án (PNG) →</button>';
+      var btn = $('#reopenVictoryBtn');
+      if (btn) btn.addEventListener('click', openVictoryModal);
     }
+  }
+
+  function openVictoryModal() {
+    var p = state.progress;
+    var pyDone = (p.pythonAudit ? 1 : 0) + (p.pythonDecode ? 1 : 0) + (p.timelineSolved ? 1 : 0);
+    var simDone = (p.reconstructed ? 1 : 0) + (p.unlockedNote ? 1 : 0);
+    var score = p.hotspots.length + pyDone + simDone + p.links.length;
+    var rank = score >= 10 ? 'S' : (score >= 6 ? 'A' : 'B');
+    var stats = 'Soi ảnh ' + p.hotspots.length + '/3 · Python ' + pyDone + '/3 · Simulacra ' + simDone + '/2 · Dây đỏ ' + p.links.length + '/3';
+
+    var badge = $('#victoryRankLabel');
+    if (badge) badge.textContent = 'HẠNG ' + rank;
+    var ep = $('#victoryEpilogue');
+    if (ep) ep.textContent = p.epilogue || 'Hồ sơ 01 đã được khép lại. Toàn bộ chuỗi bằng chứng khớp hoàn toàn.';
+    var cv = $('#victoryCardCanvas');
+    if (cv && window.DossierArt) window.DossierArt.renderVictoryCard(cv, rank, stats);
+
+    var dlg = $('#victoryModal');
+    if (dlg && !dlg.open) dlg.showModal();
+    sfx('victory');
   }
 
   async function submitVerdict(ev) {
@@ -1055,6 +1269,7 @@
     var resBox = $('#verdictResult');
 
     if (!executor || !mastermind || proofs.length !== 2) {
+      sfx('compileErr');
       resBox.hidden = false;
       resBox.className = 'verdict-result err';
       resBox.textContent = 'Hãy chọn đủ: Người đổi thuốc, Chủ mưu và đúng 2 chứng cứ buộc tội.';
@@ -1064,16 +1279,18 @@
       var res = await apiRequest('/api/solve', 'POST', { executor: executor, mastermind: mastermind, proofs: proofs });
       resBox.hidden = false;
       if (res.solved) {
-        resBox.className = 'verdict-result win';
-        resBox.textContent = res.epilogue || res.message;
         state.progress.solved = true;
         state.progress.epilogue = res.epilogue || res.message;
         persistProgress();
+        renderVerdictForm();
+        openVictoryModal();
       } else {
+        sfx('compileErr');
         resBox.className = 'verdict-result err';
         resBox.textContent = res.message;
       }
     } catch (err) {
+      sfx('compileErr');
       resBox.hidden = false;
       resBox.className = 'verdict-result err';
       resBox.textContent = err.message;
@@ -1165,10 +1382,79 @@
     if (window.DossierArt) {
       window.DossierArt.installBrushTextures();
       window.DossierArt.paintBrandSeal($('#brandSeal'));
-      window.DossierArt.startHeroLoop($('#heroCanvas'));
+      window.DossierArt.startHeroOverlay($('#heroCanvas'));
     }
 
     initModals();
+
+    var soundBtn = $('#soundToggleBtn');
+    if (soundBtn && window.NoirSound) {
+      soundBtn.addEventListener('click', function () {
+        var on = window.NoirSound.toggle();
+        soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        soundBtn.textContent = on ? 'Âm thanh: Bật' : 'Âm thanh: Tắt';
+        soundBtn.classList.toggle('btn-chip-teal', on);
+      });
+    }
+
+    var jumpBtn = $('#missionJumpBtn');
+    if (jumpBtn) {
+      jumpBtn.addEventListener('click', function () {
+        sfx('pinKey');
+        if (missionTargetTab === 'victory') {
+          openVictoryModal();
+          return;
+        }
+        switchTab(missionTargetTab);
+        var desk = $('#desk');
+        if (desk && desk.scrollIntoView) desk.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
+    var auditModeBtn = $('#auditModeToggle');
+    if (auditModeBtn) {
+      auditModeBtn.addEventListener('click', function () {
+        auditUseCode = !auditUseCode;
+        $('#auditCodeWrap').hidden = !auditUseCode;
+        $('#auditSelectWrap').hidden = auditUseCode;
+        auditModeBtn.textContent = auditUseCode ? 'Đổi sang chọn nhanh' : 'Đổi sang gõ code Python';
+      });
+    }
+
+    var auditHintBtn = $('#fillAuditHintBtn');
+    if (auditHintBtn) {
+      auditHintBtn.addEventListener('click', function () {
+        var out = $('#pyAuditOutput');
+        out.className = 'py-output';
+        out.innerHTML =
+          '<strong>Gợi ý cú pháp Python (Tin học 11):</strong> Dùng toán tử <code>and</code> để nối 2 điều kiện: đối tác phải là <code>"Gia Hưng"</code> và trạng thái phiếu nhập kho là <code>False</code> (viết hoa chữ F).<br>' +
+          '<code class="sql-line">Mẫu: gd["nguoi_nhan"] == "..." and gd["co_phieu_nhap_kho"] == False</code>';
+      });
+    }
+
+    var decodeHintBtn = $('#decodeHintBtn');
+    if (decodeHintBtn) {
+      decodeHintBtn.addEventListener('click', function () {
+        var out = $('#pyDecodeOutput');
+        out.className = 'py-output';
+        out.innerHTML =
+          '<strong>Gợi ý cú pháp Python (Tin học 10):</strong><br>' +
+          '<code class="sql-line">1) Ghép 2 byte nhị phân thành ASCII: chr(int(byte1, 2)) + chr(int(byte2, 2))</code>' +
+          '<code class="sql-line">2) Cắt xâu rồi đảo ngược bằng bước -1: log_ma[5:9][::-1]  và  log_ma[:4][::-1]</code>';
+      });
+    }
+
+    var dlBtn = $('#downloadVictoryBtn');
+    if (dlBtn) {
+      dlBtn.addEventListener('click', function () {
+        var cv = $('#victoryCardCanvas');
+        if (!cv) return;
+        var a = document.createElement('a');
+        a.download = 'ho-so-01-chung-nhan-pha-an.png';
+        a.href = cv.toDataURL('image/png');
+        a.click();
+      });
+    }
 
     $$('.tab-btn').forEach(function (btn) {
       btn.addEventListener('click', function () { switchTab(btn.dataset.tab); });
@@ -1205,10 +1491,18 @@
       renderVerdictForm();
       var resBox = $('#verdictResult');
       if (resBox) resBox.hidden = true;
+      var loopVis = $('#pyLoopVis');
+      if (loopVis) loopVis.hidden = true;
+      var cCode = $('#pyCustomCode');
+      if (cCode) cCode.value = 'gd["nguoi_nhan"] == "Thép Miền Nam" or gd["co_phieu_nhap_kho"] == True';
+      var eDrug = $('#exprDrug'), eAcc = $('#exprAcc'), ePin = $('#exprPin');
+      if (eDrug) eDrug.value = 'chr(int(byte1, 2))';
+      if (eAcc) eAcc.value = 'log_ma[5:9]';
+      if (ePin) ePin.value = 'log_ma[:4]';
       var pyOut1 = $('#pyAuditOutput');
-      if (pyOut1) { pyOut1.className = 'py-output'; pyOut1.innerHTML = '<span class="muted">Kết quả chạy Python &amp; câu lệnh SQL tương đương (CSDL lớp 11) sẽ hiện tại đây.</span>'; }
+      if (pyOut1) { pyOut1.className = 'py-output'; pyOut1.innerHTML = '<span class="muted">Kết quả biên dịch AST, bộ đếm vòng lặp <code>for</code> từng dòng &amp; câu SQL lớp 11 sẽ hiện tại đây.</span>'; }
       var pyOut2 = $('#pyDecodeOutput');
-      if (pyOut2) { pyOut2.className = 'py-output'; pyOut2.innerHTML = '<span class="muted">Giải đúng sẽ mở khóa chứng cứ PY2 và cho bạn mã PIN mở Điện thoại Simulacra!</span>'; }
+      if (pyOut2) { pyOut2.className = 'py-output'; pyOut2.innerHTML = '<span class="muted">Python trên server sẽ biên dịch bằng <code>ast.parse()</code> và in kết quả thật (<code>&gt;&gt;&gt;</code>) của từng biểu thức — mã PIN xuất ra dùng để mở Điện thoại Simulacra!</span>'; }
     });
 
     try {

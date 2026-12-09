@@ -12,6 +12,7 @@
    bằng bộ suy luận TF-IDF + cosin viết hoàn toàn bằng Python chuẩn.
 """
 
+import ast
 import json
 import math
 import re
@@ -171,6 +172,136 @@ def tfidf_answer(suspect_id, question, clues, presented_clue=""):
 
 
 # ---------------------------------------------------------------------------
+# 1b. Trình biên dịch & thực thi Python an toàn bằng cây cú pháp AST (ast.parse)
+# ---------------------------------------------------------------------------
+SAFE_FUNCS = {
+    "int": int,
+    "chr": chr,
+    "ord": ord,
+    "str": str,
+    "len": len,
+    "abs": abs,
+    "bin": bin,
+    "bool": bool,
+}
+
+
+def _eval_ast_node(node, env):
+    """Duyệt cây cú pháp AST (chỉ cho phép toán tử Tin học 10-11 an toàn)."""
+    if isinstance(node, ast.Expression):
+        return _eval_ast_node(node.body, env)
+    if isinstance(node, ast.Constant):
+        if isinstance(node.value, (str, int, float, bool, type(None))):
+            return node.value
+        raise ValueError("Kiểu hằng số không được hỗ trợ.")
+    if isinstance(node, ast.Name):
+        if node.id in env:
+            return env[node.id]
+        raise NameError(f"Biến '{node.id}' không tồn tại trong phạm vi bài toán.")
+    if isinstance(node, ast.BoolOp):
+        if isinstance(node.op, ast.And):
+            res = True
+            for v in node.values:
+                res = _eval_ast_node(v, env)
+                if not res:
+                    return res
+            return res
+        if isinstance(node.op, ast.Or):
+            res = False
+            for v in node.values:
+                res = _eval_ast_node(v, env)
+                if res:
+                    return res
+            return res
+        raise ValueError("Toán tử logic không được hỗ trợ.")
+    if isinstance(node, ast.UnaryOp):
+        val = _eval_ast_node(node.operand, env)
+        if isinstance(node.op, ast.Not):
+            return not val
+        if isinstance(node.op, ast.USub):
+            return -val
+        if isinstance(node.op, ast.UAdd):
+            return +val
+        raise ValueError("Toán tử một ngôi không được hỗ trợ.")
+    if isinstance(node, ast.BinOp):
+        left = _eval_ast_node(node.left, env)
+        right = _eval_ast_node(node.right, env)
+        if isinstance(node.op, ast.Add):
+            return left + right
+        if isinstance(node.op, ast.Sub):
+            return left - right
+        if isinstance(node.op, ast.Mult):
+            if isinstance(left, str) and isinstance(right, int) and right > 32:
+                raise ValueError("Chuỗi lặp quá dài.")
+            return left * right
+        if isinstance(node.op, ast.FloorDiv):
+            return left // right
+        if isinstance(node.op, ast.Mod):
+            return left % right
+        raise ValueError("Phép toán số học không được hỗ trợ.")
+    if isinstance(node, ast.Compare):
+        left = _eval_ast_node(node.left, env)
+        for op, comparator in zip(node.ops, node.comparators):
+            right = _eval_ast_node(comparator, env)
+            if isinstance(op, ast.Eq):
+                ok = left == right
+            elif isinstance(op, ast.NotEq):
+                ok = left != right
+            elif isinstance(op, ast.Lt):
+                ok = left < right
+            elif isinstance(op, ast.LtE):
+                ok = left <= right
+            elif isinstance(op, ast.Gt):
+                ok = left > right
+            elif isinstance(op, ast.GtE):
+                ok = left >= right
+            elif isinstance(op, ast.Is):
+                ok = left is right
+            elif isinstance(op, ast.IsNot):
+                ok = left is not right
+            elif isinstance(op, ast.In):
+                ok = left in right
+            elif isinstance(op, ast.NotIn):
+                ok = left not in right
+            else:
+                raise ValueError("Phép so sánh không được hỗ trợ.")
+            if not ok:
+                return False
+            left = right
+        return True
+    if isinstance(node, ast.Subscript):
+        container = _eval_ast_node(node.value, env)
+        if isinstance(node.slice, ast.Slice):
+            lo = _eval_ast_node(node.slice.lower, env) if node.slice.lower is not None else None
+            hi = _eval_ast_node(node.slice.upper, env) if node.slice.upper is not None else None
+            st = _eval_ast_node(node.slice.step, env) if node.slice.step is not None else None
+            return container[slice(lo, hi, st)]
+        idx = _eval_ast_node(node.slice, env)
+        return container[idx]
+    if isinstance(node, ast.Call):
+        if not isinstance(node.func, ast.Name) or node.func.id not in SAFE_FUNCS:
+            raise ValueError("Chỉ cho phép các hàm chuẩn Tin học 10: int(), chr(), ord(), str(), len(), bin().")
+        if node.keywords:
+            raise ValueError("Không hỗ trợ tham số từ khóa trong hàm.")
+        args = [_eval_ast_node(a, env) for a in node.args]
+        return SAFE_FUNCS[node.func.id](*args)
+    raise ValueError(f"Cú pháp '{type(node).__name__}' không được phép trong hộp cát pháp y.")
+
+
+def safe_compile_ast(expr_str):
+    """Biên dịch biểu thức Python thành cây AST và kiểm tra giới hạn an toàn."""
+    code = str(expr_str or "").strip()
+    if not code or len(code) > 220:
+        raise SyntaxError("Biểu thức Python phải dài từ 1 đến 220 ký tự.")
+    tree = ast.parse(code, mode="eval")
+    nodes = list(ast.walk(tree))
+    if len(nodes) > 65:
+        raise ValueError("Biểu thức quá phức tạp (tối đa 65 nút AST).")
+    summary = " -> ".join(type(n).__name__ for n in nodes[1:6])
+    return tree, summary
+
+
+# ---------------------------------------------------------------------------
 # 2. Các hàm Logic trò chơi Python lớp 10-11 (Giải đố trực tiếp trên manh mối)
 # ---------------------------------------------------------------------------
 def check_hotspot(spot_id):
@@ -181,84 +312,182 @@ def check_hotspot(spot_id):
     return True, spot, f"Đã thu giữ {spot['code']}: {spot['title']}."
 
 
-def run_ledger_audit(receiver, operator, receipt_flag):
-    """Câu đố Tin học 10-11 (Lọc bảng bằng for + if / SQL WHERE): tìm 9 lệnh rút ruột 1,8 tỷ."""
-    want_receipt = True if str(receipt_flag) == "True" else False
-    op = "or" if str(operator).strip().lower() == "or" else "and"
-    target_receiver = str(receiver or "").strip()
+def run_ledger_audit(receiver=None, operator=None, receipt_flag=None, custom_code=""):
+    """Câu đố Tin học 10-11: Biên dịch biểu thức Python bằng ast.parse và chạy từng bước trên 12 giao dịch SAO_KE."""
+    raw_code = str(custom_code or "").strip()
+    if raw_code.startswith("if "):
+        raw_code = raw_code[3:].strip()
+    if raw_code.endswith(":"):
+        raw_code = raw_code[:-1].strip()
 
+    if raw_code:
+        expr_str = raw_code
+        sql_equiv = f"SELECT ma_gd, so_tien FROM SAO_KE WHERE /* Python AST */ {raw_code};"
+    else:
+        want_receipt = True if str(receipt_flag) == "True" else False
+        op = "or" if str(operator).strip().lower() == "or" else "and"
+        target_receiver = str(receiver or "").strip()
+        expr_str = f'gd["nguoi_nhan"] == "{target_receiver}" {op} gd["co_phieu_nhap_kho"] == {want_receipt}'
+        sql_equiv = (
+            f"SELECT ma_gd, so_tien FROM SAO_KE WHERE nguoi_nhan = '{target_receiver}' "
+            f"{op.upper()} co_phieu_nhap_kho = {str(want_receipt).upper()};"
+        )
+
+    try:
+        tree, ast_summary = safe_compile_ast(expr_str)
+    except SyntaxError as exc:
+        col = exc.offset or 1
+        return {
+            "compiled": False,
+            "solved": False,
+            "syntax_error": f"SyntaxError tại cột {col}: {exc.msg}. (Nhớ dùng == thay vì =, đóng đủ ngoặc & dấu nháy!)",
+            "ast_summary": "",
+            "steps": [],
+            "matched_rows": [],
+            "count": 0,
+            "total_million": 0,
+            "python_code": f"if {expr_str}:",
+            "sql_equiv": sql_equiv,
+            "message": f"Biên dịch thất bại (SyntaxError cột {col}): hãy kiểm tra lại cú pháp Python!",
+        }
+    except Exception as exc:
+        return {
+            "compiled": False,
+            "solved": False,
+            "syntax_error": str(exc),
+            "ast_summary": "",
+            "steps": [],
+            "matched_rows": [],
+            "count": 0,
+            "total_million": 0,
+            "python_code": f"if {expr_str}:",
+            "sql_equiv": sql_equiv,
+            "message": f"Lỗi biên dịch: {exc}",
+        }
+
+    steps = []
     matched_rows = []
     total_million = 0
-    for gd in LEDGER_RECORDS:
-        cond_recv = gd["nguoi_nhan"] == target_receiver
-        cond_rcpt = gd["co_phieu_nhap_kho"] is want_receipt
-        passed = (cond_recv and cond_rcpt) if op == "and" else (cond_recv or cond_rcpt)
-        if passed:
-            matched_rows.append(gd)
-            total_million += gd["so_tien"]
+    try:
+        for gd in LEDGER_RECORDS:
+            passed = bool(_eval_ast_node(tree, {"gd": gd, "True": True, "False": False}))
+            if passed:
+                matched_rows.append(gd)
+                total_million += gd["so_tien"]
+            steps.append({
+                "ma_gd": gd["ma_gd"],
+                "ngay": gd["ngay"],
+                "nguoi_nhan": gd["nguoi_nhan"],
+                "so_tien": gd["so_tien"],
+                "co_phieu_nhap_kho": gd["co_phieu_nhap_kho"],
+                "matched": passed,
+                "running_total": total_million,
+            })
+    except Exception as exc:
+        return {
+            "compiled": False,
+            "solved": False,
+            "syntax_error": f"RuntimeError khi chạy vòng lặp for: {exc}",
+            "ast_summary": ast_summary,
+            "steps": [],
+            "matched_rows": [],
+            "count": 0,
+            "total_million": 0,
+            "python_code": f"if {expr_str}:",
+            "sql_equiv": sql_equiv,
+            "message": f"Lỗi thực thi Python: {exc}",
+        }
 
-    py_code = (
-        f'if gd["nguoi_nhan"] == "{target_receiver}" {op} gd["co_phieu_nhap_kho"] == {want_receipt}:'
-    )
-    sql_equiv = (
-        f"SELECT ma_gd, so_tien FROM SAO_KE WHERE nguoi_nhan = '{target_receiver}' "
-        f"{op.upper()} co_phieu_nhap_kho = {str(want_receipt).upper()};"
-    )
-
-    solved = (
-        target_receiver == "Gia Hưng"
-        and op == "and"
-        and want_receipt is False
-        and len(matched_rows) == 9
-        and total_million == 1800
-    )
+    expected_ids = {r["ma_gd"] for r in LEDGER_RECORDS if r["nguoi_nhan"] == "Gia Hưng" and not r["co_phieu_nhap_kho"]}
+    got_ids = {r["ma_gd"] for r in matched_rows}
+    solved = (got_ids == expected_ids and total_million == 1800)
 
     if solved:
         msg = (
-            "Kiểm toán Python thành công! Tìm ra đúng 9 lệnh chuyển khống sang Công ty Gia Hưng "
-            "không có phiếu nhập kho, tổng cộng 1.800 triệu (1,8 tỷ đồng). Đã lưu bằng chứng PY1!"
+            "Biên dịch AST & kiểm toán thành công! Vòng lặp for lọc ra đúng 9 lệnh chuyển khống sang "
+            "Công ty Gia Hưng (co_phieu_nhap_kho == False), tổng 1.800 triệu (1,8 tỷ). Đã lưu bằng chứng PY1!"
         )
-    elif op == "or":
+    elif len(matched_rows) > 9:
         msg = (
-            f"Bạn dùng toán tử 'or' nên lọc ra tới {len(matched_rows)} giao dịch (bao gồm cả giao dịch hợp lệ). "
-            "Cần thỏa mãn ĐỒNG THỜI hai điều kiện: dùng 'and'!"
-        )
-    elif target_receiver != "Gia Hưng":
-        msg = (
-            f"Với đối tác '{target_receiver}', lọc ra {len(matched_rows)} giao dịch ({total_million} triệu). "
-            "Hãy xem lại tên công ty của bà Nguyễn Thị Hạnh trong TL-04!"
+            f"Biên dịch thành công nhưng điều kiện lọc ra tới {len(matched_rows)} giao dịch (dư giao dịch hợp lệ). "
+            "Hãy dùng toán tử 'and' để bắt ĐỒNG THỜI nguoi_nhan == \"Gia Hưng\" và co_phieu_nhap_kho == False!"
         )
     else:
         msg = (
-            f"Lọc được {len(matched_rows)} giao dịch có phiếu nhập kho hợp lệ ({total_million} triệu). "
-            "Để bắt giao dịch RÚT RUỘT không có hàng nhập, cần `co_phieu_nhap_kho == False`!"
+            f"Biên dịch thành công! Điều kiện hiện tại lọc ra {len(matched_rows)} giao dịch (tổng {total_million} triệu), "
+            "chưa khớp 9 lệnh rút ruột 1.800 triệu sang Gia Hưng không có phiếu nhập kho."
         )
 
-    return solved, matched_rows, total_million, py_code, sql_equiv, msg
+    return {
+        "compiled": True,
+        "solved": solved,
+        "syntax_error": None,
+        "ast_summary": ast_summary,
+        "steps": steps,
+        "matched_rows": matched_rows,
+        "count": len(matched_rows),
+        "total_million": total_million,
+        "python_code": f"if {expr_str}:",
+        "sql_equiv": sql_equiv,
+        "message": msg,
+    }
 
 
-def check_python_decode(binary_drug, sliced_account, sliced_pin):
-    """Câu đố Tin học 10: Hệ nhị phân 8-bit -> ASCII & Cắt/Đảo xâu Python slicing [::-1]."""
-    expected_drug = "".join(chr(int(bits, 2)) for bits in ("01001011", "00111000"))  # "K8"
-    raw_log = "4041_HNAH_0141"
-    expected_pin = raw_log[:4][::-1]        # "1404"
-    expected_account = raw_log[5:9][::-1]   # "HANH"
-    expected_time = raw_log[10:][::-1]      # "1410"
+def check_python_decode(binary_drug="", sliced_account="", sliced_pin="", expr_drug="", expr_account="", expr_pin=""):
+    """Câu đố Tin học 10: Biên dịch & chạy code Python đổi nhị phân 8-bit -> ASCII & cắt/đảo xâu [::-1]."""
+    env = {
+        "byte1": "01001011",
+        "byte2": "00111000",
+        "log_ma": "4041_HNAH_0141",
+    }
+    expected_drug = "".join(chr(int(b, 2)) for b in (env["byte1"], env["byte2"]))  # "K8"
+    expected_account = env["log_ma"][5:9][::-1]   # "HANH"
+    expected_pin = env["log_ma"][:4][::-1]        # "1404"
+    expected_time = env["log_ma"][10:][::-1]      # "1410"
 
-    got_drug = re.sub(r"\s+", "", str(binary_drug or "")).upper()
-    got_acc = re.sub(r"\s+", "", str(sliced_account or "")).upper()
-    got_pin = re.sub(r"\s+", "", str(sliced_pin or ""))
-
+    outputs = {}
     errors = []
-    if got_drug != expected_drug:
-        errors.append("Mã nhị phân 01001011 (75) + 00111000 (56) chưa đúng bảng ASCII (gồm 1 chữ cái + 1 chữ số).")
-    if got_acc != expected_account:
-        errors.append("Kết quả log_ma[5:9][::-1] chưa đúng (đảo ngược 4 chữ cái 'HNAH').")
-    if got_pin != expected_pin:
-        errors.append("Kết quả log_ma[:4][::-1] chưa đúng (đảo ngược 4 chữ số '4041').")
+
+    def eval_or_literal(expr, literal, label):
+        if str(expr or "").strip():
+            try:
+                tree, _ = safe_compile_ast(expr)
+                val = _eval_ast_node(tree, env)
+                return str(val)
+            except SyntaxError as exc:
+                errors.append(f"[{label}] SyntaxError: {exc.msg}.")
+                return None
+            except Exception as exc:
+                errors.append(f"[{label}] Lỗi chạy Python: {exc}")
+                return None
+        return str(literal or "")
+
+    got_drug_raw = eval_or_literal(expr_drug, binary_drug, "Mã thuốc")
+    got_acc_raw = eval_or_literal(expr_account, sliced_account, "Tài khoản")
+    got_pin_raw = eval_or_literal(expr_pin, sliced_pin, "Mã PIN")
+
+    outputs = {
+        "drug": got_drug_raw,
+        "account": got_acc_raw,
+        "pin": got_pin_raw,
+    }
 
     if errors:
-        return False, None, " ".join(errors)
+        return False, None, outputs, " ".join(errors)
+
+    got_drug = re.sub(r"\s+", "", str(got_drug_raw or "")).upper()
+    got_acc = re.sub(r"\s+", "", str(got_acc_raw or "")).upper()
+    got_pin = re.sub(r"\s+", "", str(got_pin_raw or ""))
+
+    if got_drug != expected_drug:
+        errors.append(f"Kết quả mã thuốc đang ra '{got_drug_raw}' (cần ghép chr(int(byte1, 2)) + chr(int(byte2, 2))).")
+    if got_acc != expected_account:
+        errors.append(f"Kết quả tài khoản đang ra '{got_acc_raw}' (cần cắt log_ma[5:9] rồi đảo ngược [::-1]).")
+    if got_pin != expected_pin:
+        errors.append(f"Kết quả mã PIN đang ra '{got_pin_raw}' (cần cắt log_ma[:4] rồi đảo ngược [::-1]).")
+
+    if errors:
+        return False, None, outputs, " ".join(errors)
 
     decoded = {
         "drug_code": expected_drug,
@@ -267,11 +496,11 @@ def check_python_decode(binary_drug, sliced_account, sliced_pin):
         "pin": expected_pin,
     }
     msg = (
-        f"Giải mã Tin học 10 hoàn tất! Tem nhị phân là mã thuốc {expected_drug}; "
-        f"xâu đảo ngược vạch mặt tài khoản '{expected_account}' mở trộm email lúc {decoded['time']}, "
-        f"đồng thời hé lộ mã PIN {expected_pin} cho Điện thoại Simulacra (đã lưu PY2)!"
+        f"Biên dịch & giải mã thành công! Python xuất ra: mã thuốc '{expected_drug}', "
+        f"tài khoản '{expected_account}' mở trộm email lúc {decoded['time']}, và mã PIN '{expected_pin}' "
+        f"cho Điện thoại Simulacra (đã lưu PY2)!"
     )
-    return True, decoded, msg
+    return True, decoded, outputs, msg
 
 
 def reconstruct_message(order):
@@ -630,44 +859,45 @@ class Default(WorkerEntrypoint):
                 },
             })
 
-        # Câu đố Tin học 10-11 (A): Lọc bảng SAO_KE bằng vòng lặp for + if / SQL WHERE
+        # Câu đố Tin học 10-11 (A): Biên dịch AST biểu thức Python & chạy vòng lặp for trên 12 dòng SAO_KE
         if path == "/api/python-audit":
-            solved, rows, total, py_code, sql_equiv, message = run_ledger_audit(
-                data.get("receiver"),
-                data.get("operator"),
-                data.get("receipt_flag"),
+            res = run_ledger_audit(
+                receiver=data.get("receiver"),
+                operator=data.get("operator"),
+                receipt_flag=data.get("receipt_flag"),
+                custom_code=data.get("code", ""),
             )
-            return reply({
-                "solved": solved,
-                "evidence_id": "PY1" if solved else None,
-                "matched_rows": rows,
-                "count": len(rows),
-                "total_million": total,
-                "python_code": py_code,
-                "sql_equiv": sql_equiv,
-                "message": message,
-                "python_trace": {
-                    "function": "run_ledger_audit(for gd in SAO_KE)",
-                    "concepts": "list[dict], for, if/and, +=, SQL WHERE",
-                    "result": f"PY1 ({len(rows)} rows / {total}tr)" if solved else f"{len(rows)} rows",
-                },
-            })
+            res["evidence_id"] = "PY1" if res["solved"] else None
+            res["python_trace"] = {
+                "function": "ast.parse() -> run_ledger_audit(for gd in SAO_KE)",
+                "concepts": "ast.parse, for, if/and, SQL WHERE",
+                "result": (
+                    f"PY1 ({res['count']} rows / {res['total_million']}tr)"
+                    if res["solved"]
+                    else ("SYNTAX_ERR" if not res["compiled"] else f"{res['count']} rows")
+                ),
+            }
+            return reply(res)
 
-        # Câu đố Tin học 10 (B): Đổi nhị phân 8-bit -> ASCII & Cắt/Đảo xâu Python [::-1]
+        # Câu đố Tin học 10 (B): Biên dịch & thực thi code đổi nhị phân ASCII + cắt/đảo xâu [::-1]
         if path == "/api/python-decode":
-            solved, decoded, message = check_python_decode(
-                data.get("binary_drug"),
-                data.get("sliced_account"),
-                data.get("sliced_pin"),
+            solved, decoded, outputs, message = check_python_decode(
+                binary_drug=data.get("binary_drug", ""),
+                sliced_account=data.get("sliced_account", ""),
+                sliced_pin=data.get("sliced_pin", ""),
+                expr_drug=data.get("expr_drug", ""),
+                expr_account=data.get("expr_account", ""),
+                expr_pin=data.get("expr_pin", ""),
             )
             return reply({
                 "solved": solved,
                 "evidence_id": "PY2" if solved else None,
                 "decoded": decoded,
+                "outputs": outputs,
                 "message": message,
                 "python_trace": {
-                    "function": "check_python_decode(int(bits, 2), chr(), s[::-1])",
-                    "concepts": "Binary->ASCII, string slicing [::-1]",
+                    "function": "ast.parse() -> chr(int(b, 2)) & log_ma[::-1]",
+                    "concepts": "ast.parse, Binary->ASCII, string slicing",
                     "result": "PY2 (K8 / HANH / PIN)" if solved else "RETRY",
                 },
             })
@@ -840,7 +1070,7 @@ class Default(WorkerEntrypoint):
                         presented_clue=presented_clue,
                     )
                     if answer:
-                        pressure = "cracking" if presented_clue in {"S2", "S3", "S5", "S6", "P0", "T1", "P1", "F1", "F2", "F3"} else "tense"
+                        pressure = "cracking" if presented_clue in {"S2", "S3", "S5", "S6", "P0", "T1", "P1", "F1", "F2", "F3", "PY1", "PY2"} else "tense"
                         return reply({
                             "answer": answer,
                             "mode": "gemini",

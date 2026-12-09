@@ -32,6 +32,7 @@
           <span class="pill">Simulacra <b id="statSim">0/2</b></span>
           <span class="pill">Dây đỏ <b id="statLinks">0/3</b></span>
         </div>
+        <button type="button" class="btn-chip" id="soundToggleBtn" aria-pressed="false">Âm thanh: Tắt</button>
         <button type="button" class="btn-chip" id="openGeminiBtn">
           <span class="dot" id="aiStatusDot"></span>
           <span id="aiStatusLabel">Kết nối Gemini AI</span>
@@ -42,9 +43,10 @@
   </header>
 
   <main id="top">
-    <!-- BÌA ĐIỆN ẢNH AWWWARDS DARK MODE (16:9 JS CANVAS2D) -->
+    <!-- BÌA ĐIỆN ẢNH AWWWARDS: ẢNH NOIR + LỚP PHỦ MƯA & ĐÈN PIN CANVAS2D -->
     <section class="hero" aria-label="Mở đầu vụ án">
-      <canvas id="heroCanvas" class="hero-canvas" width="1280" height="720" aria-label="Tranh vẽ bằng JavaScript Canvas2D: khe cửa phòng ngủ tầng 2 đêm mưa"></canvas>
+      <img class="hero-photo" src="/img/hero_bedroom.jpg" alt="Khe cửa phòng ngủ tầng 2 đêm mưa tại Tân An Hòa">
+      <canvas id="heroCanvas" class="hero-canvas" width="1280" height="720" aria-hidden="true"></canvas>
       <div class="hero-scrim" aria-hidden="true"></div>
       <div class="wrap hero-inner">
         <div class="hero-copy">
@@ -56,7 +58,7 @@
             vì 09:00 sáng mai, ông hẹn công chứng bản di chúc mới.
           </p>
           <p class="hero-sub">
-            Ứng dụng trực tiếp Tin học lớp 10–11 vào manh mối thật: soi hiện trường UV, viết điều kiện Python lọc sao kê 1,8 tỷ, giải mã nhị phân ASCII &amp; đảo xâu <code>[::-1]</code>, khôi phục điện thoại Simulacra, nối dây đỏ và hỏi cung 4 nghi phạm bằng Gemini AI.
+            Biên dịch &amp; chạy code Python thật (<code>ast.parse</code>) trên máy chủ để kiểm toán 1,8 tỷ, giải mã nhị phân ASCII &amp; cắt đảo xâu <code>[::-1]</code>, khôi phục điện thoại Simulacra và đối chất 4 nghi phạm bằng AI Gemini.
           </p>
           <div class="hero-cta">
             <a href="#desk" class="btn btn-primary">Mở Hồ Sơ Điều Tra →</a>
@@ -64,10 +66,10 @@
             <button type="button" class="btn btn-ghost-teal" id="heroHintBtn">Hỏi Trợ Lý Pháp Y</button>
           </div>
           <ul class="hero-facts">
-            <li>Python 10–11 trong Manh mối</li>
+            <li>Trình biên dịch Python AST</li>
             <li>Nhị phân ASCII &amp; Slicing</li>
             <li>Simulacra &amp; Dây Đỏ</li>
-            <li>Gemini AI + TF-IDF</li>
+            <li>Gemini AI + Web Audio</li>
           </ul>
         </div>
       </div>
@@ -75,7 +77,7 @@
 
     <div class="brush-rule" aria-hidden="true"></div>
 
-    <!-- THANH GỢI Ý AI PHÁP Y TRỰC TIẾP (ẨN KHI CHƯA BẤM) -->
+    <!-- THANH GỢI Ý AI PHÁP Y TRỰC TIẾP -->
     <section class="advisor-strip" id="advisorBar" hidden aria-live="polite">
       <div class="wrap advisor-inner">
         <div>
@@ -86,7 +88,7 @@
       </div>
     </section>
 
-    <!-- BÀN ĐIỀU TRA TOÀN MÀN HÌNH (5 KHU VỰC TƯƠNG TÁC) -->
+    <!-- BÀN ĐIỀU TRA TOÀN MÀN HÌNH -->
     <section class="desk-section" id="desk" aria-label="Bàn điều tra hồ sơ">
       <div class="wrap">
         <div class="desk-header">
@@ -100,12 +102,21 @@
           </div>
         </div>
 
+        <!-- THANH MỤC TIÊU TỰ ĐỘNG CẬP NHẬT -->
+        <div class="mission-bar" id="missionBar">
+          <div>
+            <span class="mission-label">MỤC TIÊU HIỆN TẠI</span>
+            <strong id="missionText">01 · Rê đèn UV trên 2 ảnh pháp y và bấm thu giữ đủ 3 vật chứng hiện trường.</strong>
+          </div>
+          <button type="button" class="btn-chip btn-chip-teal" id="missionJumpBtn">Đi tới mục này →</button>
+        </div>
+
         <nav class="desk-tabs" role="tablist" aria-label="5 khu vực điều tra">
           <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="scene">
             <span class="tab-num">01</span> Soi Hiện Trường &amp; Hồ Sơ <em class="tab-badge" id="tabBadgeScene">0/3</em>
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="timeline">
-            <span class="tab-num">02</span> Kỹ Thuật Python &amp; Camera <em class="tab-badge" id="tabBadgeTime">0/3</em>
+            <span class="tab-num">02</span> Biên Dịch Python &amp; Camera <em class="tab-badge" id="tabBadgeTime">0/3</em>
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="phone">
             <span class="tab-num">03</span> Điện Thoại Simulacra <em class="tab-badge" id="tabBadgePhone">0/2</em>
@@ -118,7 +129,7 @@
           </button>
         </nav>
 
-        <!-- TAB 01: CÂU ĐỐ 1 (SOI ẢNH UV) + KHO 6 TÀI LIỆU DARK NOIR -->
+        <!-- TAB 01: SOI ẢNH UV + 6 TÀI LIỆU DARK NOIR -->
         <div class="tab-panel active" id="panel-scene" role="tabpanel">
           <div class="puzzle-head">
             <div>
@@ -135,7 +146,7 @@
 
           <div class="puzzle-head">
             <div>
-              <p class="kicker">KHO TÀI LIỆU LƯU TRỮ (6 BIÊN BẢN)</p>
+              <p class="kicker">KHO TÀI LIỆU LƯU TRỮ (6 BIÊN BẢN · ẢNH RIÊNG TỪNG TÀI LIỆU)</p>
               <h3>Đọc hồ sơ gốc để đối chiếu thời gian, hóa đơn &amp; số điện thoại</h3>
             </div>
           </div>
@@ -150,21 +161,36 @@
           </div>
         </div>
 
-        <!-- TAB 02: PHÒNG KỸ THUẬT TIN HỌC 10-11 (PYTHON AUDIT + NHỊ PHÂN/SLICING + CAMERA) -->
+        <!-- TAB 02: TRÌNH BIÊN DỊCH PYTHON AST 10-11 & ĐỐI CHIẾU CAMERA -->
         <div class="tab-panel" id="panel-timeline" role="tabpanel" hidden>
           <div class="py-lab-grid">
-            <!-- BÀI PYTHON A: LỌC BẢNG SAO KÊ (for + if / SQL WHERE LỚP 11) -->
-            <section class="py-card" aria-label="Kiểm toán sao kê bằng Python">
+            <!-- BÀI PYTHON A: BIÊN DỊCH CODE PYTHON AST LỌC 12 DÒNG SAO_KE + VÒNG LẶP ĐỘNG -->
+            <section class="py-card" aria-label="Trình biên dịch Python lọc sao kê">
               <div class="py-card-head">
-                <p class="kicker">TIN HỌC 10–11 · VÒNG LẶP FOR, IF &amp; TRUY VẤN BẢNG</p>
-                <h3>Lọc 9 lệnh rút ruột 1,8 tỷ từ bảng SAO_KE</h3>
+                <div class="py-head-row">
+                  <p class="kicker">TRÌNH BIÊN DỊCH PYTHON (AST) · FOR, IF &amp; SQL LỚP 11</p>
+                  <button type="button" class="mode-toggle" id="auditModeToggle">Đổi sang chọn nhanh</button>
+                </div>
+                <h3>Sửa lỗi &amp; biên dịch điều kiện <code>if</code> lọc 9 lệnh rút ruột 1,8 tỷ</h3>
               </div>
-              <p class="py-desc">Hoàn thiện câu lệnh <code>if</code> dưới đây rồi bấm chạy trên máy chủ Python để tách đúng các giao dịch chuyển sang Gia Hưng <strong>không có phiếu nhập kho</strong>:</p>
+              <p class="py-desc">
+                Đoạn code bên dưới đang viết sai đối tác và toán tử logic. Hãy sửa lại điều kiện Python để lọc đúng các giao dịch sang <code>"Gia Hưng"</code> <strong>và</strong> <code>co_phieu_nhap_kho == False</code>, rồi bấm chạy — máy chủ Python sẽ biên dịch bằng <code>ast.parse()</code> và chạy từng dòng!
+              </p>
 
               <form id="pyAuditForm" class="code-workbench">
                 <pre class="code-line">tong_rut_ruot = 0
-for gd in SAO_KE:  # 12 giao dịch tháng 03–04</pre>
-                <div class="code-if-row">
+for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
+
+                <!-- CHẾ ĐỘ GÕ CODE THẬT (MẶC ĐỊNH) -->
+                <div id="auditCodeWrap" class="code-editor-row">
+                  <code>    if </code>
+                  <input id="pyCustomCode" type="text" class="code-input" spellcheck="false" autocomplete="off"
+                    value='gd["nguoi_nhan"] == "Thép Miền Nam" or gd["co_phieu_nhap_kho"] == True'>
+                  <code>:</code>
+                </div>
+
+                <!-- CHẾ ĐỘ CHỌN NHANH (TÙY CHỌN) -->
+                <div id="auditSelectWrap" class="code-if-row" hidden>
                   <code>    if gd["nguoi_nhan"] ==</code>
                   <select id="pyRecv" aria-label="Chọn người nhận">
                     <option value="Thép Miền Nam">"Thép Miền Nam"</option>
@@ -182,56 +208,62 @@ for gd in SAO_KE:  # 12 giao dịch tháng 03–04</pre>
                   </select>
                   <code>:</code>
                 </div>
+
                 <pre class="code-line">        tong_rut_ruot += gd["so_tien"]</pre>
-                <button type="submit" class="btn btn-primary btn-sm">Chạy Code Python trên Server →</button>
+                <div class="workbench-actions">
+                  <button type="submit" class="btn btn-primary btn-sm">Biên dịch &amp; Chạy Python (AST) →</button>
+                  <button type="button" class="btn-text" id="fillAuditHintBtn">Gợi ý cú pháp</button>
+                </div>
               </form>
 
               <div id="pyAuditOutput" class="py-output">
-                <span class="muted">Kết quả chạy Python &amp; câu lệnh SQL tương đương (CSDL lớp 11) sẽ hiện tại đây.</span>
+                <span class="muted">Kết quả biên dịch AST, bộ đếm vòng lặp <code>for</code> từng dòng &amp; câu SQL lớp 11 sẽ hiện tại đây.</span>
               </div>
+              <div id="pyLoopVis" class="loop-vis" hidden></div>
             </section>
 
-            <!-- BÀI PYTHON B: NHỊ PHÂN 8-BIT ASCII & CẮT/ĐẢO XÂU PYTHON [::-1] -->
-            <section class="py-card" aria-label="Giải mã nhị phân ASCII và cắt xâu Python">
+            <!-- BÀI PYTHON B: BIÊN DỊCH BIỂU THỨC PYTHON GIẢI MÃ NHỊ PHÂN ASCII & CẮT ĐẢO XÂU -->
+            <section class="py-card" aria-label="Trình biên dịch giải mã nhị phân và xâu Python">
               <div class="py-card-head">
-                <p class="kicker">TIN HỌC 10 · NHỊ PHÂN ASCII &amp; CẮT ĐẢO XÂU [::-1]</p>
-                <h3>Giải mã Tem nhị phân &amp; Log văn phòng bị đảo ký tự</h3>
+                <div class="py-head-row">
+                  <p class="kicker">TRÌNH BIÊN DỊCH TIN HỌC 10 · NHỊ PHÂN ASCII &amp; SLICING</p>
+                  <button type="button" class="mode-toggle" id="decodeHintBtn">Gợi ý cú pháp</button>
+                </div>
+                <h3>Viết &amp; biên dịch 3 biểu thức Python giải mã dấu vết văn phòng</h3>
               </div>
               <p class="py-desc">
-                Trên tem lô thuốc có 2 byte nhị phân: <code>01001011</code> <code>00111000</code>.
-                Trong máy tính văn phòng (TL-06) có chuỗi log bị đảo ngược:
+                Biến có sẵn trong bộ nhớ máy chủ Python: <code>byte1 = "01001011"</code>, <code>byte2 = "00111000"</code> và <code>log_ma = "4041_HNAH_0141"</code>. Sửa 3 biểu thức đang thiếu dưới đây rồi bấm biên dịch!
               </p>
 
-              <pre class="code-block">log_ma = "4041_HNAH_0141"
-ngay_pin  = log_ma[:4][::-1]    # Cắt 4 ký tự đầu rồi đảo ngược
-tai_khoan = log_ma[5:9][::-1]   # Cắt chỉ số 5..8 rồi đảo ngược</pre>
-
               <div class="ascii-strip">
-                <span>Bảng tra nhanh ASCII (Tin học 10):</span>
-                <code>'H' = 72 (01001000)</code>
-                <code>'K' = 75 (01001011)</code>
-                <code>'5' = 53 (00110101)</code>
-                <code>'8' = 56 (00111000)</code>
+                <span>Hàm cho phép:</span>
+                <code>int(b, 2)</code>
+                <code>chr(n)</code>
+                <code>s[a:b]</code>
+                <code>s[::-1]</code>
               </div>
 
-              <form id="pyDecodeForm" class="decode-form">
-                <label class="field">
-                  <span>1. Mã thuốc từ nhị phân <code>01001011 00111000</code> (2 ký tự)</span>
-                  <input id="inpBinDrug" type="text" maxlength="4" placeholder="VD: H5 hoặc K8..." autocomplete="off">
+              <form id="pyDecodeForm" class="code-workbench">
+                <label class="repl-row">
+                  <code>ma_thuoc =</code>
+                  <input id="exprDrug" type="text" class="code-input" spellcheck="false" autocomplete="off"
+                    value="chr(int(byte1, 2))">
                 </label>
-                <label class="field">
-                  <span>2. Tài khoản từ <code>log_ma[5:9][::-1]</code> (4 chữ cái)</span>
-                  <input id="inpSliceAcc" type="text" maxlength="8" placeholder="Đảo ngược 'HNAH'..." autocomplete="off">
+                <label class="repl-row">
+                  <code>tai_khoan =</code>
+                  <input id="exprAcc" type="text" class="code-input" spellcheck="false" autocomplete="off"
+                    value="log_ma[5:9]">
                 </label>
-                <label class="field">
-                  <span>3. Mã PIN 4 số từ <code>log_ma[:4][::-1]</code></span>
-                  <input id="inpSlicePin" type="text" maxlength="4" placeholder="Đảo ngược '4041'..." autocomplete="off">
+                <label class="repl-row">
+                  <code>ma_pin =</code>
+                  <input id="exprPin" type="text" class="code-input" spellcheck="false" autocomplete="off"
+                    value="log_ma[:4]">
                 </label>
-                <button type="submit" class="btn btn-primary btn-sm">Kiểm tra Giải mã Python →</button>
+                <button type="submit" class="btn btn-primary btn-sm">Biên dịch &amp; Chạy 3 lệnh Python →</button>
               </form>
 
               <div id="pyDecodeOutput" class="py-output">
-                <span class="muted">Giải đúng sẽ mở khóa chứng cứ PY2 và cho bạn mã PIN mở Điện thoại Simulacra!</span>
+                <span class="muted">Python trên server sẽ biên dịch bằng <code>ast.parse()</code> và in kết quả thật (<code>&gt;&gt;&gt;</code>) của từng biểu thức — mã PIN xuất ra dùng để mở Điện thoại Simulacra!</span>
               </div>
             </section>
           </div>
@@ -477,12 +509,34 @@ tai_khoan = log_ma[5:9][::-1]   # Cắt chỉ số 5..8 rồi đảo ngược</p
           <span>(Chứng minh trực quan khi cô kiểm tra)</span>
         </div>
         <div id="pythonTraceLog" class="trace-log">
-          <div class="trace-empty">Hãy thử bấm soi hiện trường, nối dây đỏ, khôi phục tin nhắn hoặc hỏi cung — tên hàm Python &amp; cấu trúc dữ liệu vừa chạy sẽ hiện ngay tại đây.</div>
+          <div class="trace-empty">Hãy thử bấm soi hiện trường, biên dịch Python AST, nối dây đỏ, khôi phục tin nhắn hoặc hỏi cung — tên hàm Python &amp; cấu trúc dữ liệu vừa chạy sẽ hiện ngay tại đây.</div>
         </div>
       </div>
     </div>
   </dialog>
 
+  <!-- MODAL 3: HỒ SƠ ĐÃ KHÉP (CASE CLOSED VICTORY SCREEN + TẢI THẺ PNG) -->
+  <dialog id="victoryModal" class="modal modal-xl">
+    <div class="modal-card victory-card">
+      <div class="modal-head">
+        <div>
+          <p class="kicker">HỒ SƠ ĐÃ KHÉP // CASE CLOSED</p>
+          <h3>Phá Án Thành Công · <span id="victoryRankLabel" class="rank-badge">HẠNG S</span></h3>
+        </div>
+        <button type="button" class="icon-close" data-close="victoryModal" aria-label="Đóng">✕</button>
+      </div>
+
+      <canvas id="victoryCardCanvas" class="victory-canvas" width="1200" height="630" aria-label="Thẻ chứng nhận phá án vẽ bằng Canvas2D"></canvas>
+      <div id="victoryEpilogue" class="victory-epilogue"></div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="downloadVictoryBtn">Tải Thẻ Phá Án (PNG) ↓</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-close="victoryModal">Quay lại Bàn Điều Tra</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/sound.js"></script>
   <script src="/art.js"></script>
   <script src="/game.js"></script>
 </body>

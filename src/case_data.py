@@ -129,8 +129,8 @@ DOCUMENTS = [
         "date": "14/04 · 02:30",
         "stamp": "SĐT 0907 334 417",
         "art": "alley",
-        "image": "/img/scene_alley.jpg",
-        "photo_caption": "● REC CAM-04 · ĐẦU NGÕ TÂN AN HÒA · 13/04 · 21:46 (XE TẮT ĐÈN)",
+        "image": "/img/scene_statements.jpg",
+        "photo_caption": "BÀN THẨM VẤN · 04 BIÊN BẢN LỜI KHAI & MÁY GHI ÂM RẠNG SÁNG 14/04",
         "summary": "Chị Lan khai vào phòng 2–3 phút. Quốc Anh khai về Quận 7 từ 21:00. Bà Hạnh để lại số ĐT 0907 334 417 và phủ nhận liên hệ chị Lan.",
         "highlights": [
             "Trương Thị Lan: 'Tôi chỉ lên dọn gối khoảng hai ba phút rồi xuống phụ bếp ngay, không hề đụng tới hộp thuốc.'",
@@ -153,8 +153,8 @@ DOCUMENTS = [
         "date": "02/04 · 14:10",
         "stamp": "MỞ TRỘM DỰ THẢO",
         "art": "will",
-        "image": "/img/scene_will.jpg",
-        "photo_caption": "NHẬT KÝ VĂN PHÒNG 02/04 · 14:10 · LOG_MA = 4041_HNAH_0141",
+        "image": "/img/scene_email_desk.jpg",
+        "photo_caption": "MÁY TÍNH VĂN PHÒNG ĐẠI LÝ · 02/04 · 14:10 · LOG_MA = 4041_HNAH_0141",
         "summary": "Email dự thảo di chúc bị mở lúc 14:10 ngày 02/04 tại văn phòng đại lý — đúng lúc Quốc Anh đang ở công trình Long Thành.",
         "highlights": [
             "14:02 ngày 02/04: Luật sư Trần Minh gửi email đính kèm Dự thảo Di chúc và lịch công chứng 09:00 ngày 14/04.",
