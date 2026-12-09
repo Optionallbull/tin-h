@@ -326,6 +326,13 @@
     if (!doc) return;
 
     var viewer = $('#docViewer');
+    var mediaHtml = doc.image
+      ? '<figure class="sheet-plate-wrap">' +
+          '<img class="sheet-photo" src="' + esc(doc.image) + '" alt="' + esc(doc.title) + '" loading="lazy">' +
+          '<figcaption class="sheet-photo-hud">' + esc(doc.photo_caption || (doc.code + ' · ' + doc.date)) + '</figcaption>' +
+        '</figure>'
+      : '<div class="sheet-plate-wrap"><canvas id="docPlateCanvas" class="sheet-plate" width="560" height="260"></canvas></div>';
+
     viewer.innerHTML =
       '<div class="sheet-top">' +
         '<div>' +
@@ -334,9 +341,7 @@
         '</div>' +
         '<div class="sheet-stamp">' + esc(doc.stamp) + '</div>' +
       '</div>' +
-      '<div class="sheet-plate-wrap">' +
-        '<canvas id="docPlateCanvas" class="sheet-plate" width="560" height="260"></canvas>' +
-      '</div>' +
+      mediaHtml +
       '<p class="sheet-body">' + esc(doc.body) + '</p>' +
       '<div class="sheet-highlights">' +
         '<h4>Chi tiết mấu chốt</h4>' +
@@ -347,7 +352,7 @@
         '<button type="button" class="btn btn-primary btn-sm" id="takeToAskBtn">Mang ' + esc(doc.id) + ' đi hỏi cung →</button>' +
       '</div>';
 
-    if (window.DossierArt) {
+    if (!doc.image && window.DossierArt) {
       window.DossierArt.paintEvidencePlate($('#docPlateCanvas'), doc.art);
     }
 
@@ -366,9 +371,12 @@
 
     grid.innerHTML = state.caseData.timeline_events.map(function (ev) {
       var flagged = state.progress.timelineFlagged.indexOf(ev.id) !== -1;
+      var media = ev.image
+        ? '<div class="timeline-media"><img class="timeline-photo" src="' + esc(ev.image) + '" alt="' + esc(ev.cam) + '" loading="lazy"><span class="cam-hud">● REC ' + esc(ev.cam) + ' · ' + esc(ev.time) + '</span></div>'
+        : '<canvas class="timeline-canvas" data-art="' + esc(ev.art) + '" width="560" height="260"></canvas>';
       return (
         '<article class="timeline-card' + (flagged ? ' flagged' : '') + '">' +
-          '<canvas class="timeline-canvas" data-art="' + esc(ev.art) + '" width="560" height="260"></canvas>' +
+          media +
           '<div class="timeline-body">' +
             '<div class="timeline-top"><span>' + esc(ev.time) + '</span><span>' + esc(ev.cam) + '</span></div>' +
             '<strong>' + esc(ev.person) + '</strong>' +
@@ -807,9 +815,12 @@
     if (!state.caseData || !strip) return;
     strip.innerHTML = state.caseData.suspects.map(function (s) {
       var active = s.id === state.activeSuspectId ? ' active' : '';
+      var portraitEl = s.image
+        ? '<div class="portrait-frame"><img class="suspect-photo" src="' + esc(s.image) + '" alt="' + esc(s.name) + '" loading="lazy"></div>'
+        : '<canvas class="suspect-portrait" data-portrait="' + esc(s.portrait) + '" width="220" height="270"></canvas>';
       return (
         '<button type="button" class="suspect-card' + active + '" data-suspect="' + esc(s.id) + '">' +
-          '<canvas class="suspect-portrait" data-portrait="' + esc(s.portrait) + '" width="220" height="270"></canvas>' +
+          portraitEl +
           '<div class="suspect-meta">' +
             '<strong>' + esc(s.name) + '</strong>' +
             '<small>' + esc(s.role) + '</small>' +

@@ -30,6 +30,8 @@ DOCUMENTS = [
         "date": "14/04 · 01:20",
         "stamp": "KHÔNG PHẢI NHỒI MÁU",
         "art": "scene",
+        "image": "/img/scene_crime.jpg",
+        "photo_caption": "ẢNH HIỆN TRƯỜNG · VẬT CHỨNG V2 (VIÊN K8) DƯỚI CHÂN GIƯỜNG",
         "summary": "Bác bỏ nhồi máu cơ tim. Trong dạ dày và dưới chân giường đều phát hiện viên nén bầu dục mã K8 không thuộc toa gốc.",
         "highlights": [
             "Thời điểm tử vong: 21:30–22:00 đêm 13/04; phòng không có dấu vết đột nhập hay giằng co.",
@@ -53,6 +55,8 @@ DOCUMENTS = [
         "date": "03/04 · 19:40",
         "stamp": "HÓA ĐƠN GIA HƯNG",
         "art": "pills",
+        "image": "/img/scene_pills.jpg",
+        "photo_caption": "HỘP CHIA THUỐC 7 NGÀY · 6 VIÊN H5 TRÒN VS 1 VIÊN K8 NGĂN CN",
         "summary": "Toa gốc chỉ kê viên tròn trắng H5. Nhưng ngày 03/04 có hóa đơn mua vỉ K8 xuất tên Công ty TNHH Gia Hưng.",
         "highlights": [
             "Toa bác sĩ tim mạch ngày 28/03: chỉ uống viên H5 (tròn trắng, 1 viên/tối), không kê K8.",
@@ -76,6 +80,8 @@ DOCUMENTS = [
         "date": "13/04 · 14:00–22:00",
         "stamp": "2 MÂU THUẪN LỚN",
         "art": "cctv",
+        "image": "/img/scene_cctv.jpg",
+        "photo_caption": "● REC CAM-02 · HÀNH LANG TẦNG 2 · 13/04 · 14:04:12 → 14:16:20",
         "summary": "Chị Lan ở trong phòng ông Phúc 12 phút 08 giây. Xe ô tô Quốc Anh đậu tắt đèn đầu ngõ lúc 21:46–21:53.",
         "highlights": [
             "14:04–14:16 (CAM-02): Trương Thị Lan (áo bà ba xanh) vào phòng trống 12 phút 08 giây khi ông Phúc tiếp khách dưới nhà.",
@@ -98,6 +104,8 @@ DOCUMENTS = [
         "date": "21/03 – 13/04",
         "stamp": "CÔNG CHỨNG 09:00 · 14/04",
         "art": "will",
+        "image": "/img/scene_will.jpg",
+        "photo_caption": "HỒ SƠ DỰ THẢO DI CHÚC · HẸN CÔNG CHỨNG 09:00 NGÀY 14/04",
         "summary": "Sáng 14/04 ông Phúc sẽ ký di chúc tước đại lý của Quốc Anh vì 9 khoản chuyển 1,8 tỷ sang Gia Hưng không có phiếu nhập kho.",
         "highlights": [
             "Lịch ký công chứng di chúc mới: 09:00 sáng Thứ Hai 14/04 tại Văn phòng Công chứng Tân An.",
@@ -121,6 +129,8 @@ DOCUMENTS = [
         "date": "14/04 · 02:30",
         "stamp": "SĐT 0907 334 417",
         "art": "alley",
+        "image": "/img/scene_alley.jpg",
+        "photo_caption": "● REC CAM-04 · ĐẦU NGÕ TÂN AN HÒA · 13/04 · 21:46 (XE TẮT ĐÈN)",
         "summary": "Chị Lan khai vào phòng 2–3 phút. Quốc Anh khai về Quận 7 từ 21:00. Bà Hạnh để lại số ĐT 0907 334 417 và phủ nhận liên hệ chị Lan.",
         "highlights": [
             "Trương Thị Lan: 'Tôi chỉ lên dọn gối khoảng hai ba phút rồi xuống phụ bếp ngay, không hề đụng tới hộp thuốc.'",
@@ -143,6 +153,8 @@ DOCUMENTS = [
         "date": "02/04 · 14:10",
         "stamp": "MỞ TRỘM DỰ THẢO",
         "art": "will",
+        "image": "/img/scene_will.jpg",
+        "photo_caption": "NHẬT KÝ VĂN PHÒNG 02/04 · 14:10 · LOG_MA = 4041_HNAH_0141",
         "summary": "Email dự thảo di chúc bị mở lúc 14:10 ngày 02/04 tại văn phòng đại lý — đúng lúc Quốc Anh đang ở công trình Long Thành.",
         "highlights": [
             "14:02 ngày 02/04: Luật sư Trần Minh gửi email đính kèm Dự thảo Di chúc và lịch công chứng 09:00 ngày 14/04.",
@@ -324,6 +336,7 @@ TIMELINE_EVENTS = [
         "time": "14:04 – 14:16",
         "cam": "CAM-02 · Hành lang tầng 2",
         "art": "cctv",
+        "image": "/img/scene_cctv.jpg",
         "person": "Trương Thị Lan (áo bà ba xanh)",
         "camera_fact": "Camera ghi nhận ở trong phòng ngủ trống suốt 12 phút 08 giây.",
         "statement": "Lời khai TL-05: 'Tôi chỉ lên xếp gối khoảng hai ba phút rồi xuống bếp ngay.'",
@@ -333,6 +346,7 @@ TIMELINE_EVENTS = [
         "time": "16:48 – 16:51",
         "cam": "CAM-02 · Hành lang tầng 2",
         "art": "cctv",
+        "image": "/img/scene_cctv.jpg",
         "person": "Hồ Quốc Anh (sơ mi trắng)",
         "camera_fact": "Vào phòng 3 phút 12 giây, tay không đi vào, cầm tập hợp đồng đi ra.",
         "statement": "Lời khai TL-05: 'Chiều tôi ghé phòng ba lấy tập hợp đồng mất vài phút.'",
@@ -342,6 +356,7 @@ TIMELINE_EVENTS = [
         "time": "19:30 – 19:31",
         "cam": "CAM-02 · Hành lang tầng 2",
         "art": "cctv",
+        "image": "/img/scene_cctv.jpg",
         "person": "Hồ Thị Mai (áo đỏ trầm)",
         "camera_fact": "Bưng ấm trà gừng vào phòng đúng 38 giây rồi đóng cửa đi xuống.",
         "statement": "Lời khai TL-05: 'Tối 19:30 tôi mang trà gừng lên chưa tới một phút rồi ra.'",
@@ -351,6 +366,7 @@ TIMELINE_EVENTS = [
         "time": "21:46 – 21:53",
         "cam": "CAM-04 · Đầu ngõ Tân An Hòa",
         "art": "alley",
+        "image": "/img/scene_alley.jpg",
         "person": "Xe 51G-448.12 của Hồ Quốc Anh",
         "camera_fact": "Xe đậu tắt đèn cách cổng nhà 30m lúc 21:46; trạm phát sóng ghi nhận cuộc gọi 22 giây lúc 21:48.",
         "statement": "Tin nhắn Zalo 21:35: 'Vợ chồng anh về tới nhà Quận 7 (cách 18km) rồi nhé.'",
@@ -457,6 +473,7 @@ SUSPECTS = [
         "name": "Trương Thị Lan",
         "role": "Người giúp việc 18 năm · 51 tuổi",
         "portrait": "lan",
+        "image": "/img/portrait_lan.jpg",
         "alibi": "Khai chỉ lên phòng xếp gối 2–3 phút buổi chiều, không đụng hộp thuốc.",
         "opening": "Thưa anh… tôi ở nhà ông chủ gần hai chục năm, ông thương tôi lắm. Chiều đó tôi chỉ lên xếp cái gối rồi xuống phụ bếp ngay thôi mà…",
         "suggestions": [
@@ -470,6 +487,7 @@ SUSPECTS = [
         "name": "Hồ Quốc Anh",
         "role": "Con trai cả · 42 tuổi",
         "portrait": "quoc_anh",
+        "image": "/img/portrait_quoc_anh.jpg",
         "alibi": "Khai 21:00 lái xe về Quận 7, 21:35 nhắn nhóm Zalo đã tới nhà.",
         "opening": "Ba tôi có bệnh tim nhiều năm rồi, tối qua trời mưa lạnh nên trở nặng. Tôi là con trưởng, lo hậu sự chưa xong mà các anh cứ nghi ngờ người trong nhà…",
         "suggestions": [
@@ -483,6 +501,7 @@ SUSPECTS = [
         "name": "Nguyễn Thị Hạnh",
         "role": "Vợ Quốc Anh · Giám đốc Gia Hưng · 40 tuổi",
         "portrait": "hanh",
+        "image": "/img/portrait_hanh.jpg",
         "alibi": "Khai không biết chuyện đổi di chúc và chưa từng nhắn riêng chị Lan.",
         "opening": "Chào cán bộ. Tôi chỉ là con dâu, chuyện đại lý hay di chúc của ba chồng tôi không can dự. Anh có bằng chứng gì cụ thể thì cứ đặt thẳng lên bàn.",
         "suggestions": [
@@ -496,6 +515,7 @@ SUSPECTS = [
         "name": "Hồ Thị Mai",
         "role": "Con gái thứ hai · 39 tuổi",
         "portrait": "mai",
+        "image": "/img/portrait_mai.jpg",
         "alibi": "08:12 chụp ảnh hộp thuốc đủ H5; 19:30 mang trà gừng lên đúng 38 giây.",
         "opening": "Sáng hôm đó tôi tự tay chia đủ 7 viên H5 tròn trắng rồi chụp gửi nhóm Zalo… Làm sao ngăn Chủ Nhật lại biến thành viên thuốc lạ được? Xin anh làm cho ra lẽ.",
         "suggestions": [
