@@ -328,7 +328,130 @@
   color: var(--muted);
 }
 
-/* ---------- TAB 02: CÂU ĐỐ ĐỐI CHIẾU CAMERA ---------- */
+/* ---------- TAB 02: PHÒNG KỸ THUẬT PYTHON 10-11 & CAMERA ---------- */
+.py-lab-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.py-card {
+  background-color: var(--surface);
+  background-image: var(--tex-panel);
+  border: 1px solid var(--line-strong);
+  border-top: 2px solid var(--teal);
+  border-radius: 3px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.py-card-head h3 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.py-desc { margin: 0; font-size: 13px; color: #c7ccd2; }
+.py-desc code, .decode-form code, .ascii-strip code {
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  color: var(--teal);
+  background: rgba(73, 197, 182, 0.12);
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+
+.code-workbench {
+  background: #040607;
+  border: 1px solid rgba(73, 197, 182, 0.28);
+  border-radius: 3px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.code-line, .code-block {
+  margin: 0;
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: #cbe7e4;
+  white-space: pre-wrap;
+}
+.code-block {
+  padding: 12px 14px;
+  background: #040607;
+  border: 1px solid rgba(73, 197, 182, 0.25);
+  border-radius: 3px;
+}
+.code-if-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  color: #f3d29c;
+}
+.code-if-row select {
+  padding: 5px 8px;
+  border: 1px solid var(--teal);
+  border-radius: 2px;
+  background: #0d171a;
+  color: #e9fbf9;
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+}
+.ascii-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.decode-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.py-output {
+  margin-top: auto;
+  padding: 12px;
+  background: rgba(4, 6, 7, 0.88);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.py-output.ok { border-color: rgba(73, 197, 182, 0.6); color: #ccf5ef; }
+.py-output.err { border-color: rgba(240, 97, 86, 0.55); color: #f7b5af; }
+.sql-line {
+  display: block;
+  margin: 6px 0;
+  padding: 6px 8px;
+  background: rgba(73, 197, 182, 0.08);
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--teal);
+  word-break: break-word;
+}
+.ledger-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+.ledger-chip {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  padding: 2px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 2px;
+}
+
 .timeline-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -884,7 +1007,7 @@
 .verdict-result.win { border: 1px solid rgba(73, 197, 182, 0.65); background: rgba(73, 197, 182, 0.12); color: #dff8f4; }
 
 @media (max-width: 980px) {
-  .forensic-grid, .findings-row, .docs-layout, .timeline-grid, .phone-workspace, .interrogate-layout, .deduction-grid {
+  .forensic-grid, .findings-row, .docs-layout, .py-lab-grid, .timeline-grid, .phone-workspace, .interrogate-layout, .deduction-grid {
     grid-template-columns: 1fr;
   }
 }

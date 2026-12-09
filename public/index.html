@@ -28,8 +28,8 @@
       <div class="topbar-actions">
         <div class="progress-pills" aria-label="Tiến độ phá án">
           <span class="pill">Soi ảnh <b id="statSpots">0/3</b></span>
+          <span class="pill">Python 10–11 <b id="statPy">0/3</b></span>
           <span class="pill">Simulacra <b id="statSim">0/2</b></span>
-          <span class="pill">Camera <b id="statTime">Chưa</b></span>
           <span class="pill">Dây đỏ <b id="statLinks">0/3</b></span>
         </div>
         <button type="button" class="btn-chip" id="openGeminiBtn">
@@ -56,7 +56,7 @@
             vì 09:00 sáng mai, ông hẹn công chứng bản di chúc mới.
           </p>
           <p class="hero-sub">
-            5 thử thách điều tra chạy trên máy chủ Python: soi hiện trường UV, đối chiếu camera, khôi phục tin nhắn vỡ &amp; giải mã PIN kiểu Simulacra, nối dây đỏ và hỏi cung 4 nghi phạm bằng Gemini AI.
+            Ứng dụng trực tiếp Tin học lớp 10–11 vào manh mối thật: soi hiện trường UV, viết điều kiện Python lọc sao kê 1,8 tỷ, giải mã nhị phân ASCII &amp; đảo xâu <code>[::-1]</code>, khôi phục điện thoại Simulacra, nối dây đỏ và hỏi cung 4 nghi phạm bằng Gemini AI.
           </p>
           <div class="hero-cta">
             <a href="#desk" class="btn btn-primary">Mở Hồ Sơ Điều Tra →</a>
@@ -64,10 +64,10 @@
             <button type="button" class="btn btn-ghost-teal" id="heroHintBtn">Hỏi Trợ Lý Pháp Y</button>
           </div>
           <ul class="hero-facts">
-            <li>Python Worker 10–11</li>
-            <li>5 Cơ chế Giải đố</li>
+            <li>Python 10–11 trong Manh mối</li>
+            <li>Nhị phân ASCII &amp; Slicing</li>
+            <li>Simulacra &amp; Dây Đỏ</li>
             <li>Gemini AI + TF-IDF</li>
-            <li>Canvas2D Dark Noir</li>
           </ul>
         </div>
       </div>
@@ -105,7 +105,7 @@
             <span class="tab-num">01</span> Soi Hiện Trường &amp; Hồ Sơ <em class="tab-badge" id="tabBadgeScene">0/3</em>
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="timeline">
-            <span class="tab-num">02</span> Đối Chiếu Camera <em class="tab-badge" id="tabBadgeTime">0/2</em>
+            <span class="tab-num">02</span> Kỹ Thuật Python &amp; Camera <em class="tab-badge" id="tabBadgeTime">0/3</em>
           </button>
           <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="phone">
             <span class="tab-num">03</span> Điện Thoại Simulacra <em class="tab-badge" id="tabBadgePhone">0/2</em>
@@ -150,11 +150,97 @@
           </div>
         </div>
 
-        <!-- TAB 02: CÂU ĐỐ 3 (ĐỐI CHIẾU CAMERA VS LỜI KHAI) -->
+        <!-- TAB 02: PHÒNG KỸ THUẬT TIN HỌC 10-11 (PYTHON AUDIT + NHỊ PHÂN/SLICING + CAMERA) -->
         <div class="tab-panel" id="panel-timeline" role="tabpanel" hidden>
+          <div class="py-lab-grid">
+            <!-- BÀI PYTHON A: LỌC BẢNG SAO KÊ (for + if / SQL WHERE LỚP 11) -->
+            <section class="py-card" aria-label="Kiểm toán sao kê bằng Python">
+              <div class="py-card-head">
+                <p class="kicker">TIN HỌC 10–11 · VÒNG LẶP FOR, IF &amp; TRUY VẤN BẢNG</p>
+                <h3>Lọc 9 lệnh rút ruột 1,8 tỷ từ bảng SAO_KE</h3>
+              </div>
+              <p class="py-desc">Hoàn thiện câu lệnh <code>if</code> dưới đây rồi bấm chạy trên máy chủ Python để tách đúng các giao dịch chuyển sang Gia Hưng <strong>không có phiếu nhập kho</strong>:</p>
+
+              <form id="pyAuditForm" class="code-workbench">
+                <pre class="code-line">tong_rut_ruot = 0
+for gd in SAO_KE:  # 12 giao dịch tháng 03–04</pre>
+                <div class="code-if-row">
+                  <code>    if gd["nguoi_nhan"] ==</code>
+                  <select id="pyRecv" aria-label="Chọn người nhận">
+                    <option value="Thép Miền Nam">"Thép Miền Nam"</option>
+                    <option value="Gia Hưng">"Gia Hưng"</option>
+                    <option value="Xi Măng Hà Tiên">"Xi Măng Hà Tiên"</option>
+                  </select>
+                  <select id="pyOp" aria-label="Chọn toán tử logic">
+                    <option value="or">or</option>
+                    <option value="and">and</option>
+                  </select>
+                  <code>gd["co_phieu_nhap_kho"] ==</code>
+                  <select id="pyRcpt" aria-label="Chọn trạng thái phiếu nhập kho">
+                    <option value="True">True</option>
+                    <option value="False">False</option>
+                  </select>
+                  <code>:</code>
+                </div>
+                <pre class="code-line">        tong_rut_ruot += gd["so_tien"]</pre>
+                <button type="submit" class="btn btn-primary btn-sm">Chạy Code Python trên Server →</button>
+              </form>
+
+              <div id="pyAuditOutput" class="py-output">
+                <span class="muted">Kết quả chạy Python &amp; câu lệnh SQL tương đương (CSDL lớp 11) sẽ hiện tại đây.</span>
+              </div>
+            </section>
+
+            <!-- BÀI PYTHON B: NHỊ PHÂN 8-BIT ASCII & CẮT/ĐẢO XÂU PYTHON [::-1] -->
+            <section class="py-card" aria-label="Giải mã nhị phân ASCII và cắt xâu Python">
+              <div class="py-card-head">
+                <p class="kicker">TIN HỌC 10 · NHỊ PHÂN ASCII &amp; CẮT ĐẢO XÂU [::-1]</p>
+                <h3>Giải mã Tem nhị phân &amp; Log văn phòng bị đảo ký tự</h3>
+              </div>
+              <p class="py-desc">
+                Trên tem lô thuốc có 2 byte nhị phân: <code>01001011</code> <code>00111000</code>.
+                Trong máy tính văn phòng (TL-06) có chuỗi log bị đảo ngược:
+              </p>
+
+              <pre class="code-block">log_ma = "4041_HNAH_0141"
+ngay_pin  = log_ma[:4][::-1]    # Cắt 4 ký tự đầu rồi đảo ngược
+tai_khoan = log_ma[5:9][::-1]   # Cắt chỉ số 5..8 rồi đảo ngược</pre>
+
+              <div class="ascii-strip">
+                <span>Bảng tra nhanh ASCII (Tin học 10):</span>
+                <code>'H' = 72 (01001000)</code>
+                <code>'K' = 75 (01001011)</code>
+                <code>'5' = 53 (00110101)</code>
+                <code>'8' = 56 (00111000)</code>
+              </div>
+
+              <form id="pyDecodeForm" class="decode-form">
+                <label class="field">
+                  <span>1. Mã thuốc từ nhị phân <code>01001011 00111000</code> (2 ký tự)</span>
+                  <input id="inpBinDrug" type="text" maxlength="4" placeholder="VD: H5 hoặc K8..." autocomplete="off">
+                </label>
+                <label class="field">
+                  <span>2. Tài khoản từ <code>log_ma[5:9][::-1]</code> (4 chữ cái)</span>
+                  <input id="inpSliceAcc" type="text" maxlength="8" placeholder="Đảo ngược 'HNAH'..." autocomplete="off">
+                </label>
+                <label class="field">
+                  <span>3. Mã PIN 4 số từ <code>log_ma[:4][::-1]</code></span>
+                  <input id="inpSlicePin" type="text" maxlength="4" placeholder="Đảo ngược '4041'..." autocomplete="off">
+                </label>
+                <button type="submit" class="btn btn-primary btn-sm">Kiểm tra Giải mã Python →</button>
+              </form>
+
+              <div id="pyDecodeOutput" class="py-output">
+                <span class="muted">Giải đúng sẽ mở khóa chứng cứ PY2 và cho bạn mã PIN mở Điện thoại Simulacra!</span>
+              </div>
+            </section>
+          </div>
+
+          <div class="section-sep"></div>
+
           <div class="puzzle-head">
             <div>
-              <p class="kicker">CÂU ĐỐ 02 · ĐỐI CHIẾU CAMERA GIÁM SÁT &amp; LỜI KHAI</p>
+              <p class="kicker">TIN HỌC 10–11 · TẬP HỢP (SET) ĐỐI CHIẾU CAMERA &amp; LỜI KHAI</p>
               <h3>Gắn cờ đúng 2 mốc thời gian có lời khai trái ngược với Camera</h3>
             </div>
             <button type="button" class="btn btn-primary btn-sm" id="verifyTimelineBtn">Đối chiếu bằng Python →</button>
@@ -353,11 +439,12 @@
 
       <div class="viva-grid">
         <div class="viva-item">
-          <h4>1. Python lớp 10–11 chạy thật ở đâu?</h4>
+          <h4>1. Tin học lớp 10–11 áp dụng ngay trong manh mối &amp; code ở đâu?</h4>
           <p>
-            Toàn bộ luật chơi chạy trên <strong>Cloudflare Python Worker</strong> trong <code>src/entry.py</code> &amp; <code>src/case_data.py</code>:
-            <code>dict</code> (<code>check_hotspot</code>), <code>list</code> (<code>reconstruct_message</code>), <code>set</code> (<code>check_timeline_lies</code>),
-            <code>str</code> (<code>decrypt_phone_note</code>), <code>frozenset</code> (<code>check_connection</code>), và giao tập hợp <code>&amp;</code> (<code>evaluate_verdict</code>).
+            Áp dụng trực tiếp vào manh mối (Tab 02) lẫn backend <code>src/entry.py</code>:
+            <strong>Kiểm toán sao kê</strong> bằng <code>for</code> + <code>if/and</code> &amp; truy vấn SQL lớp 11 (<code>run_ledger_audit</code>),
+            <strong>đổi nhị phân 8-bit → ASCII</strong> &amp; <strong>cắt/đảo xâu <code>[::-1]</code></strong> lớp 10 (<code>check_python_decode</code>),
+            <code>list</code> Simulacra, <code>set</code> Camera, <code>frozenset</code> Dây Đỏ, và giao tập hợp <code>&amp;</code> phá án.
           </p>
         </div>
         <div class="viva-item">

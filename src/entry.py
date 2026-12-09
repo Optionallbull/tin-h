@@ -27,6 +27,7 @@ from case_data import (
     EPILOGUE,
     FALLBACK_REPLY,
     FORENSIC_SCENES,
+    LEDGER_RECORDS,
     MASTERMIND_KEY_PROOFS,
     PHONE_PIN_SECRET,
     RED_STRING_RULES,
@@ -47,7 +48,7 @@ HOTSPOT_MAP = {
     for spot in scene["hotspots"]
 }
 VALID_TIMELINE_IDS = {ev["id"] for ev in TIMELINE_EVENTS}
-VALID_CLUE_IDS = set(DOC_MAP.keys()) | set(HOTSPOT_MAP.keys()) | {"P0", "T1", "P1"}
+VALID_CLUE_IDS = set(DOC_MAP.keys()) | set(HOTSPOT_MAP.keys()) | {"P0", "T1", "P1", "PY1", "PY2"}
 VALID_BOARD_IDS = set(DOC_MAP.keys())
 VALID_SUSPECT_IDS = {suspect["id"] for suspect in SUSPECTS}
 ALLOWED_MODELS = {
@@ -130,6 +131,10 @@ def tfidf_answer(suspect_id, question, clues, presented_clue=""):
         clue_set.add("S5")
     if "T1" in clue_set:
         clue_set.add("S3")
+    if "PY1" in clue_set:
+        clue_set.add("S4")
+    if "PY2" in clue_set:
+        clue_set.update({"S2", "S6", "P1"})
     if "F1" in clue_set or "F3" in clue_set:
         clue_set.add("S1")
     if "F2" in clue_set:
@@ -140,6 +145,10 @@ def tfidf_answer(suspect_id, question, clues, presented_clue=""):
         effective_present = "S5"
     elif presented_clue == "T1":
         effective_present = "S3"
+    elif presented_clue == "PY1":
+        effective_present = "S4"
+    elif presented_clue == "PY2":
+        effective_present = "P1"
     elif presented_clue in {"F1", "F3"}:
         effective_present = "S1"
     elif presented_clue == "F2":
@@ -162,7 +171,7 @@ def tfidf_answer(suspect_id, question, clues, presented_clue=""):
 
 
 # ---------------------------------------------------------------------------
-# 2. Các hàm Logic trò chơi Python lớp 10-11 (5 câu đố + Phá án)
+# 2. Các hàm Logic trò chơi Python lớp 10-11 (Giải đố trực tiếp trên manh mối)
 # ---------------------------------------------------------------------------
 def check_hotspot(spot_id):
     """Câu đố 1: Soi ảnh hiện trường — tra cứu dict HOTSPOT_MAP."""
@@ -172,15 +181,107 @@ def check_hotspot(spot_id):
     return True, spot, f"Đã thu giữ {spot['code']}: {spot['title']}."
 
 
+def run_ledger_audit(receiver, operator, receipt_flag):
+    """Câu đố Tin học 10-11 (Lọc bảng bằng for + if / SQL WHERE): tìm 9 lệnh rút ruột 1,8 tỷ."""
+    want_receipt = True if str(receipt_flag) == "True" else False
+    op = "or" if str(operator).strip().lower() == "or" else "and"
+    target_receiver = str(receiver or "").strip()
+
+    matched_rows = []
+    total_million = 0
+    for gd in LEDGER_RECORDS:
+        cond_recv = gd["nguoi_nhan"] == target_receiver
+        cond_rcpt = gd["co_phieu_nhap_kho"] is want_receipt
+        passed = (cond_recv and cond_rcpt) if op == "and" else (cond_recv or cond_rcpt)
+        if passed:
+            matched_rows.append(gd)
+            total_million += gd["so_tien"]
+
+    py_code = (
+        f'if gd["nguoi_nhan"] == "{target_receiver}" {op} gd["co_phieu_nhap_kho"] == {want_receipt}:'
+    )
+    sql_equiv = (
+        f"SELECT ma_gd, so_tien FROM SAO_KE WHERE nguoi_nhan = '{target_receiver}' "
+        f"{op.upper()} co_phieu_nhap_kho = {str(want_receipt).upper()};"
+    )
+
+    solved = (
+        target_receiver == "Gia Hưng"
+        and op == "and"
+        and want_receipt is False
+        and len(matched_rows) == 9
+        and total_million == 1800
+    )
+
+    if solved:
+        msg = (
+            "Kiểm toán Python thành công! Tìm ra đúng 9 lệnh chuyển khống sang Công ty Gia Hưng "
+            "không có phiếu nhập kho, tổng cộng 1.800 triệu (1,8 tỷ đồng). Đã lưu bằng chứng PY1!"
+        )
+    elif op == "or":
+        msg = (
+            f"Bạn dùng toán tử 'or' nên lọc ra tới {len(matched_rows)} giao dịch (bao gồm cả giao dịch hợp lệ). "
+            "Cần thỏa mãn ĐỒNG THỜI hai điều kiện: dùng 'and'!"
+        )
+    elif target_receiver != "Gia Hưng":
+        msg = (
+            f"Với đối tác '{target_receiver}', lọc ra {len(matched_rows)} giao dịch ({total_million} triệu). "
+            "Hãy xem lại tên công ty của bà Nguyễn Thị Hạnh trong TL-04!"
+        )
+    else:
+        msg = (
+            f"Lọc được {len(matched_rows)} giao dịch có phiếu nhập kho hợp lệ ({total_million} triệu). "
+            "Để bắt giao dịch RÚT RUỘT không có hàng nhập, cần `co_phieu_nhap_kho == False`!"
+        )
+
+    return solved, matched_rows, total_million, py_code, sql_equiv, msg
+
+
+def check_python_decode(binary_drug, sliced_account, sliced_pin):
+    """Câu đố Tin học 10: Hệ nhị phân 8-bit -> ASCII & Cắt/Đảo xâu Python slicing [::-1]."""
+    expected_drug = "".join(chr(int(bits, 2)) for bits in ("01001011", "00111000"))  # "K8"
+    raw_log = "4041_HNAH_0141"
+    expected_pin = raw_log[:4][::-1]        # "1404"
+    expected_account = raw_log[5:9][::-1]   # "HANH"
+    expected_time = raw_log[10:][::-1]      # "1410"
+
+    got_drug = re.sub(r"\s+", "", str(binary_drug or "")).upper()
+    got_acc = re.sub(r"\s+", "", str(sliced_account or "")).upper()
+    got_pin = re.sub(r"\s+", "", str(sliced_pin or ""))
+
+    errors = []
+    if got_drug != expected_drug:
+        errors.append("Mã nhị phân 01001011 (75) + 00111000 (56) chưa đúng bảng ASCII (gồm 1 chữ cái + 1 chữ số).")
+    if got_acc != expected_account:
+        errors.append("Kết quả log_ma[5:9][::-1] chưa đúng (đảo ngược 4 chữ cái 'HNAH').")
+    if got_pin != expected_pin:
+        errors.append("Kết quả log_ma[:4][::-1] chưa đúng (đảo ngược 4 chữ số '4041').")
+
+    if errors:
+        return False, None, " ".join(errors)
+
+    decoded = {
+        "drug_code": expected_drug,
+        "account": expected_account,
+        "time": f"{expected_time[:2]}:{expected_time[2:]}",
+        "pin": expected_pin,
+    }
+    msg = (
+        f"Giải mã Tin học 10 hoàn tất! Tem nhị phân là mã thuốc {expected_drug}; "
+        f"xâu đảo ngược vạch mặt tài khoản '{expected_account}' mở trộm email lúc {decoded['time']}, "
+        f"đồng thời hé lộ mã PIN {expected_pin} cho Điện thoại Simulacra (đã lưu PY2)!"
+    )
+    return True, decoded, msg
+
+
 def reconstruct_message(order):
-    """Câu đố 2 (Simulacra): Khôi phục 3 mảnh tin nhắn vỡ bằng so sánh list Python."""
+    """Câu đố Simulacra: Khôi phục 3 mảnh tin nhắn vỡ bằng so sánh list Python."""
     if not isinstance(order, list) or len(order) != 3:
         return False, "Hãy xếp đủ cả 3 mảnh dữ liệu vào 3 ô bị hỏng."
     cleaned = [str(x).strip().upper() for x in order]
     if set(cleaned) != {"A", "B", "C"}:
         return False, "Mỗi mảnh A, B, C chỉ được dùng đúng một lần."
     if cleaned != CORRUPTED_CHAT_ANSWER:
-        # Đếm số mảnh đã đúng vị trí để gợi ý công bằng cho người chơi
         exact = sum(1 for i in range(3) if cleaned[i] == CORRUPTED_CHAT_ANSWER[i])
         return (
             False,
@@ -194,7 +295,7 @@ def reconstruct_message(order):
 
 
 def check_timeline_lies(flagged_ids):
-    """Câu đố 3: Đối chiếu Camera vs Lời khai bằng phép so sánh tập hợp (set)."""
+    """Câu đố Camera vs Lời khai bằng phép so sánh tập hợp (set)."""
     if not isinstance(flagged_ids, list):
         return False, "Danh sách mốc thời gian không hợp lệ."
     flagged = {str(x) for x in flagged_ids if str(x) in VALID_TIMELINE_IDS}
@@ -219,7 +320,7 @@ def check_timeline_lies(flagged_ids):
 
 
 def decrypt_phone_note(pin_code):
-    """Câu đố 4a (Simulacra): Kiểm tra mã PIN 4 chữ số mở khóa tệp mật P1."""
+    """Câu đố Simulacra: Kiểm tra mã PIN 4 chữ số mở khóa tệp mật P1."""
     cleaned = re.sub(r"\s+", "", str(pin_code or ""))
     if not cleaned.isdigit() or len(cleaned) != 4:
         return False, None, "Mã PIN phải gồm đúng 4 chữ số (định dạng DDMM)."
@@ -227,13 +328,13 @@ def decrypt_phone_note(pin_code):
         return (
             False,
             None,
-            "Sai mã PIN. Gợi ý: đọc lại ngày công chứng di chúc mới trong TL-04 hoặc Hộp thư thoại của Luật sư Minh lúc 18:20.",
+            "Sai mã PIN. Gợi ý: giải mã log_ma[:4][::-1] ở Phòng Kỹ Thuật Python hoặc xem ngày công chứng trong TL-04 / Hộp thư thoại 18:20.",
         )
     return True, UNLOCKED_NOTE_P1, "Giải mã thành công! Đã khôi phục chuỗi tin nhắn mật ngày 02/04 (DT-01 / P1)."
 
 
 def check_connection(node_a, node_b):
-    """Câu đố 4b: Kiểm tra hai thẻ tài liệu có tạo thành cặp dây đỏ hợp lệ (frozenset)."""
+    """Câu đố Nối Dây Đỏ: kiểm tra cặp mâu thuẫn bằng tập hợp bất biến frozenset."""
     if node_a == node_b:
         return False, None, "Hãy chọn hai tài liệu khác nhau để kéo dây đỏ."
     pair = frozenset({node_a, node_b})
@@ -257,7 +358,7 @@ def check_connection(node_a, node_b):
 
 
 def evaluate_verdict(executor, mastermind, proofs):
-    """Câu đố 5: Chấm phiếu kết luận phá án bằng if/elif và giao tập hợp (&)."""
+    """Chấm phiếu kết luận phá án bằng if/elif và giao tập hợp (&)."""
     proof_set = set(proofs)
     if executor != "lan":
         return (
@@ -268,7 +369,7 @@ def evaluate_verdict(executor, mastermind, proofs):
     if mastermind != "hanh":
         return (
             False,
-            "Đúng người đổi thuốc, nhưng chưa đúng CHỦ MƯU đứng sau. Hãy xem chủ Công ty Gia Hưng (TL-02), SĐT 0907 334 417 (TL-05/P0), Email 02/04 (TL-06) và tệp giải mã P1.",
+            "Đúng người đổi thuốc, nhưng chưa đúng CHỦ MƯU đứng sau. Hãy xem kiểm toán Python PY1, giải mã log PY2, hóa đơn TL-02, SĐT 0907 334 417 và tệp giải mã P1.",
             None,
         )
     matched = proof_set & MASTERMIND_KEY_PROOFS
@@ -284,22 +385,28 @@ def evaluate_verdict(executor, mastermind, proofs):
 def python_rule_hint(progress):
     """Trợ lý gợi ý thông minh bằng luật if/elif Python dựa trên tiến độ thật."""
     hotspots = set(progress.get("hotspots") or [])
+    py_audit = bool(progress.get("python_audit"))
+    py_decode = bool(progress.get("python_decode"))
     reconstructed = bool(progress.get("reconstructed"))
     timeline_ok = bool(progress.get("timeline_solved"))
     pin_ok = bool(progress.get("pin_unlocked"))
     links = set(progress.get("links") or [])
 
     if len(hotspots) < 3:
-        return "Bước tiếp theo: Vào mục 01 · Soi Hiện Trường, rê đèn soi trên hai bức ảnh pháp y để thu đủ 3 vật chứng (ngăn Chủ Nhật, mép hóa đơn và viên thuốc dưới chân giường)."
-    if not reconstructed:
-        return "Bước tiếp theo: Mở mục 03 · Điện Thoại (tab Khôi phục tin nhắn) và xếp lại 3 mảnh bị hỏng bằng cách bám vào câu hỏi cố định của Chị Lan lúc 20:17."
+        return "Bước tiếp theo: Vào tab 01 · Soi Hiện Trường, rê đèn UV trên 2 ảnh pháp y để thu đủ 3 vật chứng (ngăn Chủ Nhật, mép hóa đơn và viên thuốc dưới chân giường)."
+    if not py_audit:
+        return "Bước tiếp theo: Vào tab 02 · Phòng Kỹ Thuật Python, hoàn thiện điều kiện if (`nguoi_nhan == 'Gia Hưng' and co_phieu_nhap_kho == False`) để lọc 9 lệnh rút ruột 1,8 tỷ."
+    if not py_decode:
+        return "Bước tiếp theo: Ngay trong tab 02 · Phòng Kỹ Thuật Python, đổi 2 byte nhị phân 8-bit sang ASCII và đảo ngược xâu `4041_HNAH_0141` bằng `[::-1]` để lấy tên tài khoản và mã PIN."
     if not timeline_ok:
-        return "Bước tiếp theo: Vào mục 02 · Mốc Thời Gian, so sánh Camera với lời khai để gắn cờ đúng 2 nhân vật đang nói dối (hãy chú ý thời lượng ở phòng và vị trí ô tô lúc 21:46)."
+        return "Bước tiếp theo: Ở cuối tab 02, gắn cờ đúng 2 mốc Camera trái ngược với lời khai (Chị Lan 14:04 và xe Quốc Anh 21:46)."
+    if not reconstructed:
+        return "Bước tiếp theo: Mở tab 03 · Điện Thoại Simulacra, ghép lại 3 mảnh tin nhắn bị vỡ bám theo câu hỏi cố định của Chị Lan lúc 20:17."
     if not pin_ok:
-        return "Bước tiếp theo: Nghe lại Hộp thư thoại của Luật sư Minh (18:20) hoặc đọc TL-04 để lấy ngày công chứng di chúc (DDMM), rồi nhập mã PIN 4 chữ số vào tab Ghi chú khóa PIN."
+        return "Bước tiếp theo: Nhập mã PIN 4 chữ số vừa giải từ `log_ma[:4][::-1]` (cũng là ngày công chứng di chúc) vào tab Ghi chú PIN trên Điện thoại Simulacra."
     if len(links) < 3:
-        return "Bước tiếp theo: Vào mục 04 · Bảng Dây Đỏ để nối đủ 3 cặp tài liệu mâu thuẫn (TL-01↔TL-02, TL-03↔TL-05, TL-04↔TL-06) trước khi vào phòng hỏi cung."
-    return "Bạn đã nắm đủ mọi chứng cứ thép! Hãy vào mục 05 · Hỏi Cung AI, đính kèm chứng cứ P1 hoặc S2 để ép Nguyễn Thị Hạnh lộ sơ hở, rồi nộp Phiếu Kết Luận Phá Án."
+        return "Bước tiếp theo: Vào tab 04 · Bảng Dây Đỏ để nối đủ 3 cặp tài liệu mâu thuẫn trước khi đối chất."
+    return "Bạn đã nắm đủ mọi chứng cứ thép! Vào tab 05 · Hỏi Cung AI, đặt bằng chứng P1 hoặc PY2 lên bàn ép Nguyễn Thị Hạnh, rồi nộp Phiếu Kết Luận Phá Án."
 
 
 # ---------------------------------------------------------------------------
@@ -324,6 +431,10 @@ def build_gemini_prompt(suspect_id, clues, links, presented_clue=""):
             clue_lines.append("- [T1] Đối chiếu Camera: Chị Lan ở phòng 12p08s (khai 2-3p); xe Quốc Anh đậu ngõ 21:46 (khai về Quận 7).")
         elif cid == "P1":
             clue_lines.append(f"- [P1] {UNLOCKED_NOTE_P1['title']}: {UNLOCKED_NOTE_P1['summary']}")
+        elif cid == "PY1":
+            clue_lines.append("- [PY1] Kiểm toán Python bảng SAO_KE: 9 lệnh chuyển tiền sang Gia Hưng với co_phieu_nhap_kho == False, tổng 1,8 tỷ đồng.")
+        elif cid == "PY2":
+            clue_lines.append("- [PY2] Giải mã Tin học 10: tem nhị phân 01001011 00111000 = mã thuốc K8; log_ma='4041_HNAH_0141' đảo ngược ra tài khoản HANH mở trộm email lúc 14:10 và mã PIN 1404.")
 
     clue_block = "\n".join(clue_lines) if clue_lines else "- Điều tra viên mới bắt đầu thu thập chứng cứ."
     link_block = ", ".join(links) if links else "Chưa nối dây đỏ nào."
@@ -333,6 +444,14 @@ def build_gemini_prompt(suspect_id, clues, links, presented_clue=""):
         presented_text = (
             "ĐIỀU TRA VIÊN VỪA ĐẶT BẰNG CHỨNG THÉP LÊN BÀN: [P1] Tin nhắn mật ngày 02/04 của Hạnh gửi Quốc Anh "
             "('Đại lý ba lấy lại hết rồi đó... 1,8 tỷ chuyển sang Gia Hưng... Còn đúng 12 ngày. Bà Lan đang kẹt tiền mổ tim')."
+        )
+    elif presented_clue == "PY1":
+        presented_text = (
+            "ĐIỀU TRA VIÊN VỪA ĐẶT BÁO CÁO KIỂM TOÁN PYTHON LÊN BÀN: [PY1] 9 lệnh chuyển tiền sang Công ty TNHH Gia Hưng không có phiếu nhập kho, tổng 1,8 tỷ đồng."
+        )
+    elif presented_clue == "PY2":
+        presented_text = (
+            "ĐIỀU TRA VIÊN VỪA ĐẶT KẾT QUẢ GIẢI MÃ LOG VĂN PHÒNG LÊN BÀN: [PY2] Tem nhị phân lô thuốc giải mã ra K8; nhật ký đảo ngược 4041_HNAH_0141 chứng minh tài khoản HANH mở trộm email lúc 14:10 ngày 02/04."
         )
     elif presented_clue == "P0":
         presented_text = (
@@ -471,6 +590,8 @@ class Default(WorkerEntrypoint):
         routes = {
             "/api/case": "GET",
             "/api/inspect": "POST",
+            "/api/python-audit": "POST",
+            "/api/python-decode": "POST",
             "/api/reconstruct": "POST",
             "/api/timeline": "POST",
             "/api/decrypt": "POST",
@@ -506,6 +627,48 @@ class Default(WorkerEntrypoint):
                     "function": f"check_hotspot('{spot_id}')",
                     "concepts": "dict.get(), if/else",
                     "result": "FOUND" if ok else "MISS",
+                },
+            })
+
+        # Câu đố Tin học 10-11 (A): Lọc bảng SAO_KE bằng vòng lặp for + if / SQL WHERE
+        if path == "/api/python-audit":
+            solved, rows, total, py_code, sql_equiv, message = run_ledger_audit(
+                data.get("receiver"),
+                data.get("operator"),
+                data.get("receipt_flag"),
+            )
+            return reply({
+                "solved": solved,
+                "evidence_id": "PY1" if solved else None,
+                "matched_rows": rows,
+                "count": len(rows),
+                "total_million": total,
+                "python_code": py_code,
+                "sql_equiv": sql_equiv,
+                "message": message,
+                "python_trace": {
+                    "function": "run_ledger_audit(for gd in SAO_KE)",
+                    "concepts": "list[dict], for, if/and, +=, SQL WHERE",
+                    "result": f"PY1 ({len(rows)} rows / {total}tr)" if solved else f"{len(rows)} rows",
+                },
+            })
+
+        # Câu đố Tin học 10 (B): Đổi nhị phân 8-bit -> ASCII & Cắt/Đảo xâu Python [::-1]
+        if path == "/api/python-decode":
+            solved, decoded, message = check_python_decode(
+                data.get("binary_drug"),
+                data.get("sliced_account"),
+                data.get("sliced_pin"),
+            )
+            return reply({
+                "solved": solved,
+                "evidence_id": "PY2" if solved else None,
+                "decoded": decoded,
+                "message": message,
+                "python_trace": {
+                    "function": "check_python_decode(int(bits, 2), chr(), s[::-1])",
+                    "concepts": "Binary->ASCII, string slicing [::-1]",
+                    "result": "PY2 (K8 / HANH / PIN)" if solved else "RETRY",
                 },
             })
 

@@ -38,6 +38,8 @@
     return {
       readDocs: ['S1'],
       hotspots: [],          // ['F1', 'F2', 'F3']
+      pythonAudit: false,    // PY1
+      pythonDecode: false,   // PY2
       reconstructed: false,  // P0
       timelineFlagged: [],   // ['T_LAN', 'T_ANH_2']
       timelineSolved: false, // T1
@@ -93,7 +95,7 @@
     var box = $('#pythonTraceLog');
     if (!box) return;
     if (state.traces.length === 0) {
-      box.innerHTML = '<div class="trace-empty">Hãy thử bấm soi hiện trường, nối dây đỏ, khôi phục tin nhắn hoặc hỏi cung — tên hàm Python &amp; cấu trúc dữ liệu vừa chạy sẽ hiện ngay tại đây.</div>';
+      box.innerHTML = '<div class="trace-empty">Hãy thử bấm soi hiện trường, chạy kiểm toán Python, giải mã nhị phân/xâu, nối dây đỏ hoặc hỏi cung — tên hàm Python &amp; cấu trúc dữ liệu vừa chạy sẽ hiện ngay tại đây.</div>';
       return;
     }
     box.innerHTML = state.traces.map(function (t) {
@@ -111,6 +113,8 @@
     state.progress.hotspots.forEach(function (h) {
       if (list.indexOf(h) === -1) list.push(h);
     });
+    if (state.progress.pythonAudit && list.indexOf('PY1') === -1) list.push('PY1');
+    if (state.progress.pythonDecode && list.indexOf('PY2') === -1) list.push('PY2');
     if (state.progress.reconstructed && list.indexOf('P0') === -1) list.push('P0');
     if (state.progress.timelineSolved && list.indexOf('T1') === -1) list.push('T1');
     if (state.progress.unlockedNote && list.indexOf('P1') === -1) list.push('P1');
@@ -133,17 +137,18 @@
      ------------------------------------------------------------------------ */
   function updateStatsUI() {
     var spots = state.progress.hotspots.length;
+    var pyDone = (state.progress.pythonAudit ? 1 : 0) + (state.progress.pythonDecode ? 1 : 0) + (state.progress.timelineSolved ? 1 : 0);
     var sim = (state.progress.reconstructed ? 1 : 0) + (state.progress.unlockedNote ? 1 : 0);
     var links = state.progress.links.length;
     var totalLinks = state.caseData ? state.caseData.total_links : 3;
 
     $('#statSpots').textContent = spots + '/3';
+    $('#statPy').textContent = pyDone + '/3';
     $('#statSim').textContent = sim + '/2';
-    $('#statTime').textContent = state.progress.timelineSolved ? 'Xong' : 'Chưa';
     $('#statLinks').textContent = links + '/' + totalLinks;
 
     $('#tabBadgeScene').textContent = spots + '/3';
-    $('#tabBadgeTime').textContent = state.progress.timelineSolved ? '✓' : (state.progress.timelineFlagged.length + '/2');
+    $('#tabBadgeTime').textContent = pyDone + '/3';
     $('#tabBadgePhone').textContent = sim + '/2';
     $('#tabBadgeBoard').textContent = links + '/' + totalLinks;
     $('#linkCountText').textContent = links + '/' + totalLinks;
@@ -415,6 +420,55 @@
     } catch (err) {
       fb.className = 'feedback-bar err';
       fb.textContent = err.message;
+    }
+  }
+
+  async function submitPyAudit(ev) {
+    ev.preventDefault();
+    var out = $('#pyAuditOutput');
+    try {
+      var res = await apiRequest('/api/python-audit', 'POST', {
+        receiver: $('#pyRecv').value,
+        operator: $('#pyOp').value,
+        receipt_flag: $('#pyRcpt').value,
+      });
+      out.className = 'py-output ' + (res.solved ? 'ok' : 'err');
+      var chips = (res.matched_rows || []).map(function (r) {
+        return '<span class="ledger-chip">' + esc(r.ma_gd) + ' · ' + esc(r.nguoi_nhan) + ' · ' + esc(r.so_tien) + 'tr</span>';
+      }).join('');
+      out.innerHTML =
+        '<strong>' + (res.solved ? '✓ ' : '✕ ') + esc(res.message) + '</strong>' +
+        '<code class="sql-line">SQL lớp 11: ' + esc(res.sql_equiv) + '</code>' +
+        '<div>Kết quả lọc: <strong>' + esc(res.count) + ' giao dịch</strong> · Tổng: <strong>' + esc(res.total_million) + ' triệu</strong></div>' +
+        '<div class="ledger-chips">' + chips + '</div>';
+      if (res.solved) {
+        state.progress.pythonAudit = true;
+        persistProgress();
+      }
+    } catch (err) {
+      out.className = 'py-output err';
+      out.textContent = err.message;
+    }
+  }
+
+  async function submitPyDecode(ev) {
+    ev.preventDefault();
+    var out = $('#pyDecodeOutput');
+    try {
+      var res = await apiRequest('/api/python-decode', 'POST', {
+        binary_drug: $('#inpBinDrug').value,
+        sliced_account: $('#inpSliceAcc').value,
+        sliced_pin: $('#inpSlicePin').value,
+      });
+      out.className = 'py-output ' + (res.solved ? 'ok' : 'err');
+      out.innerHTML = '<strong>' + (res.solved ? '✓ ' : '✕ ') + esc(res.message) + '</strong>';
+      if (res.solved) {
+        state.progress.pythonDecode = true;
+        persistProgress();
+      }
+    } catch (err) {
+      out.className = 'py-output err';
+      out.textContent = err.message;
     }
   }
 
@@ -783,6 +837,8 @@
       F1: 'F1 · Viên K8 ngăn CN',
       F2: 'F2 · Hóa đơn Gia Hưng',
       F3: 'F3 · Viên V2 chân giường',
+      PY1: 'PY1 · Kiểm toán 1,8 tỷ',
+      PY2: 'PY2 · Giải mã K8 & HANH',
       P0: 'P0 · Tin nhắn 0907 334 417',
       T1: 'T1 · 2 Mốc Camera dối',
       P1: 'P1 · Tin nhắn mật 02/04',
@@ -920,6 +976,8 @@
         model: state.gemini.model || 'gemini-2.5-flash',
         progress: {
           hotspots: state.progress.hotspots,
+          python_audit: state.progress.pythonAudit,
+          python_decode: state.progress.pythonDecode,
           reconstructed: state.progress.reconstructed,
           timeline_solved: state.progress.timelineSolved,
           pin_unlocked: Boolean(state.progress.unlockedNote),
@@ -1111,6 +1169,8 @@
       });
     });
 
+    $('#pyAuditForm').addEventListener('submit', submitPyAudit);
+    $('#pyDecodeForm').addEventListener('submit', submitPyDecode);
     $('#verifyTimelineBtn').addEventListener('click', verifyTimeline);
     $('#askForm').addEventListener('submit', submitQuestion);
     $('#verdictForm').addEventListener('submit', submitVerdict);
@@ -1134,6 +1194,10 @@
       renderVerdictForm();
       var resBox = $('#verdictResult');
       if (resBox) resBox.hidden = true;
+      var pyOut1 = $('#pyAuditOutput');
+      if (pyOut1) { pyOut1.className = 'py-output'; pyOut1.innerHTML = '<span class="muted">Kết quả chạy Python &amp; câu lệnh SQL tương đương (CSDL lớp 11) sẽ hiện tại đây.</span>'; }
+      var pyOut2 = $('#pyDecodeOutput');
+      if (pyOut2) { pyOut2.className = 'py-output'; pyOut2.innerHTML = '<span class="muted">Giải đúng sẽ mở khóa chứng cứ PY2 và cho bạn mã PIN mở Điện thoại Simulacra!</span>'; }
     });
 
     try {

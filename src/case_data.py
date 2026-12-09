@@ -154,11 +154,69 @@ DOCUMENTS = [
             "Ai là người đầu tiên biết ông Phúc sắp tước đại lý và biết chính xác hạn chót 09:00 ngày 14/04? "
             "Nhật ký máy chủ cho thấy email luật sư bị mở trộm chỉ 8 phút sau khi gửi, đúng khung giờ bà Hạnh "
             "ngồi một mình tại bàn làm việc của ông Phúc.\n\n"
-            "22 phút sau khi đóng email (14:32 ngày 02/04), một chuỗi tin nhắn mật đã được gửi đi — "
-            "nhưng tệp sao lưu đang bị khóa bằng mã PIN 4 chữ số trong Điện thoại hiện trường."
+            "Đặc biệt, trình ghi nhật ký văn phòng tự động lưu lại một chuỗi mã hóa đảo ký tự: "
+            "log_ma = \"4041_HNAH_0141\" (và tem lô thuốc ở nhà thuốc Minh Tâm in mã nhị phân 8-bit: "
+            "01001011 00111000). Hãy mang hai chuỗi này sang tab 02 · Phòng Kỹ Thuật Python để giải mã!"
         ),
     },
 ]
+
+# ---------------------------------------------------------------------------
+# DỮ LIỆU THỬ THÁCH TIN HỌC LỚP 10-11 (ÁP DỤNG TRỰC TIẾP VÀO MANH MỐI VỤ ÁN)
+# ---------------------------------------------------------------------------
+# 1. Bảng CSDL Sao kê Đại lý Phúc Thịnh (12 bản ghi: 9 lệnh chuyển khống = 1,8 tỷ sang Gia Hưng)
+LEDGER_RECORDS = [
+    {"ma_gd": "GD-01", "ngay": "04/03", "nguoi_nhan": "Gia Hưng", "so_tien": 200, "co_phieu_nhap_kho": False},
+    {"ma_gd": "GD-02", "ngay": "06/03", "nguoi_nhan": "Thép Miền Nam", "so_tien": 340, "co_phieu_nhap_kho": True},
+    {"ma_gd": "GD-03", "ngay": "08/03", "nguoi_nhan": "Gia Hưng", "so_tien": 200, "co_phieu_nhap_kho": False},
+    {"ma_gd": "GD-04", "ngay": "11/03", "nguoi_nhan": "Gia Hưng", "so_tien": 200, "co_phieu_nhap_kho": False},
+    {"ma_gd": "GD-05", "ngay": "13/03", "nguoi_nhan": "Xi Măng Hà Tiên", "so_tien": 410, "co_phieu_nhap_kho": True},
+    {"ma_gd": "GD-06", "ngay": "15/03", "nguoi_nhan": "Gia Hưng", "so_tien": 200, "co_phieu_nhap_kho": False},
+    {"ma_gd": "GD-07", "ngay": "18/03", "nguoi_nhan": "Gia Hưng", "so_tien": 200, "co_phieu_nhap_kho": False},
+    {"ma_gd": "GD-08", "ngay": "21/03", "nguoi_nhan": "Gia Hưng", "so_tien": 200, "co_phieu_nhap_kho": False},
+    {"ma_gd": "GD-09", "ngay": "24/03", "nguoi_nhan": "Gia Hưng", "so_tien": 200, "co_phieu_nhap_kho": True},
+    {"ma_gd": "GD-10", "ngay": "26/03", "nguoi_nhan": "Gia Hưng", "so_tien": 200, "co_phieu_nhap_kho": False},
+    {"ma_gd": "GD-11", "ngay": "29/03", "nguoi_nhan": "Gia Hưng", "so_tien": 200, "co_phieu_nhap_kho": False},
+    {"ma_gd": "GD-12", "ngay": "01/04", "nguoi_nhan": "Gia Hưng", "so_tien": 200, "co_phieu_nhap_kho": False},
+]
+
+# 2. Manh mối Tin học lớp 10: Hệ nhị phân 8-bit ASCII & Cắt/Đảo xâu Python (slicing [::-1])
+PYTHON_LAB_DATA = {
+    "ledger_preview": LEDGER_RECORDS,
+    "audit_prompt": (
+        "Hoàn thiện câu lệnh điều kiện Python `if` (tương đương truy vấn SQL lớp 11 `WHERE`) "
+        "để lọc đúng các lệnh chuyển tiền sang Công ty Gia Hưng KHÔNG có phiếu nhập kho:"
+    ),
+    "receiver_options": ["Gia Hưng", "Thép Miền Nam", "Xi Măng Hà Tiên"],
+    "receipt_options": [
+        {"value": "False", "label": "False (Không có phiếu nhập kho)"},
+        {"value": "True", "label": "True (Có phiếu nhập kho)"},
+    ],
+    "operator_options": [
+        {"value": "and", "label": "and (Thỏa mãn đồng thời cả hai điều kiện)"},
+        {"value": "or", "label": "or (Chỉ cần thỏa một trong hai điều kiện)"},
+    ],
+    "binary_clue": {
+        "bits": ["01001011", "00111000"],
+        "hint": "Tin học 10 · Đổi từng byte nhị phân 8-bit sang hệ thập phân rồi tra bảng ASCII (ví dụ: 'A'=65, 'K'=75, '0'=48, '8'=56).",
+        "ascii_ref": [
+            {"char": "H", "dec": 72, "bin": "01001000"},
+            {"char": "K", "dec": 75, "bin": "01001011"},
+            {"char": "5", "dec": 53, "bin": "00110101"},
+            {"char": "8", "dec": 56, "bin": "00111000"},
+        ],
+    },
+    "slicing_clue": {
+        "raw": "4041_HNAH_0141",
+        "code": (
+            'log_ma = "4041_HNAH_0141"\n'
+            'ngay_hen = log_ma[:4][::-1]     # Cắt 4 ký tự đầu rồi đảo ngược\n'
+            'tai_khoan = log_ma[5:9][::-1]   # Cắt chỉ số 5..8 rồi đảo ngược\n'
+            'gio_mo = log_ma[10:][::-1]      # Cắt từ chỉ số 10 đến hết rồi đảo ngược'
+        ),
+        "hint": "Tin học 10 · Trong Python, s[a:b] cắt xâu từ chỉ số a đến b-1, còn [::-1] đảo ngược toàn bộ xâu!",
+    },
+}
 
 # ---------------------------------------------------------------------------
 # CÂU ĐỐ 1: KHÁM HIỆN TRƯỜNG ẢNH (HOTSPOT FORENSIC MAGNIFIER)
@@ -657,6 +715,7 @@ def public_case_payload(gemini_server_ready=False):
         "meta": CASE_META,
         "documents": DOCUMENTS,
         "forensic_scenes": FORENSIC_SCENES,
+        "python_lab": PYTHON_LAB_DATA,
         "corrupted_chat": CORRUPTED_CHAT_PUZZLE,
         "timeline_events": TIMELINE_EVENTS,
         "phone": PHONE_DATA,
