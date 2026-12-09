@@ -1,322 +1,872 @@
-(() => {
-  "use strict";
+/* ==========================================================================
+   GAME.JS — ĐIỀU KHIỂN BÀN ĐIỀU TRA, ĐIỆN THOẠI SIMULACRA, DÂY ĐỎ & GEMINI AI
+   Tiến độ chơi & Gemini API Key chỉ lưu cục bộ trong localStorage trình duyệt.
+   Mọi luật chơi, kiểm tra PIN, nối dây đỏ, gọi Gemini AI và chấm phá án chạy trên Python (src/entry.py).
+   ========================================================================== */
+(function () {
+  'use strict';
 
-  const dialog = document.querySelector("#game");
-  const root = document.querySelector("#game-content");
-  if (!dialog || !root) return;
+  var STORAGE_PROGRESS = 'hs01_progress_v2';
+  var STORAGE_GEMINI = 'hs01_gemini_v1';
 
-  const storageKey = "tin-h.mat-b.detective.v1";
-  const stages = { scene: "Khám hiện trường", talk: "Hỏi nhân chứng", book: "Sổ điều tra" };
-  const cleanState = () => ({
-    started: false, stage: "scene", clues: [], chats: [], witness: "", accused: "",
-    theory: "", evidence: [], solved: false, verdict: ""
-  });
-  const shortString = (value, limit = 100) => typeof value === "string" && value.length <= limit;
-  const stringList = (value, limit) => Array.isArray(value)
-    ? [...new Set(value.filter(item => shortString(item)))].slice(0, limit) : [];
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
-  function restore() {
+  function esc(str) {
+    return String(str == null ? '' : str).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function loadJson(key, fallback) {
     try {
-      const data = JSON.parse(localStorage.getItem(storageKey) || "null");
-      if (!data || data.version !== 1 || data.started !== true) return cleanState();
-      const chats = Array.isArray(data.chats) ? data.chats.filter(turn =>
-        turn && shortString(turn.witness) && shortString(turn.question, 600) &&
-        shortString(turn.answer, 5000)
-      ).slice(-45) : [];
-      return {
-        started: true, stage: Object.hasOwn(stages, data.stage) ? data.stage : "scene",
-        clues: stringList(data.clues, 20), chats,
-        witness: shortString(data.witness) ? data.witness : "",
-        accused: shortString(data.accused) ? data.accused : "",
-        theory: shortString(data.theory) ? data.theory : "",
-        evidence: stringList(data.evidence, 2),
-        solved: data.solved === true,
-        verdict: shortString(data.verdict, 5000) ? data.verdict : ""
-      };
-    } catch { return cleanState(); }
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return fallback;
+    }
   }
 
-  let state = restore();
-  let caseFile;
-  let pending = "";
-  let error = "";
-  let currentClue = "";
-  let draft = "";
-  let replayPrompt = false;
-  let storageAvailable = true;
-  window.caseProgress = () => ({ started: state.started, solved: state.solved, clues: state.clues.length });
-  const notifyHome = () => window.dispatchEvent(new Event("case-progress"));
-
-  function save() {
-    try { localStorage.setItem(storageKey, JSON.stringify({ ...state, version: 1 })); }
-    catch { storageAvailable = false; }
-    notifyHome();
-  }
-  function escape(value) {
-    return String(value ?? "").replace(/[&<>"']/g, m =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m]);
-  }
-  const button = (action, label, kind = "", extra = "") =>
-    '<button type="button" class="gd-btn ' + kind + '" data-g="' + action + '" ' + extra + '>' + label + '</button>';
-  const labelTag = value => '<span class="gd-kicker">' + escape(value) + '</span>';
-  const heading = (tag, title, description) => '<header class="gd-section">' + labelTag(tag) +
-    '<h3>' + escape(title) + '</h3><p>' + escape(description) + '</p></header>';
-  const placeByClue = id => caseFile.places.find(place => place.clue.id === id);
-  const currentWitness = () => caseFile.witnesses.find(w => w.id === state.witness);
-  function focusId(id) { root.querySelector("#" + id)?.focus({ preventScroll: false }); }
-
-  async function api(path, data) {
-    const response = await fetch("/api/" + path, data ? {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data)
-    } : {});
-    if (!response.ok) throw new Error("request");
-    return response.json();
-  }
-
-  function tidyWithCase() {
-    const goodClues = new Set(caseFile.places.map(p => p.clue.id));
-    const people = new Set(caseFile.witnesses.map(w => w.id));
-    state.clues = state.clues.filter(id => goodClues.has(id));
-    state.evidence = state.evidence.filter(id => state.clues.includes(id));
-    state.chats = state.chats.filter(turn => people.has(turn.witness));
-    if (!people.has(state.witness)) state.witness = caseFile.witnesses[0]?.id || "";
-    if (!people.has(state.accused)) state.accused = "";
-    if (!caseFile.theories.some(t => t.id === state.theory)) state.theory = "";
-  }
-
-  async function loadCase() {
-    if (pending === "load") return;
-    pending = "load"; error = ""; render();
+  function saveJson(key, value) {
     try {
-      const data = await api("case");
-      if (!Array.isArray(data.places) || !data.places.length || !Array.isArray(data.witnesses) ||
-          !data.witnesses.length || !Array.isArray(data.theories)) throw new Error("case");
-      caseFile = data;
-      tidyWithCase();
-      save();
-    } catch { error = "Chưa mở được hồ sơ. Kiểm tra kết nối rồi thử lại."; }
-    pending = ""; render();
-    if (dialog.open) focusId(caseFile ? "gd-stage-title" : "gd-retry");
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {}
   }
 
-  function scene() {
-    const selected = placeByClue(currentClue);
-    const items = caseFile.places.map((p, i) => {
-      const found = state.clues.includes(p.clue.id);
-      return '<li><button class="gd-place" type="button" data-g="inspect" data-id="' + escape(p.clue.id) +
-        '" aria-pressed="' + (currentClue === p.clue.id) + '"><span class="gd-marker">' +
-        String(i + 1).padStart(2, "0") + '</span><span><strong>' + escape(p.name) +
-        '</strong><small>' + escape(p.description) + '</small></span><span class="gd-status">' +
-        (found ? 'Đã ghi ✓' : 'Xem ↗') + '</span></button></li>';
-    }).join("");
-    return heading("Hiện trường", "Lục tìm dấu vết", caseFile.briefing) +
-      '<div class="gd-split"><ul class="gd-places">' + items + '</ul><aside class="gd-note" aria-label="Phiếu vật chứng">' +
-      (selected ? labelTag("Phiếu vật chứng") + '<h4 tabindex="-1" id="gd-clue-title">' + escape(selected.clue.title) +
-        '</h4><p>' + escape(selected.clue.text) + '</p><small>✓ Đã ghi vào sổ điều tra</small>'
-        : labelTag("Phiếu vật chứng") + '<h4>Dấu vết đầu tiên</h4><p>Chọn một vị trí để xem kỹ. Mỗi vật chứng tìm thấy sẽ được ghi vào sổ.</p>') +
-      '</aside></div><div class="gd-next">' + button("go-talk", "Đến bàn hỏi chuyện →", "gd-primary") + '</div>';
+  var state = {
+    caseData: null,
+    activeTab: 'docs',
+    activeDocId: 'S1',
+    activePhoneApp: 'zalo',
+    pinBuffer: '',
+    selectedBoardId: null,
+    activeSuspectId: 'lan',
+    presentedClue: '',
+    busyAsk: false,
+    progress: loadJson(STORAGE_PROGRESS, {
+      readDocs: ['S1'],
+      links: [],
+      unlockedNote: null,
+      chats: {},
+      solved: false,
+      epilogue: '',
+    }),
+    gemini: loadJson(STORAGE_GEMINI, {
+      apiKey: '',
+      model: 'gemini-2.5-flash',
+    }),
+  };
+
+  function persistProgress() {
+    saveJson(STORAGE_PROGRESS, state.progress);
+    updateStatsUI();
   }
 
-  function talk() {
-    const w = currentWitness();
-    const tabs = caseFile.witnesses.map(person =>
-      '<button type="button" class="gd-person" data-g="person" data-id="' + escape(person.id) +
-      '" aria-pressed="' + (person.id === w.id) + '"><span class="gd-initial">' + escape(person.initials) +
-      '</span><span><strong>' + escape(person.name) + '</strong><small>' + escape(person.role) +
-      '</small></span></button>').join("");
-    const turns = state.chats.filter(turn => turn.witness === w.id);
-    const log = turns.length ? turns.map((t, i) =>
-      '<div class="gd-turn"><div><b>Bạn hỏi</b><p>' + escape(t.question) + '</p></div><div><b>' +
-      escape(w.name) + '</b><p' + (i === turns.length - 1 ? ' id="gd-last-answer" tabindex="-1"' : '') + '>' + escape(t.answer) + '</p></div></div>').join("")
-      : '<p class="gd-empty">Chưa có lời khai. Bắt đầu bằng một câu hỏi về buổi phát thanh.</p>';
-    const suggestion = typeof w.suggestion === "string" ? w.suggestion : "";
-    const disabled = pending === "ask" ? " disabled" : "";
-    return heading("Nhân chứng AI", "Hỏi nhân chứng", "Mỗi người chỉ biết một phần câu chuyện. Hãy thử hỏi lại sau khi tìm được vật chứng mới.") +
-      '<div class="gd-people" aria-label="Chọn nhân chứng">' + tabs + '</div><section class="gd-interview"><header>' +
-      labelTag("Biên bản phỏng vấn") + '<h4>' + escape(w.name) + '</h4></header><div class="gd-log" tabindex="0" aria-label="Lịch sử lời khai">' + log +
-      '</div><form id="gd-ask-form"><label for="gd-question">Câu hỏi của bạn</label><div class="gd-input-row"><input id="gd-question" ' +
-      'name="question" maxlength="300" required autocomplete="off" value="' + escape(draft) + '" placeholder="Hôm đó bạn đã thấy gì?"' + disabled + '>' +
-      '<button class="gd-btn gd-primary" type="submit"' + disabled + '>' + (disabled ? 'Đang hỏi…' : 'Hỏi →') + '</button></div>' +
-      (suggestion ? button("suggest", "Gợi ý: " + escape(suggestion), "gd-suggest", disabled) : "") +
-      (state.clues.length ? '<div class="gd-topics"><small>Hỏi về vật chứng</small>' + state.clues.map(id =>
-        button("ask-clue", escape(placeByClue(id).clue.title), "gd-topic", 'data-id="' + escape(id) + '"' + disabled)
-      ).join("") + '</div>' : '') +
-      '</form></section><div class="gd-next">' + button("go-book", "Mở sổ điều tra →", "gd-primary") + '</div>';
+  function persistGemini() {
+    saveJson(STORAGE_GEMINI, state.gemini);
+    updateAiStatusUI();
   }
 
-  function options(items, key, selected, blank) {
-    return '<option value="">' + escape(blank) + '</option>' + items.map(item =>
-      '<option value="' + escape(item.id) + '"' + (item.id === selected ? ' selected' : '') + '>' + escape(item[key]) + '</option>').join("");
+  function getCollectedClues() {
+    var list = state.progress.readDocs.slice();
+    if (state.progress.unlockedNote && list.indexOf('P1') === -1) {
+      list.push('P1');
+    }
+    return list;
   }
 
-  function book() {
-    const evidenceList = state.clues.map(id => {
-      const clue = placeByClue(id).clue;
-      return '<details class="gd-detail"><summary>' + escape(clue.title) + '</summary><p>' + escape(clue.text) + '</p></details>';
-    }).join("");
-    const evidenceChoices = state.clues.map(id => {
-      const checked = state.evidence.includes(id);
-      return '<label class="gd-choice"><input type="checkbox" name="gd-evidence" value="' + escape(id) + '"' +
-        (checked ? ' checked' : '') + '><span>' + escape(placeByClue(id).clue.title) + '</span></label>';
-    }).join("");
-    const flag = state.verdict ? '<div class="gd-verdict' + (state.solved ? " is-solved" : "") + '" role="status"><strong>' +
-      (state.solved ? 'Hồ sơ đã khép lại' : 'Cần đối chiếu lại') + '</strong><p>' + escape(state.verdict) + '</p></div>' : "";
-    const verdictForm = '<form id="gd-solve-form"><label for="gd-accused">Ai đã di chuyển cuộn băng?</label><select id="gd-accused" required>' +
-      options(caseFile.witnesses, "name", state.accused, "Chọn một người") + '</select><label for="gd-theory">Vì sao?</label><select id="gd-theory" required>' +
-      options(caseFile.theories, "label", state.theory, "Chọn một lời giải") +
-      '</select><fieldset><legend>Hai vật chứng chứng minh kết luận</legend>' + evidenceChoices +
-      '</fieldset><button type="submit" class="gd-btn gd-primary"' + (pending === "solve" ? ' disabled' : '') +
-      '>' + (pending === "solve" ? 'Đang đối chiếu…' : 'Gửi kết luận →') + '</button></form>';
-    const canVote = state.clues.length >= 2;
-    return heading("Sổ điều tra", "Đối chiếu & kết luận", "Đọc lại vật chứng, chọn người đã di chuyển băng và lý do. Bạn có thể quay lại hỏi bất kỳ nhân chứng nào.") +
-      '<div class="gd-split gd-book"><aside class="gd-notebook"><h4>Vật chứng đã ghi <span>' + state.clues.length + '/' +
-      caseFile.places.length + '</span></h4>' + (evidenceList || '<p>Chưa có vật chứng trong sổ.</p>') +
-      button("go-scene", "← Về hiện trường", "gd-inline") + '</aside><section class="gd-conclusion">' + flag +
-      (state.solved ? button("replay", "Điều tra lại từ đầu", "gd-primary") :
-        canVote ? verdictForm : '<p>Thu thập ít nhất hai vật chứng ở hiện trường để đưa ra kết luận.</p>') +
-      '</section></div>';
+  async function apiRequest(path, method, payload, extraHeaders) {
+    var headers = Object.assign({ 'content-type': 'application/json' }, extraHeaders || {});
+    var opts = { method: method || 'GET', headers: headers };
+    if (payload !== undefined) {
+      opts.body = JSON.stringify(payload);
+    }
+    var res = await fetch(path, opts);
+    var data = await res.json();
+    if (!res.ok && data && data.error) {
+      throw new Error(data.error);
+    }
+    return data;
   }
 
-  function render() {
-    const title = caseFile?.title || "Hồ sơ điều tra";
-    const meter = caseFile ? state.clues.length + '/' + caseFile.places.length + ' vật chứng' : '';
-    const top = '<header class="gd-top"><div>' + labelTag("Thám tử học đường") +
-      '<h2 id="gd-title">' + escape(title) + '</h2></div>' + button("close", "Đóng ×", "gd-close") + '</header>';
-    const alert = error ? '<p id="gd-error" role="alert" tabindex="-1" class="gd-error">' + escape(error) + '</p>' : '';
-    let body;
-    if (!caseFile) {
-      body = '<div class="gd-body">' + (error ? alert + button("retry", "Mở lại hồ sơ", "gd-primary", 'id="gd-retry"') :
-        '<p role="status">Đang mở hồ sơ…</p>') + '</div>';
-    } else if (replayPrompt) {
-      body = '<div class="gd-body">' + heading("Điều tra lại", "Mở một lượt chơi mới?", "Sổ vật chứng và lời khai của lượt này sẽ được xóa trên trình duyệt này.") +
-        '<div class="gd-actions">' + button("cancel-replay", "Giữ lượt hiện tại", "gd-primary", 'id="gd-keep"') + button("confirm-replay", "Bắt đầu lại") + '</div></div>';
+  /* ------------------------------------------------------------------------
+     CẬP NHẬT TRẠNG THÁI TOPBAR & GEMINI STATUS
+     ------------------------------------------------------------------------ */
+  function updateStatsUI() {
+    var totalDocs = state.caseData ? state.caseData.documents.length : 6;
+    var totalLinks = state.caseData ? state.caseData.total_links : 3;
+    var readCount = state.progress.readDocs.length;
+    var linkCount = state.progress.links.length;
+    var pinUnlocked = Boolean(state.progress.unlockedNote);
+
+    $('#statDocs').textContent = readCount + '/' + totalDocs;
+    $('#statLinks').textContent = linkCount + '/' + totalLinks;
+    $('#statPin').textContent = pinUnlocked ? 'Đã mở' : 'Khóa';
+
+    $('#tabBadgeDocs').textContent = readCount + '/' + totalDocs;
+    $('#tabBadgePhone').textContent = pinUnlocked ? 'P1 ✓' : 'PIN';
+    $('#tabBadgeBoard').textContent = linkCount + '/' + totalLinks;
+    $('#linkCountText').textContent = linkCount + '/' + totalLinks;
+  }
+
+  function updateAiStatusUI() {
+    var serverReady = Boolean(state.caseData && state.caseData.gemini_server_ready);
+    var hasClientKey = Boolean(state.gemini.apiKey && state.gemini.apiKey.trim());
+    var dot = $('#aiStatusDot');
+    var label = $('#aiStatusLabel');
+
+    if (hasClientKey) {
+      dot.classList.add('live');
+      label.textContent = 'Gemini AI · Khóa trình duyệt';
+    } else if (serverReady) {
+      dot.classList.add('live');
+      label.textContent = 'Gemini AI · Máy chủ sẵn sàng';
     } else {
-      const nav = Object.entries(stages).map(([id, name], index) => button("go-" + id,
-        '<span>' + String(index + 1).padStart(2, "0") + '</span> ' + name, "gd-step",
-        state.stage === id ? 'aria-current="step"' : '')).join("");
-      const stageContent = state.stage === "scene" ? scene() : state.stage === "talk" ? talk() : book();
-      body = '<nav class="gd-nav" aria-label="Các bước điều tra">' + nav + '</nav><div class="gd-body" id="gd-stage-title" tabindex="-1">' +
-        stageContent + alert + '</div><footer class="gd-foot"><span>' + escape(meter) + '</span><span>' +
-        (storageAvailable ? 'Sổ lưu trên trình duyệt này' : 'Trình duyệt chỉ giữ sổ trong lượt này') + '</span></footer>';
+      dot.classList.remove('live');
+      label.textContent = 'Nhập Gemini Key (đang dùng Python)';
     }
-    root.innerHTML = top + body;
-    if (pending === "solve" || pending === "ask") {
-      root.querySelectorAll(".gd-nav button, .gd-people button, .gd-next button, #gd-solve-form select, #gd-solve-form input")
-        .forEach(control => { control.disabled = true; });
-    }
-    dialog.setAttribute("aria-labelledby", "gd-title");
-    if (state.stage === "talk") {
-      const log = root.querySelector(".gd-log");
-      if (log) log.scrollTop = log.scrollHeight;
+
+    var notice = $('#geminiServerNotice');
+    if (notice && serverReady && !hasClientKey) {
+      notice.innerHTML =
+        'Máy chủ Worker đã cấu hình sẵn <code>GEMINI_API_KEY</code> — bạn có thể hỏi cung bằng AI Gemini ngay! ' +
+        'Nếu muốn dùng khóa riêng của mình, dán vào ô dưới đây (chỉ lưu cục bộ trong <code>localStorage</code>).';
     }
   }
 
-  function navigate(stage) {
-    if (pending) return;
-    state.stage = stage; error = ""; replayPrompt = false;
-    save(); render(); focusId("gd-stage-title");
+  /* ------------------------------------------------------------------------
+     CHUYỂN TAB BÀN ĐIỀU TRA
+     ------------------------------------------------------------------------ */
+  function switchTab(tabName) {
+    state.activeTab = tabName;
+    $$('.tab-btn').forEach(function (btn) {
+      var on = btn.dataset.tab === tabName;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $$('.tab-panel').forEach(function (panel) {
+      var on = panel.id === 'panel-' + tabName;
+      panel.hidden = !on;
+      panel.classList.toggle('active', on);
+    });
+    if (tabName === 'board') {
+      renderBoard();
+    } else if (tabName === 'interrogate') {
+      renderPresentPills();
+      renderChat();
+    }
   }
 
-  document.addEventListener("click", event => {
-    const opener = event.target.closest("[data-open-game]");
-    if (!opener) return;
-    event.preventDefault();
-    const desired = opener.getAttribute("data-open-game");
-    if (Object.hasOwn(stages, desired)) state.stage = desired;
-    state.started = true; save();
-    if (!dialog.open) dialog.showModal();
-    if (!caseFile) loadCase();
-    else { render(); focusId("gd-stage-title"); }
-  });
-  dialog.addEventListener("close", () => { replayPrompt = false; });
-  dialog.addEventListener("click", event => {
-    if (event.target === dialog) {
-      const r = dialog.getBoundingClientRect();
-      if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();
+  /* ------------------------------------------------------------------------
+     TAB 1: KHO HỒ SƠ (6 TÀI LIỆU + TRANH CỌ PHÁP Y CANVAS2D)
+     ------------------------------------------------------------------------ */
+  function renderDocSidebar() {
+    var listEl = $('#docList');
+    if (!state.caseData || !listEl) return;
+    listEl.innerHTML = state.caseData.documents.map(function (doc) {
+      var active = doc.id === state.activeDocId;
+      var read = state.progress.readDocs.indexOf(doc.id) !== -1;
+      return (
+        '<button type="button" class="doc-item' + (active ? ' active' : '') + '" data-doc-id="' + esc(doc.id) + '">' +
+          '<div class="doc-item-top">' +
+            '<span>' + esc(doc.code) + '</span>' +
+            (read ? '<span class="read-mark">✓ Đã đọc</span>' : '<span>Mới</span>') +
+          '</div>' +
+          '<span class="doc-item-title">' + esc(doc.title) + '</span>' +
+          '<span class="doc-item-sub">' + esc(doc.date) + ' · ' + esc(doc.category_label) + '</span>' +
+        '</button>'
+      );
+    }).join('');
+
+    $$('.doc-item', listEl).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openDocument(btn.dataset.docId);
+      });
+    });
+  }
+
+  function openDocument(docId) {
+    state.activeDocId = docId;
+    if (state.progress.readDocs.indexOf(docId) === -1) {
+      state.progress.readDocs.push(docId);
+      persistProgress();
+    }
+    renderDocSidebar();
+
+    var doc = state.caseData.documents.find(function (d) { return d.id === docId; });
+    if (!doc) return;
+
+    var viewer = $('#docViewer');
+    viewer.innerHTML =
+      '<div class="paper-top">' +
+        '<div>' +
+          '<div class="paper-code">' + esc(doc.code) + ' · ' + esc(doc.date) + '</div>' +
+          '<h3 class="paper-title">' + esc(doc.title) + '</h3>' +
+        '</div>' +
+        '<div class="paper-stamp">' + esc(doc.stamp) + '</div>' +
+      '</div>' +
+      '<div class="paper-plate-wrap">' +
+        '<canvas id="docPlateCanvas" class="paper-plate" width="560" height="280"></canvas>' +
+      '</div>' +
+      '<p class="paper-body">' + esc(doc.body) + '</p>' +
+      '<div class="paper-highlights">' +
+        '<h4>Chi tiết mấu chốt cần lưu ý</h4>' +
+        '<ul>' + doc.highlights.map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('') + '</ul>' +
+      '</div>' +
+      '<div class="paper-footer">' +
+        '<span class="paper-note">Ghi chú Thượng úy Khoa: đối chiếu chéo với Camera &amp; Điện thoại.</span>' +
+        '<button type="button" class="btn btn-primary btn-sm" id="takeToAskBtn">Mang ' + esc(doc.id) + ' đi hỏi cung →</button>' +
+      '</div>';
+
+    if (window.DossierArt) {
+      window.DossierArt.paintEvidencePlate($('#docPlateCanvas'), doc.art);
+    }
+
+    $('#takeToAskBtn').addEventListener('click', function () {
+      state.presentedClue = doc.id;
+      switchTab('interrogate');
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     TAB 2: ĐIỆN THOẠI HIỆN TRƯỜNG (SIMULACRA + PYTHON /api/decrypt)
+     ------------------------------------------------------------------------ */
+  function renderPhone() {
+    if (!state.caseData) return;
+    var phone = state.caseData.phone;
+    var screen = $('#phoneScreen');
+    $('#pinHintText').textContent = state.caseData.meta.pin_hint;
+
+    $$('.papp-btn').forEach(function (btn) {
+      btn.classList.toggle('active', btn.dataset.papp === state.activePhoneApp);
+    });
+
+    if (state.activePhoneApp === 'zalo') {
+      screen.innerHTML = phone.chats.map(function (thread) {
+        return (
+          '<div class="chat-thread' + (thread.corrupted ? ' corrupted' : '') + '">' +
+            '<div class="thread-head">' +
+              '<span>' + esc(thread.thread) + '</span>' +
+              '<span class="thread-tag">' + esc(thread.tag) + '</span>' +
+            '</div>' +
+            thread.messages.map(function (m) {
+              return (
+                '<div class="msg-bubble">' +
+                  '<div class="msg-meta"><strong>' + esc(m.from) + '</strong><span>' + esc(m.time) + '</span></div>' +
+                  '<div>' + esc(m.text) + '</div>' +
+                  (m.anomaly ? '<div class="msg-anomaly">⚠ ' + esc(m.anomaly) + '</div>' : '') +
+                '</div>'
+              );
+            }).join('') +
+          '</div>'
+        );
+      }).join('');
+    } else if (state.activePhoneApp === 'calls') {
+      screen.innerHTML = phone.calls.map(function (c) {
+        return (
+          '<div class="call-row">' +
+            '<strong>' + esc(c.name) + ' · ' + esc(c.number) + '</strong>' +
+            '<div class="call-meta">' + esc(c.time) + ' · ' + esc(c.duration) + '</div>' +
+            '<p class="call-note">' + esc(c.note) + '</p>' +
+          '</div>'
+        );
+      }).join('');
+    } else {
+      // Ứng dụng Ghi chú khóa PIN 4 chữ số
+      if (state.progress.unlockedNote) {
+        var note = state.progress.unlockedNote;
+        screen.innerHTML =
+          '<div class="chat-thread corrupted">' +
+            '<div class="thread-head">' +
+              '<span>' + esc(note.title) + '</span>' +
+              '<span class="thread-tag">ĐÃ GIẢI MÃ · P1</span>' +
+            '</div>' +
+            note.content.map(function (m) {
+              return (
+                '<div class="msg-bubble">' +
+                  '<div class="msg-meta"><strong>' + esc(m.from) + '</strong><span>' + esc(m.time) + '</span></div>' +
+                  '<div>' + esc(m.text) + '</div>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="takeP1AskBtn">Mang bằng chứng P1 đi đối chất →</button>';
+
+        $('#takeP1AskBtn').addEventListener('click', function () {
+          state.presentedClue = 'P1';
+          switchTab('interrogate');
+        });
+      } else {
+        var dots = state.pinBuffer.padEnd(4, '•').split('').join(' ');
+        screen.innerHTML =
+          '<div class="pin-box">' +
+            '<strong>' + esc(phone.locked_note.title) + '</strong>' +
+            '<p class="call-note" style="margin-top:6px">' + esc(phone.locked_note.locked_preview) + '</p>' +
+            '<div class="pin-display" id="pinDisplay">' + esc(dots) + '</div>' +
+            '<div class="pin-pad">' +
+              ['1','2','3','4','5','6','7','8','9','Xóa','0','Mở'].map(function (k) {
+                return '<button type="button" class="pin-key" data-key="' + esc(k) + '">' + esc(k) + '</button>';
+              }).join('') +
+            '</div>' +
+            '<div id="pinStatus" class="pin-status"></div>' +
+          '</div>';
+
+        $$('.pin-key', screen).forEach(function (btn) {
+          btn.addEventListener('click', function () { handlePinKey(btn.dataset.key); });
+        });
+      }
+    }
+
+    var banner = $('#unlockedNoteCard');
+    if (state.progress.unlockedNote) {
+      banner.hidden = false;
+      banner.innerHTML =
+        '<strong>✓ Đã giải mã bằng chứng thép P1</strong><br>' +
+        esc(state.progress.unlockedNote.summary);
+    } else {
+      banner.hidden = true;
+    }
+  }
+
+  async function handlePinKey(key) {
+    if (key === 'Xóa') {
+      state.pinBuffer = state.pinBuffer.slice(0, -1);
+      renderPhone();
       return;
     }
-    const control = event.target.closest("[data-g]");
-    if (!control) return;
-    const action = control.dataset.g;
-    if (action === "close") { dialog.close(); return; }
-    if (action === "retry") { loadCase(); return; }
-    if (pending || !caseFile) return;
-    if (action.startsWith("go-")) { navigate(action.slice(3)); return; }
-    if (action === "inspect") {
-      currentClue = control.dataset.id;
-      if (!state.clues.includes(currentClue)) state.clues.push(currentClue);
-      save(); render(); focusId("gd-clue-title");
-    } else if (action === "person") {
-      state.witness = control.dataset.id; draft = ""; error = ""; save(); render(); focusId("gd-question");
-    } else if (action === "suggest" || action === "ask-clue") {
-      draft = action === "suggest" ? currentWitness().suggestion :
-        "Bạn biết gì về " + placeByClue(control.dataset.id).clue.title.toLocaleLowerCase("vi") + "?";
-      const input = root.querySelector("#gd-question");
-      input.value = draft; input.focus();
-    } else if (action === "replay") {
-      replayPrompt = true; error = ""; render(); focusId("gd-keep");
-    } else if (action === "cancel-replay") { replayPrompt = false; render(); focusId("gd-stage-title"); }
-    else if (action === "confirm-replay") {
-      state = cleanState(); state.started = true; currentClue = ""; draft = ""; replayPrompt = false;
-      tidyWithCase(); navigate("scene");
+    if (key === 'Mở') {
+      await submitPin();
+      return;
     }
-  });
-  dialog.addEventListener("input", event => {
-    if (event.target.id === "gd-question") draft = event.target.value;
-  });
-  dialog.addEventListener("change", event => {
-    const field = event.target;
-    if (field.id === "gd-accused") state.accused = field.value;
-    else if (field.id === "gd-theory") state.theory = field.value;
-    else if (field.name === "gd-evidence") {
-      if (field.checked && state.evidence.length >= 2) {
-        field.checked = false; error = "Bỏ chọn một vật chứng trước khi chọn vật chứng khác.";
-        render(); focusId("gd-error"); return;
+    if (state.pinBuffer.length < 4) {
+      state.pinBuffer += key;
+      var disp = $('#pinDisplay');
+      if (disp) disp.textContent = state.pinBuffer.padEnd(4, '•').split('').join(' ');
+      if (state.pinBuffer.length === 4) {
+        await submitPin();
       }
-      state.evidence = [...root.querySelectorAll('[name="gd-evidence"]:checked')].map(input => input.value);
-    } else return;
-    state.verdict = ""; error = ""; save();
-    root.querySelector(".gd-verdict")?.remove();
-    root.querySelector(".gd-error")?.remove();
-  });
-  dialog.addEventListener("submit", async event => {
-    const isAsk = event.target.id === "gd-ask-form";
-    if (!isAsk && event.target.id !== "gd-solve-form") return;
-    event.preventDefault();
-    if (pending) return;
-    if (isAsk && !draft.trim()) {
-      error = "Nhập một câu hỏi trước khi hỏi nhân chứng."; render(); focusId("gd-question"); return;
     }
-    if (!isAsk && (state.evidence.length !== 2 || !state.accused || !state.theory)) {
-      error = "Chọn một người, một lời giải và đúng hai vật chứng để gửi kết luận."; render(); focusId("gd-error"); return;
+  }
+
+  async function submitPin() {
+    var statusEl = $('#pinStatus');
+    if (state.pinBuffer.length !== 4) {
+      if (statusEl) statusEl.textContent = 'Nhập đủ 4 chữ số (DDMM).';
+      return;
     }
-    const question = draft.trim();
-    const witness = state.witness;
-    const data = isAsk ? { witness, question, clues: state.clues } :
-      { witness: state.accused, theory: state.theory, clues: state.evidence };
-    pending = isAsk ? "ask" : "solve"; error = ""; render();
     try {
-      const result = await api(pending, data);
-      if (isAsk) {
-        if (typeof result.answer !== "string") throw new Error("answer");
-        state.chats.push({ witness, question, answer: result.answer });
-        state.chats = state.chats.slice(-45); draft = "";
+      var res = await apiRequest('/api/decrypt', 'POST', { pin: state.pinBuffer });
+      if (res.unlocked && res.note) {
+        state.progress.unlockedNote = res.note;
+        state.pinBuffer = '';
+        persistProgress();
+        renderPhone();
+        renderVerdictForm();
       } else {
-        if (typeof result.solved !== "boolean" || typeof result.message !== "string") throw new Error("verdict");
-        state.solved = result.solved; state.verdict = result.message;
+        if (statusEl) {
+          statusEl.classList.remove('ok');
+          statusEl.textContent = res.message || 'Sai mã PIN.';
+        }
+        state.pinBuffer = '';
+        var disp = $('#pinDisplay');
+        if (disp) disp.textContent = '• • • •';
       }
-      save();
-    } catch {
-      error = "Chưa nhận được phản hồi. Phần bạn vừa nhập vẫn còn, hãy thử gửi lại.";
+    } catch (err) {
+      if (statusEl) statusEl.textContent = err.message;
     }
-    pending = ""; render();
-    if (!dialog.open) return;
-    if (error) focusId("gd-error");
-    else if (isAsk) focusId("gd-last-answer");
-    else {
-      const verdict = root.querySelector(".gd-verdict");
-      if (verdict) { verdict.tabIndex = -1; verdict.focus(); }
+  }
+
+  /* ------------------------------------------------------------------------
+     TAB 3: BẢNG DÂY ĐỎ (CANVAS2D CORKBOARD + PYTHON /api/connect)
+     ------------------------------------------------------------------------ */
+  function renderBoard() {
+    if (!state.caseData) return;
+    var pins = state.caseData.board_pins;
+    var links = state.progress.links;
+    var linkedIds = {};
+    links.forEach(function (lk) {
+      (lk.pair || []).forEach(function (id) { linkedIds[id] = true; });
+    });
+
+    if (window.DossierArt) {
+      window.DossierArt.paintCorkboard($('#corkCanvas'), pins, links, state.selectedBoardId);
     }
-  });
-  notifyHome();
+
+    var nodesEl = $('#boardNodes');
+    nodesEl.innerHTML = pins.map(function (p) {
+      var sel = p.id === state.selectedBoardId ? ' selected' : '';
+      var lnk = linkedIds[p.id] ? ' linked' : '';
+      return (
+        '<button type="button" class="pin-card' + sel + lnk + '" data-pin="' + esc(p.id) + '" ' +
+          'style="left:' + p.x + '%;top:' + p.y + '%">' +
+          '<strong>' + esc(p.label) + '</strong>' +
+          '<span>' + esc(p.sub) + '</span>' +
+        '</button>'
+      );
+    }).join('');
+
+    $$('.pin-card', nodesEl).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        handlePinClick(btn.dataset.pin);
+      });
+    });
+
+    var dedEl = $('#deductionList');
+    if (links.length === 0) {
+      dedEl.innerHTML = '<p class="muted">Chưa có dây đỏ nào được nối. Chọn 2 thẻ có thông tin đối lập trên bảng bần để Python xác nhận.</p>';
+    } else {
+      dedEl.innerHTML = links.map(function (lk) {
+        return (
+          '<article class="deduction-card">' +
+            '<strong>' + esc(lk.pair.join(' ↔ ')) + ' · ' + esc(lk.title) + '</strong>' +
+            '<p>' + esc(lk.insight) + '</p>' +
+          '</article>'
+        );
+      }).join('');
+    }
+  }
+
+  async function handlePinClick(pinId) {
+    var fb = $('#boardFeedback');
+    if (!state.selectedBoardId) {
+      state.selectedBoardId = pinId;
+      fb.className = 'board-feedback';
+      fb.textContent = 'Đang giữ ' + pinId + ' — chạm thẻ thứ hai để kéo dây đỏ...';
+      renderBoard();
+      return;
+    }
+    if (state.selectedBoardId === pinId) {
+      state.selectedBoardId = null;
+      fb.className = 'board-feedback';
+      fb.textContent = 'Đã bỏ chọn. Chọn thẻ thứ nhất trên bảng bần...';
+      renderBoard();
+      return;
+    }
+
+    var a = state.selectedBoardId;
+    var b = pinId;
+    state.selectedBoardId = null;
+
+    try {
+      var res = await apiRequest('/api/connect', 'POST', { a: a, b: b });
+      if (res.matched && res.link) {
+        var exists = state.progress.links.some(function (x) { return x.id === res.link.id; });
+        if (!exists) {
+          state.progress.links.push(res.link);
+          persistProgress();
+        }
+        fb.className = 'board-feedback ok';
+        fb.textContent = '✓ ' + res.message;
+      } else {
+        fb.className = 'board-feedback err';
+        fb.textContent = '✕ ' + res.message;
+      }
+    } catch (err) {
+      fb.className = 'board-feedback err';
+      fb.textContent = err.message;
+    }
+    renderBoard();
+  }
+
+  /* ------------------------------------------------------------------------
+     TAB 4: HỎI CUNG AI GEMINI (HOẶC PYTHON TF-IDF) & PHIẾU PHÁ ÁN
+     ------------------------------------------------------------------------ */
+  function renderSuspectStrip() {
+    var strip = $('#suspectStrip');
+    if (!state.caseData || !strip) return;
+    strip.innerHTML = state.caseData.suspects.map(function (s) {
+      var active = s.id === state.activeSuspectId ? ' active' : '';
+      return (
+        '<button type="button" class="suspect-card' + active + '" data-suspect="' + esc(s.id) + '">' +
+          '<canvas class="suspect-portrait" data-portrait="' + esc(s.portrait) + '" width="220" height="250"></canvas>' +
+          '<strong>' + esc(s.name) + '</strong>' +
+          '<small>' + esc(s.role) + '</small>' +
+        '</button>'
+      );
+    }).join('');
+
+    $$('.suspect-portrait', strip).forEach(function (cv) {
+      if (window.DossierArt) {
+        window.DossierArt.paintPortrait(cv, cv.dataset.portrait);
+      }
+    });
+
+    $$('.suspect-card', strip).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.activeSuspectId = btn.dataset.suspect;
+        renderSuspectStrip();
+        renderChat();
+      });
+    });
+  }
+
+  function renderPresentPills() {
+    var box = $('#presentCluePills');
+    if (!state.caseData || !box) return;
+    var clues = getCollectedClues();
+    var html =
+      '<button type="button" class="clue-pill' + (!state.presentedClue ? ' active' : '') + '" data-clue="">Không đính kèm</button>' +
+      clues.map(function (cid) {
+        var active = state.presentedClue === cid ? ' active' : '';
+        var label = cid === 'P1' ? 'P1 · Tin nhắn mật' : cid;
+        return '<button type="button" class="clue-pill' + active + '" data-clue="' + esc(cid) + '">' + esc(label) + '</button>';
+      }).join('');
+    box.innerHTML = html;
+
+    $$('.clue-pill', box).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.presentedClue = btn.dataset.clue;
+        renderPresentPills();
+      });
+    });
+  }
+
+  function renderChat() {
+    if (!state.caseData) return;
+    var suspect = state.caseData.suspects.find(function (s) { return s.id === state.activeSuspectId; });
+    if (!suspect) return;
+
+    $('#activeSuspectName').textContent = suspect.name;
+    $('#activeSuspectRole').textContent = suspect.role + ' — ' + suspect.alibi;
+
+    var history = state.progress.chats[suspect.id] || [];
+    var log = $('#chatLog');
+    var items = [
+      '<div class="chat-msg model"><span class="msg-tag">LỜI MỞ ĐẦU · ' + esc(suspect.name.toUpperCase()) + '</span>' +
+        esc(suspect.opening) + '</div>'
+    ];
+
+    history.forEach(function (m) {
+      if (m.role === 'notice') {
+        items.push('<div class="chat-notice">' + esc(m.text) + '</div>');
+        return;
+      }
+      var tag = m.role === 'user'
+        ? ('ĐIỀU TRA VIÊN' + (m.clue ? ' · ĐẶT CHỨNG CỨ ' + m.clue : ''))
+        : (suspect.name.toUpperCase() + (m.mode === 'gemini' ? ' · GEMINI AI' : ' · PYTHON TF-IDF'));
+      items.push(
+        '<div class="chat-msg ' + esc(m.role) + '">' +
+          '<span class="msg-tag">' + esc(tag) + '</span>' +
+          esc(m.text) +
+        '</div>'
+      );
+    });
+
+    log.innerHTML = items.join('');
+    log.scrollTop = log.scrollHeight;
+
+    // Gợi ý 3 câu hỏi sắc bén cho nhân vật đang chọn
+    var chips = $('#suggestionChips');
+    chips.innerHTML = suspect.suggestions.map(function (q) {
+      return '<button type="button" class="chip-q">' + esc(q) + '</button>';
+    }).join('');
+    $$('.chip-q', chips).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        $('#questionInput').value = btn.textContent;
+        $('#questionInput').focus();
+      });
+    });
+  }
+
+  async function submitQuestion(ev) {
+    ev.preventDefault();
+    if (state.busyAsk || !state.caseData) return;
+    var input = $('#questionInput');
+    var question = input.value.trim();
+    if (!question) return;
+
+    var sid = state.activeSuspectId;
+    var clue = state.presentedClue;
+    var hist = state.progress.chats[sid] || [];
+    var apiHistory = hist.filter(function (m) { return m.role === 'user' || m.role === 'model'; })
+      .slice(-6)
+      .map(function (m) { return { role: m.role, text: m.text }; });
+
+    hist.push({ role: 'user', text: question, clue: clue });
+    state.progress.chats[sid] = hist;
+    input.value = '';
+    renderChat();
+
+    state.busyAsk = true;
+    var sendBtn = $('#sendAskBtn');
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Đang hỏi...';
+
+    try {
+      var headers = {};
+      if (state.gemini.apiKey && state.gemini.apiKey.trim()) {
+        headers['x-gemini-key'] = state.gemini.apiKey.trim();
+      }
+      var res = await apiRequest('/api/ask', 'POST', {
+        witness: sid,
+        question: question,
+        clues: getCollectedClues(),
+        links: state.progress.links.map(function (l) { return l.title; }),
+        history: apiHistory,
+        presented_clue: clue,
+        model: state.gemini.model || 'gemini-2.5-flash',
+      }, headers);
+
+      if (res.notice) {
+        hist.push({ role: 'notice', text: res.notice });
+      }
+      hist.push({ role: 'model', text: res.answer, mode: res.mode });
+      state.progress.chats[sid] = hist;
+      persistProgress();
+
+      var modeBadge = $('#chatModeBadge');
+      modeBadge.className = 'mode-badge' + (res.mode === 'gemini' ? ' gemini' : '');
+      modeBadge.textContent = res.mode === 'gemini' ? ('Gemini AI · ' + res.model) : 'Python TF-IDF';
+
+      var pressBadge = $('#pressureBadge');
+      var mapPress = { calm: 'Bình tĩnh', defensive: 'Phòng thủ', tense: 'Căng thẳng', cracking: 'Rạn nứt!' };
+      pressBadge.className = 'pressure-badge' + (res.pressure === 'cracking' ? ' cracking' : '');
+      pressBadge.textContent = mapPress[res.pressure] || 'Đang thẩm vấn';
+    } catch (err) {
+      hist.push({ role: 'notice', text: 'Lỗi: ' + err.message });
+    } finally {
+      state.busyAsk = false;
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'Chất vấn';
+      renderChat();
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     PHIẾU KẾT LUẬN PHÁ ÁN (PYTHON /api/solve)
+     ------------------------------------------------------------------------ */
+  function renderVerdictForm() {
+    if (!state.caseData) return;
+    var opts = state.caseData.verdict_options;
+    var selExec = $('#selExecutor');
+    var selMast = $('#selMastermind');
+
+    if (selExec.options.length === 0) {
+      selExec.innerHTML = '<option value="">-- Chọn người trực tiếp đổi thuốc --</option>' +
+        opts.executors.map(function (o) {
+          return '<option value="' + esc(o.id) + '">' + esc(o.label) + '</option>';
+        }).join('');
+    }
+    if (selMast.options.length === 0) {
+      selMast.innerHTML = '<option value="">-- Chọn kẻ chủ mưu đứng sau --</option>' +
+        opts.masterminds.map(function (o) {
+          return '<option value="' + esc(o.id) + '">' + esc(o.label) + '</option>';
+        }).join('');
+    }
+
+    var box = $('#proofCheckboxes');
+    var prevChecked = $$('input[name="proof"]:checked', box).map(function (el) { return el.value; });
+    box.innerHTML = opts.proofs.map(function (p) {
+      var disabled = p.id === 'P1' && !state.progress.unlockedNote;
+      var checked = prevChecked.indexOf(p.id) !== -1 ? ' checked' : '';
+      return (
+        '<label class="proof-opt" style="' + (disabled ? 'opacity:0.48' : '') + '">' +
+          '<input type="checkbox" name="proof" value="' + esc(p.id) + '"' + checked + (disabled ? ' disabled' : '') + '>' +
+          '<span>' + esc(p.label) + (disabled ? ' (Chưa giải mã PIN)' : '') + '</span>' +
+        '</label>'
+      );
+    }).join('');
+
+    // Giới hạn chọn đúng tối đa 2 chứng cứ một cách mượt mà
+    $$('input[name="proof"]', box).forEach(function (chk) {
+      chk.addEventListener('change', function () {
+        var checked = $$('input[name="proof"]:checked', box);
+        if (checked.length > 2) {
+          chk.checked = false;
+        }
+      });
+    });
+
+    if (state.progress.solved && state.progress.epilogue) {
+      var resBox = $('#verdictResult');
+      resBox.hidden = false;
+      resBox.className = 'verdict-result win';
+      resBox.textContent = state.progress.epilogue;
+    }
+  }
+
+  async function submitVerdict(ev) {
+    ev.preventDefault();
+    var executor = $('#selExecutor').value;
+    var mastermind = $('#selMastermind').value;
+    var proofs = $$('input[name="proof"]:checked').map(function (el) { return el.value; });
+    var resBox = $('#verdictResult');
+
+    if (!executor || !mastermind || proofs.length !== 2) {
+      resBox.hidden = false;
+      resBox.className = 'verdict-result err';
+      resBox.textContent = 'Hãy chọn đủ: Người đổi thuốc, Chủ mưu và đúng 2 chứng cứ then chốt.';
+      return;
+    }
+
+    try {
+      var res = await apiRequest('/api/solve', 'POST', {
+        executor: executor,
+        mastermind: mastermind,
+        proofs: proofs,
+      });
+      resBox.hidden = false;
+      if (res.solved) {
+        resBox.className = 'verdict-result win';
+        resBox.textContent = res.epilogue || res.message;
+        state.progress.solved = true;
+        state.progress.epilogue = res.epilogue || res.message;
+        persistProgress();
+      } else {
+        resBox.className = 'verdict-result err';
+        resBox.textContent = res.message;
+      }
+    } catch (err) {
+      resBox.hidden = false;
+      resBox.className = 'verdict-result err';
+      resBox.textContent = err.message;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     MODAL GEMINI API KEY & GÓC TIN HỌC
+     ------------------------------------------------------------------------ */
+  function initModals() {
+    var gModal = $('#geminiModal');
+    var iModal = $('#infoModal');
+
+    function openGemini() {
+      $('#geminiKeyInput').value = state.gemini.apiKey || '';
+      $('#geminiModelSelect').value = state.gemini.model || 'gemini-2.5-flash';
+      $('#geminiTestStatus').hidden = true;
+      gModal.showModal();
+    }
+
+    $('#openGeminiBtn').addEventListener('click', openGemini);
+    $('#heroGeminiBtn').addEventListener('click', openGemini);
+    $('#openInfoBtn').addEventListener('click', function () { iModal.showModal(); });
+
+    $$('[data-close]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var dlg = $('#' + btn.dataset.close);
+        if (dlg && dlg.open) dlg.close();
+      });
+    });
+
+    $('#geminiForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      state.gemini.apiKey = $('#geminiKeyInput').value.trim();
+      state.gemini.model = $('#geminiModelSelect').value;
+      persistGemini();
+      var st = $('#geminiTestStatus');
+      st.hidden = false;
+      st.className = 'test-status ok';
+      st.textContent = state.gemini.apiKey
+        ? 'Đã lưu Gemini API Key vào localStorage trình duyệt. Hãy thử hỏi cung ngay!'
+        : 'Đã chuyển về chế độ mặc định.';
+    });
+
+    $('#clearGeminiBtn').addEventListener('click', function () {
+      state.gemini.apiKey = '';
+      $('#geminiKeyInput').value = '';
+      persistGemini();
+      var st = $('#geminiTestStatus');
+      st.hidden = false;
+      st.className = 'test-status';
+      st.textContent = 'Đã xóa khóa trên trình duyệt. Phòng hỏi cung sẽ dùng Python TF-IDF nội bộ (trừ khi máy chủ có bí mật GEMINI_API_KEY).';
+    });
+
+    $('#testGeminiBtn').addEventListener('click', async function () {
+      var st = $('#geminiTestStatus');
+      var key = $('#geminiKeyInput').value.trim();
+      var model = $('#geminiModelSelect').value;
+      st.hidden = false;
+      st.className = 'test-status';
+      st.textContent = 'Đang gửi thử 1 câu tới Google Gemini API qua Python Worker...';
+
+      try {
+        var headers = key ? { 'x-gemini-key': key } : {};
+        var res = await apiRequest('/api/gemini-test', 'POST', { model: model }, headers);
+        if (res.ok) {
+          state.gemini.apiKey = key;
+          state.gemini.model = model;
+          persistGemini();
+          st.className = 'test-status ok';
+          st.textContent = '✓ Thành công (' + res.model + '): ' + res.message;
+        } else {
+          st.className = 'test-status err';
+          st.textContent = '✕ Chưa kết nối được: ' + res.message;
+        }
+      } catch (err) {
+        st.className = 'test-status err';
+        st.textContent = '✕ ' + err.message;
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     KHỞI TẠO TOÀN BỘ ỨNG DỤNG
+     ------------------------------------------------------------------------ */
+  async function boot() {
+    if (window.DossierArt) {
+      window.DossierArt.installBrushTextures();
+      window.DossierArt.paintBrandSeal($('#brandSeal'));
+      window.DossierArt.startHeroLoop($('#heroCanvas'));
+    }
+
+    initModals();
+
+    $$('.tab-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { switchTab(btn.dataset.tab); });
+    });
+
+    $$('.papp-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.activePhoneApp = btn.dataset.papp;
+        renderPhone();
+      });
+    });
+
+    $('#askForm').addEventListener('submit', submitQuestion);
+    $('#verdictForm').addEventListener('submit', submitVerdict);
+
+    $('#resetProgressBtn').addEventListener('click', function () {
+      if (!confirm('Xóa toàn bộ tiến độ điều tra hiện tại (giữ nguyên Gemini API Key)?')) return;
+      state.progress = {
+        readDocs: ['S1'],
+        links: [],
+        unlockedNote: null,
+        chats: {},
+        solved: false,
+        epilogue: '',
+      };
+      state.selectedBoardId = null;
+      state.presentedClue = '';
+      persistProgress();
+      openDocument('S1');
+      renderPhone();
+      renderBoard();
+      renderChat();
+      renderVerdictForm();
+      var resBox = $('#verdictResult');
+      if (resBox) resBox.hidden = true;
+    });
+
+    try {
+      state.caseData = await apiRequest('/api/case', 'GET');
+      updateStatsUI();
+      updateAiStatusUI();
+      openDocument(state.activeDocId);
+      renderPhone();
+      renderBoard();
+      renderSuspectStrip();
+      renderPresentPills();
+      renderChat();
+      renderVerdictForm();
+    } catch (err) {
+      $('#docViewer').innerHTML =
+        '<p class="muted">Không tải được dữ liệu từ Python Worker (/api/case): ' + esc(err.message) + '</p>';
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
 })();

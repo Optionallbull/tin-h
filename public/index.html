@@ -2,55 +2,370 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f4f0e4">
-  <meta name="description" content="Một cuộn băng gốc biến mất khỏi phòng phát thanh. Khám hiện trường, hỏi ba nhân chứng và tự mình phá án.">
-  <meta property="og:title" content="Mặt B im lặng · Thám tử học đường">
-  <meta property="og:description" content="17 giờ 06. Cuộn băng gốc biến mất. Bạn có tìm được người đã mang nó đi?">
-  <meta property="og:image" content="/sau-con-mua.jpg">
-  <title>Mặt B im lặng · Thám tử học đường</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0d0c0b">
+  <meta name="description" content="Hồ Sơ 01: Mâm Cơm Giỗ Cuối Cùng — Trò chơi phá án tiếng Việt ứng dụng Python, Chatbot AI Gemini và tranh cọ JavaScript Canvas2D.">
+  <title>Hồ Sơ 01 · Mâm Cơm Giỗ Cuối Cùng</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Patrick+Hand&display=swap">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/game.css">
-  <script defer src="/art.js"></script>
-  <script defer src="/game.js"></script>
-  <script defer src="/cover.js"></script>
 </head>
 <body>
-<a class="skip" href="#hoso">Đến hồ sơ vụ án</a>
-<header class="mast wrap">
-  <a class="brand" href="#hoso" aria-label="Thám tử học đường – hồ sơ vụ án"><i class="brandmark" aria-hidden="true"><b></b></i><span>Thám tử học đường</span></a>
-  <nav aria-label="Điều hướng"><a href="#hoso" class="current">Hồ sơ vụ án</a><a href="#sotay">Cách chơi</a></nav>
-  <button type="button" id="audio-toggle" class="sound" aria-pressed="false"><i class="wave" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span>Bật âm thanh</span></button>
-</header>
-<main id="hoso" class="wrap">
-<section class="cover" aria-labelledby="case-title">
-  <div class="lead">
-    <div class="filetag"><span class="folder" aria-hidden="true"></span>Hồ sơ số 01<span class="tag-rule"></span>1998</div>
-    <h1 id="case-title">Mặt B<br><em>im lặng.</em></h1>
-    <p class="dek">17 giờ 06. Cuộn băng gốc biến mất khỏi phòng phát thanh. Ba người còn ở lại sau giờ tan trường. Ai đã mang nó đi, và vì sao?</p>
-    <div class="actions"><button type="button" class="primary" data-open-game><span id="start-label">Mở hồ sơ</span><span aria-hidden="true">↗</span></button><span class="duration">01 người chơi<br>~ 8 phút</span></div>
-  </div>
-  <figure class="plate">
-    <div class="mount">
-      <div class="art-fallback" aria-hidden="true"></div>
-      <canvas id="scene" width="1440" height="810" role="img" aria-label="Tranh phấn khô về phòng phát thanh trường học sau mưa, ánh nắng màu mơ rọi qua cửa sổ xuống chiếc máy cassette."></canvas>
-      <button type="button" id="enlarge" class="enlarge" aria-label="Ngắm tranh toàn khung" title="Ngắm tranh toàn khung"><i aria-hidden="true"></i></button>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top" aria-label="Về đầu trang">
+        <canvas id="brandSeal" class="brand-seal" width="72" height="72" aria-hidden="true"></canvas>
+        <div class="brand-text">
+          <span class="brand-kicker">HỒ SƠ ĐIỀU TRA · TIN HỌC 10–11</span>
+          <strong class="brand-name">MÂM CƠM GIỖ CUỐI CÙNG</strong>
+        </div>
+      </a>
+
+      <div class="topbar-actions">
+        <div class="progress-pills" aria-label="Tiến độ điều tra">
+          <span class="pill">Tài liệu <b id="statDocs">0/6</b></span>
+          <span class="pill">Dây đỏ <b id="statLinks">0/3</b></span>
+          <span class="pill">PIN <b id="statPin">Khóa</b></span>
+        </div>
+        <button type="button" class="btn-chip" id="openGeminiBtn">
+          <span class="dot" id="aiStatusDot"></span>
+          <span id="aiStatusLabel">Kết nối Gemini AI</span>
+        </button>
+        <button type="button" class="btn-chip btn-chip-muted" id="openInfoBtn">Góc Tin học</button>
+      </div>
     </div>
-    <figcaption><span><b>H.01</b> Phòng phát thanh, sau mưa.</span><span class="plate-id">Lưu ảnh · 1998</span></figcaption>
-  </figure>
-</section>
-<section class="guide" id="sotay" aria-labelledby="guide-title">
-  <div class="guide-head"><h2 id="guide-title">Sổ tay điều tra</h2><span class="guide-sub">Trình tự phá án</span></div>
-  <div class="steps">
-    <article><span class="step-no">01 /</span><div><h3>Khám hiện trường</h3><p>Đi qua ba địa điểm. Mở vật chứng và đọc từng chi tiết.</p></div></article>
-    <article><span class="step-no">02 /</span><div><h3>Hỏi nhân chứng</h3><p>Gõ câu hỏi của bạn. Dùng manh mối vừa tìm thấy để hỏi sâu hơn.</p></div></article>
-    <article><span class="step-no">03 /</span><div><h3>Khép hồ sơ</h3><p>Chọn một người, một động cơ và hai vật chứng để bảo vệ kết luận.</p></div></article>
-  </div>
-</section>
-<footer><span>Thám tử học đường</span><span>Hồ sơ 01 / Mặt B im lặng</span></footer>
-</main>
-<dialog id="game" aria-label="Bàn điều tra"><div id="game-content"></div></dialog>
-<dialog id="gallery" aria-labelledby="gallery-title"><div class="gallery-bar"><span id="gallery-title">H.01 / Phòng phát thanh, sau mưa</span><button type="button" id="close-gallery" autofocus>Đóng ×</button></div><div id="art-slot"></div><div class="gallery-foot"><span>Chì than · Chì màu · Phấn khô · Sáp dầu</span><a id="save-art" download="phong-phat-thanh.png">Lưu tranh ↓</a></div></dialog>
-<noscript><p>Hãy bật JavaScript để xem tranh và mở trò chơi.</p></noscript>
+  </header>
+
+  <main id="top">
+    <!-- PHẦN 1: BÌA HỒ SƠ & TRANH CỌ CHÍNH 16:9 -->
+    <section class="hero" aria-label="Bìa hồ sơ vụ án">
+      <canvas id="heroCanvas" class="hero-canvas" width="1280" height="720" aria-label="Tranh vẽ bằng cọ JavaScript: khe cửa phòng ngủ tầng 2 trong đêm mưa với đèn vàng, hộp thuốc 7 ngày và tách trà gừng"></canvas>
+      <div class="hero-scrim" aria-hidden="true"></div>
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <p class="kicker">HỒ SƠ SỐ 01 · TÂN AN HÒA · ĐÊM 13/04</p>
+          <h1>Mâm Cơm Giỗ Cuối Cùng</h1>
+          <p class="hero-lead">
+            Ông <strong>Hồ Văn Phúc</strong> (68 tuổi) qua đời trong phòng ngủ sau bữa giỗ.
+            Người nhà nói nhồi máu cơ tim. <strong>Thượng úy Khoa</strong> chưa ký giấy báo tử —
+            vì 09:00 sáng mai, ông có hẹn công chứng bản di chúc mới.
+          </p>
+          <p class="hero-sub">
+            Đọc 6 tài liệu pháp y, khôi phục điện thoại nạn nhân, nối 3 dây đỏ mâu thuẫn và trực tiếp hỏi cung 4 nghi phạm bằng AI Gemini.
+          </p>
+          <div class="hero-cta">
+            <a href="#desk" class="btn btn-primary" id="startCaseBtn">Mở Bàn Điều Tra →</a>
+            <button type="button" class="btn btn-secondary" id="heroGeminiBtn">Cấu hình Gemini AI</button>
+          </div>
+          <ul class="hero-facts">
+            <li>6 tài liệu hồ sơ</li>
+            <li>Điện thoại giải mã PIN</li>
+            <li>3 cặp dây đỏ Python</li>
+            <li>4 nghi phạm AI Gemini</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <div class="brush-rule" aria-hidden="true"></div>
+
+    <!-- DẢI HƯỚNG DẪN 3 BƯỚC GỌN -->
+    <section class="steps-strip" aria-label="Cách điều tra">
+      <div class="wrap steps-grid">
+        <article class="step-card">
+          <span class="step-num">01</span>
+          <div>
+            <h2>Đọc hồ sơ &amp; Điện thoại</h2>
+            <p>Đối chiếu biên bản pháp y, hóa đơn nhà thuốc, camera hành lang và giải mã ghi chú khóa PIN trên điện thoại.</p>
+          </div>
+        </article>
+        <article class="step-card">
+          <span class="step-num">02</span>
+          <div>
+            <h2>Nối dây đỏ &amp; Hỏi cung AI</h2>
+            <p>Nối 3 cặp tài liệu bác bỏ lẫn nhau trên bảng bần, rồi mang chứng cứ vào phòng thẩm vấn ép nghi phạm lộ sơ hở.</p>
+          </div>
+        </article>
+        <article class="step-card">
+          <span class="step-num">03</span>
+          <div>
+            <h2>Khép lại hồ sơ</h2>
+            <p>Chỉ rõ người trực tiếp đổi thuốc, kẻ chủ mưu đứng sau và 2 chứng cứ then chốt để hoàn tất vụ án.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- PHẦN 2: BÀN ĐIỀU TRA TOÀN MÀN HÌNH -->
+    <section class="desk-section" id="desk" aria-label="Bàn điều tra hồ sơ">
+      <div class="wrap">
+        <div class="desk-header">
+          <div>
+            <p class="kicker">BÀN ĐIỀU TRA TRỰC TIẾP</p>
+            <h2 class="desk-title">Kho Chứng Cứ &amp; Phòng Thẩm Vấn</h2>
+          </div>
+          <button type="button" class="btn-text" id="resetProgressBtn">Chơi lại từ đầu</button>
+        </div>
+
+        <nav class="desk-tabs" role="tablist" aria-label="Khu vực điều tra">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="docs">
+            <span class="tab-num">01</span> Kho Hồ Sơ <em class="tab-badge" id="tabBadgeDocs">6</em>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="phone">
+            <span class="tab-num">02</span> Điện Thoại <em class="tab-badge" id="tabBadgePhone">PIN</em>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="board">
+            <span class="tab-num">03</span> Bảng Dây Đỏ <em class="tab-badge" id="tabBadgeBoard">0/3</em>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="interrogate">
+            <span class="tab-num">04</span> Hỏi Cung AI &amp; Phá Án
+          </button>
+        </nav>
+
+        <!-- TAB 1: KHO HỒ SƠ -->
+        <div class="tab-panel active" id="panel-docs" role="tabpanel">
+          <div class="docs-layout">
+            <aside class="docs-sidebar" aria-label="Danh sách 6 tài liệu">
+              <div class="sidebar-head">
+                <span>MỤC LỤC HỒ SƠ</span>
+                <small id="docsReadNote">Chạm để mở từng tờ</small>
+              </div>
+              <div id="docList" class="doc-list"></div>
+            </aside>
+
+            <article class="paper-sheet" id="docViewer" aria-live="polite">
+              <p class="muted">Đang tải hồ sơ vụ án từ máy chủ Python...</p>
+            </article>
+          </div>
+        </div>
+
+        <!-- TAB 2: ĐIỆN THOẠI HIỆN TRƯỜNG (SIMULACRA-INSPIRED) -->
+        <div class="tab-panel" id="panel-phone" role="tabpanel" hidden>
+          <div class="phone-workspace">
+            <div class="phone-device" aria-label="Điện thoại trích xuất dữ liệu">
+              <div class="phone-notch">
+                <span>13/04 · 22:18</span>
+                <span class="phone-signal">▮▮▯ LTE · 84%</span>
+              </div>
+              <div class="phone-banner">
+                <strong>TRÍCH XUẤT THIẾT BỊ HIỆN TRƯỜNG</strong>
+                <span class="glitch-tag">DỮ LIỆU ĐÃ KHÔI PHỤC MỘT PHẦN</span>
+              </div>
+              <div class="phone-apps" role="tablist">
+                <button type="button" class="papp-btn active" data-papp="zalo">Zalo</button>
+                <button type="button" class="papp-btn" data-papp="calls">Cuộc gọi</button>
+                <button type="button" class="papp-btn" data-papp="vault">Ghi chú PIN</button>
+              </div>
+              <div class="phone-screen" id="phoneScreen"></div>
+            </div>
+
+            <aside class="phone-brief">
+              <p class="kicker">PHÁP Y KỸ THUẬT SỐ</p>
+              <h3>Manh mối nằm trong bộ nhớ xóa tạm</h3>
+              <p>
+                Tổ kỹ thuật đã khôi phục nhóm Zalo gia đình, một đoạn tin nhắn bị xóa giữa
+                <strong>Chị Lan</strong> và số lạ <strong>0907 334 417</strong>, cùng nhật ký trạm phát sóng.
+              </p>
+              <div class="brief-box">
+                <strong>Gợi ý giải mã Ghi chú PIN (4 chữ số):</strong>
+                <p id="pinHintText">Định dạng DDMM — ngày công chứng bản di chúc mới của ông Phúc.</p>
+              </div>
+              <div id="unlockedNoteCard" class="unlocked-banner" hidden></div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- TAB 3: BẢNG DÂY ĐỎ -->
+        <div class="tab-panel" id="panel-board" role="tabpanel" hidden>
+          <div class="board-bar">
+            <div>
+              <strong>Chạm chọn 2 thẻ tài liệu mâu thuẫn với nhau</strong> để máy chủ Python kiểm tra và kéo dây đỏ.
+            </div>
+            <div id="boardFeedback" class="board-feedback" aria-live="polite">Chọn thẻ thứ nhất trên bảng bần...</div>
+          </div>
+
+          <div class="cork-stage" id="corkStage">
+            <canvas id="corkCanvas" class="cork-canvas" width="960" height="460" aria-label="Bảng bần điều tra và các sợi dây đỏ nối chứng cứ"></canvas>
+            <div id="boardNodes" class="board-nodes"></div>
+          </div>
+
+          <div class="deductions-wrap">
+            <h3 class="sub-heading">Các suy luận đã xác nhận (<span id="linkCountText">0/3</span>)</h3>
+            <div id="deductionList" class="deduction-grid">
+              <p class="muted">Chưa có dây đỏ nào được nối. Hãy bắt đầu bằng cách đối chiếu Giám định K8 với Hóa đơn nhà thuốc, hoặc Camera với Lời khai.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: HỎI CUNG AI GEMINI & PHIẾU PHÁ ÁN -->
+        <div class="tab-panel" id="panel-interrogate" role="tabpanel" hidden>
+          <div class="interrogate-layout">
+            <!-- CỘT TRÁI: PHÒNG HỎI CUNG AI -->
+            <div class="interrogate-main">
+              <div class="suspect-strip" id="suspectStrip" aria-label="Chọn nghi phạm thẩm vấn"></div>
+
+              <div class="chat-shell">
+                <div class="chat-head">
+                  <div>
+                    <strong id="activeSuspectName">Trương Thị Lan</strong>
+                    <span id="activeSuspectRole" class="chat-role">Người giúp việc · 51 tuổi</span>
+                  </div>
+                  <div class="chat-badges">
+                    <span class="mode-badge" id="chatModeBadge">Sẵn sàng</span>
+                    <span class="pressure-badge" id="pressureBadge">Bình tĩnh</span>
+                  </div>
+                </div>
+
+                <div class="present-bar">
+                  <span class="present-label">Đưa chứng cứ lên bàn (tùy chọn):</span>
+                  <div id="presentCluePills" class="present-pills"></div>
+                </div>
+
+                <div id="chatLog" class="chat-log" aria-live="polite"></div>
+
+                <div id="suggestionChips" class="suggestion-chips"></div>
+
+                <form id="askForm" class="ask-form">
+                  <input id="questionInput" type="text" maxlength="400" autocomplete="off"
+                    placeholder="Nhập câu hỏi tiếng Việt để chất vấn nghi phạm...">
+                  <button type="submit" class="btn btn-primary btn-sm" id="sendAskBtn">Chất vấn</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- CỘT PHẢI: PHIẾU KẾT LUẬN PHÁ ÁN -->
+            <aside class="verdict-panel" aria-label="Phiếu kết luận phá án">
+              <p class="kicker">KHÉP LẠI HỒ SƠ SỐ 01</p>
+              <h3>Phiếu Kết Luận Phá Án</h3>
+              <p class="verdict-desc">Hoàn thành 3 câu hỏi dưới đây để gửi lên Thượng úy Khoa kiểm tra bằng logic Python.</p>
+
+              <form id="verdictForm" class="verdict-form">
+                <label class="field">
+                  <span>1. Ai là người trực tiếp đổi viên thuốc K8?</span>
+                  <select id="selExecutor" required></select>
+                </label>
+
+                <label class="field">
+                  <span>2. Ai là CHỦ MƯU đứng sau kế hoạch?</span>
+                  <select id="selMastermind" required></select>
+                </label>
+
+                <fieldset class="field">
+                  <legend>3. Chọn đúng 2 chứng cứ then chốt buộc tội chủ mưu:</legend>
+                  <div id="proofCheckboxes" class="proof-list"></div>
+                </fieldset>
+
+                <button type="submit" class="btn btn-primary btn-full" id="submitVerdictBtn">Nộp Kết Luận Phá Án</button>
+              </form>
+
+              <div id="verdictResult" class="verdict-result" hidden aria-live="polite"></div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <strong>Hồ Sơ 01 · Mâm Cơm Giỗ Cuối Cùng</strong>
+        <p>Dự án Tin học lớp 10–11: Backend Python Cloudflare Worker · Chatbot AI Gemini · Tranh cọ JavaScript Canvas2D.</p>
+      </div>
+      <div class="footer-note">Nhân vật &amp; tình tiết hoàn toàn hư cấu phục vụ học tập.</div>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: CẤU HÌNH GEMINI API KEY -->
+  <dialog id="geminiModal" class="modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <p class="kicker">TRÍ TUỆ NHÂN TẠO · GOOGLE GEMINI</p>
+          <h3>Kết nối Gemini API cho Phòng Hỏi Cung</h3>
+        </div>
+        <button type="button" class="icon-close" data-close="geminiModal" aria-label="Đóng">✕</button>
+      </div>
+
+      <p class="modal-desc" id="geminiServerNotice">
+        Nhập khóa API từ Google AI Studio để 4 nghi phạm trả lời tự do bằng AI Gemini theo System Prompt trinh thám.
+        Khóa chỉ lưu cục bộ trong <code>localStorage</code> trên trình duyệt của bạn, <strong>không</strong> lưu lên máy chủ và <strong>không</strong> đẩy lên GitHub.
+      </p>
+
+      <form id="geminiForm" class="modal-form">
+        <label class="field">
+          <span>Gemini API Key (bắt đầu bằng <code>AIza...</code>)</span>
+          <input id="geminiKeyInput" type="password" placeholder="Dán Gemini API Key của bạn vào đây..." autocomplete="off">
+        </label>
+
+        <label class="field">
+          <span>Mô hình Gemini</span>
+          <select id="geminiModelSelect">
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash (Khuyên dùng)</option>
+            <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite (Nhanh)</option>
+            <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
+          </select>
+        </label>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary btn-sm">Lưu khóa</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="testGeminiBtn">Kiểm tra kết nối</button>
+          <button type="button" class="btn-text" id="clearGeminiBtn">Xóa khóa (Dùng Python TF-IDF)</button>
+        </div>
+      </form>
+
+      <div id="geminiTestStatus" class="test-status" hidden></div>
+    </div>
+  </dialog>
+
+  <!-- MODAL 2: GÓC TIN HỌC 10-11 (TRẢ LỜI CÂU HỎI GIÁO VIÊN) -->
+  <dialog id="infoModal" class="modal">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <div>
+          <p class="kicker">TÀI LIỆU BẢO VỆ · TIN HỌC LỚP 10–11</p>
+          <h3>Kiến trúc Web, Python &amp; AI của dự án</h3>
+        </div>
+        <button type="button" class="icon-close" data-close="infoModal" aria-label="Đóng">✕</button>
+      </div>
+
+      <div class="viva-grid">
+        <div class="viva-item">
+          <h4>1. Dữ liệu trò chơi lưu ở đâu?</h4>
+          <p>
+            <strong>Cốt truyện, 6 tài liệu, luật dây đỏ &amp; đáp án mật (mã PIN 4 chữ số)</strong> lưu trên máy chủ Python tại <code>src/case_data.py</code> (trình duyệt không thấy đáp án).
+            <strong>Tiến độ chơi &amp; Gemini API Key</strong> lưu cục bộ trên trình duyệt người dùng bằng <code>localStorage</code>.
+          </p>
+        </div>
+        <div class="viva-item">
+          <h4>2. Kiến thức Python lớp 10–11 dùng ở đâu?</h4>
+          <p>
+            Toàn bộ logic nằm ở <code>src/entry.py</code>: dùng <code>dict</code>, <code>list</code>, <code>set</code>/<code>frozenset</code>, hàm <code>def</code>, vòng lặp <code>for</code>, câu lệnh <code>if/elif</code> cho 3 chức năng:
+            nối dây đỏ (<code>check_connection</code>), giải mã PIN (<code>decrypt_phone_note</code>), chấm phá án (<code>evaluate_verdict</code>) và tìm kiếm TF-IDF dự phòng.
+          </p>
+        </div>
+        <div class="viva-item">
+          <h4>3. Chatbot AI Gemini hoạt động thế nào?</h4>
+          <p>
+            Khi hỏi cung, Python xây dựng <em>System Prompt</em> nhập vai trong <code>build_gemini_prompt()</code> kèm chứng cứ người chơi đang nắm, rồi gọi Google Gemini REST API qua <code>call_gemini_api()</code>.
+            Nếu chưa nhập API Key, hệ thống tự chuyển sang bộ suy luận Python TF-IDF để trò chơi vẫn chạy mượt.
+          </p>
+        </div>
+        <div class="viva-item">
+          <h4>4. Muốn sửa giao diện hoặc cốt truyện sửa ở đâu?</h4>
+          <p>
+            Đổi nội dung vụ án: sửa <code>src/case_data.py</code>. Đổi luật chấm &amp; prompt AI: sửa <code>src/entry.py</code>.
+            Đổi màu sắc/bố cục: sửa <code>public/style.css</code> &amp; <code>public/game.css</code>.
+            Đổi tranh vẽ cọ Canvas2D: sửa <code>public/art.js</code>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/art.js"></script>
+  <script src="/game.js"></script>
 </body>
 </html>
