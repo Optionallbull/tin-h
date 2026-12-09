@@ -1,0 +1,202 @@
+name: Verify Cloudflare deployment
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**'
+      - '!AGENTS.md'
+      - '!README.md'
+      - '!docs/**'
+      - '!.github/**'
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Commit SHA or ref to verify (blank uses the selected branch)'
+        required: false
+        type: string
+      site_url:
+        description: 'HTTPS production URL (blank uses repository variable or the configured production URL)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  checks: read
+
+concurrency:
+  group: cloudflare-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify deployment and live files
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TARGET_REF: ${{ inputs.commit }}
+      SITE_URL: ${{ inputs.site_url || vars.CLOUDFLARE_SITE_URL || 'https://tin-h-mat-b.polyester-odometer.workers.dev' }}
+      CLOUDFLARE_CHECK_NAME: 'Workers Builds: tin-h-mat-b'
+      STATIC_DIRECTORY: './public'
+      API_HEALTH_PATH: '/api/case'
+      EXPECTED_HTTP_STATUS: ${{ vars.CLOUDFLARE_EXPECTED_HTTP_STATUS || '200' }}
+
+    steps:
+      - name: Wait for Cloudflare success on the exact commit
+        id: deployment
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const ref = process.env.TARGET_REF?.trim() || context.sha;
+            const { data: commit } = await github.rest.repos.getCommit({
+              ...context.repo, ref
+            });
+            const sha = commit.sha;
+            core.setOutput('sha', sha);
+            const deadline = Date.now() + 15 * 60 * 1000;
+            let lastState = 'No matching Cloudflare check found';
+            while (Date.now() < deadline) {
+              const checks = await github.paginate(github.rest.checks.listForRef, {
+                ...context.repo, ref: sha, per_page: 100, filter: 'latest'
+              });
+              const check = checks
+                .filter(c => c.head_sha === sha
+                  && c.name === process.env.CLOUDFLARE_CHECK_NAME
+                  && c.app?.slug === 'cloudflare-workers-and-pages')
+                .sort((a, b) => b.id - a.id)[0];
+              if (check) {
+                lastState = check.status + ' / ' + (check.conclusion || 'pending');
+                if (check.status === 'completed') {
+                  await core.summary
+                    .addHeading('Cloudflare deployment')
+                    .addTable([
+                      [{ data: 'Commit', header: true }, sha],
+                      [{ data: 'Result', header: true }, check.conclusion || 'unknown']
+                    ])
+                    .addLink('Cloudflare build details', check.details_url || check.html_url)
+                    .addEOL()
+                    .write();
+                  if (check.conclusion !== 'success') {
+                    throw new Error('Cloudflare did not deploy successfully: ' + lastState);
+                  }
+                  core.info('Cloudflare reports success for ' + sha);
+                  return;
+                }
+              }
+              core.info(lastState + '; checking again in 10 seconds');
+              await new Promise(resolve => setTimeout(resolve, 10000));
+            }
+            throw new Error('Timed out waiting for Cloudflare on ' + sha
+              + '. Last state: ' + lastState
+              + '. Check that Workers Builds watches this commit.');
+
+      - name: Read the verified source version
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.deployment.outputs.sha }}
+          persist-credentials: false
+
+      - name: Verify production static files and Python API availability
+        uses: actions/github-script@v9
+        env:
+          VERIFIED_SHA: ${{ steps.deployment.outputs.sha }}
+        with:
+          script: |
+            const fs = require('node:fs/promises');
+            const path = require('node:path');
+            const crypto = require('node:crypto');
+            const site = process.env.SITE_URL?.trim();
+            if (!site) {
+              throw new Error('Missing SITE_URL.');
+            }
+            const base = new URL(site);
+            if (base.protocol !== 'https:' || base.username || base.password
+                || base.search || base.hash) {
+              throw new Error('SITE_URL must be an HTTPS URL without credentials, query or fragment.');
+            }
+            if (!base.pathname.endsWith('/')) base.pathname += '/';
+
+            async function blockedByAccess(response, url) {
+              const location = response.headers.get('location');
+              const login = new URL(location || response.url || url, url);
+              if (login.protocol !== 'https:'
+                  || !login.hostname.endsWith('.cloudflareaccess.com')
+                  || !login.pathname.startsWith('/cdn-cgi/access/login')) return false;
+              core.warning('Cloudflare deployed the exact commit, but Cloudflare Access requires authentication.');
+              return true;
+            }
+
+            const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+            async function filesIn(dir) {
+              const files = [];
+              for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+                const filename = path.join(dir, entry.name);
+                if (entry.isDirectory()) files.push(...await filesIn(filename));
+                else if (entry.isFile()) files.push(filename);
+              }
+              return files;
+            }
+
+            const root = path.resolve(process.env.STATIC_DIRECTORY);
+            const files = (await filesIn(root))
+              .filter(file => !['_headers', '_redirects', '.assetsignore']
+                .includes(path.basename(file)));
+            if (!files.length) throw new Error('No deployed files found in ' + process.env.STATIC_DIRECTORY);
+
+            let verified = 0;
+            for (const file of files) {
+              const relative = path.relative(root, file).split(path.sep).join('/');
+              const asset = relative === 'index.html' ? '' : relative;
+              const url = new URL(asset.split('/').map(encodeURIComponent).join('/'), base);
+              url.searchParams.set('deployment_verify', process.env.VERIFIED_SHA);
+              const expected = hash(await fs.readFile(file));
+              let failure = '';
+              let matched = false;
+              for (let attempt = 1; attempt <= 4; attempt++) {
+                try {
+                  const response = await fetch(url, {
+                    headers: { 'Cache-Control': 'no-cache' },
+                    redirect: 'follow',
+                    signal: AbortSignal.timeout(15000)
+                  });
+                  if (await blockedByAccess(response, url)) return;
+                  if (response.status !== 200) throw new Error('HTTP ' + response.status);
+                  const actual = hash(Buffer.from(await response.arrayBuffer()));
+                  if (actual !== expected) throw new Error('Body hash differs');
+                  matched = true;
+                  break;
+                } catch (error) {
+                  failure = error.message;
+                  if (attempt < 4) await new Promise(resolve => setTimeout(resolve, 10000));
+                }
+              }
+              if (!matched) throw new Error(relative + ': ' + failure);
+              verified++;
+              core.info('Verified static asset ' + relative);
+            }
+
+            // Read-only availability check on the Python Worker /api/case endpoint
+            const apiUrl = new URL(process.env.API_HEALTH_PATH.replace(/^\//, ''), base);
+            const apiResp = await fetch(apiUrl, {
+              headers: { 'Cache-Control': 'no-cache' },
+              signal: AbortSignal.timeout(15000)
+            });
+            if (await blockedByAccess(apiResp, apiUrl)) return;
+            if (apiResp.status !== 200) {
+              throw new Error('Python API ' + process.env.API_HEALTH_PATH + ' returned HTTP ' + apiResp.status);
+            }
+            const apiJson = await apiResp.json();
+            if (!apiJson?.meta?.title || !Array.isArray(apiJson?.documents)) {
+              throw new Error('Python API /api/case payload missing expected fields');
+            }
+            core.info('Verified Python API ' + process.env.API_HEALTH_PATH + ' (' + apiJson.documents.length + ' docs)');
+
+            await core.summary.addHeading('Live files and Python API verified')
+              .addTable([
+                [{ data: 'Commit', header: true }, process.env.VERIFIED_SHA],
+                [{ data: 'Static files matching source bytes', header: true }, String(verified)],
+                [{ data: 'Python API check', header: true }, process.env.API_HEALTH_PATH + ' -> HTTP 200']
+              ])
+              .addLink('Production site', base.toString())
+              .addEOL()
+              .write();
