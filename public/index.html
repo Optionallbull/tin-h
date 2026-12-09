@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4f0e4">
+  <meta name="description" content="Một cuộn băng gốc biến mất khỏi phòng phát thanh. Khám hiện trường, hỏi ba nhân chứng và tự mình phá án.">
+  <meta property="og:title" content="Mặt B im lặng · Thám tử học đường">
+  <meta property="og:description" content="17 giờ 06. Cuộn băng gốc biến mất. Bạn có tìm được người đã mang nó đi?">
+  <meta property="og:image" content="/sau-con-mua.jpg">
+  <title>Mặt B im lặng · Thám tử học đường</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/game.css">
+  <script defer src="/art.js"></script>
+  <script defer src="/game.js"></script>
+  <script defer src="/cover.js"></script>
+</head>
+<body>
+<a class="skip" href="#hoso">Đến hồ sơ vụ án</a>
+<header class="mast wrap">
+  <a class="brand" href="#hoso" aria-label="Thám tử học đường – hồ sơ vụ án"><i class="brandmark" aria-hidden="true"><b></b></i><span>Thám tử học đường</span></a>
+  <nav aria-label="Điều hướng"><a href="#hoso" class="current">Hồ sơ vụ án</a><a href="#sotay">Cách chơi</a></nav>
+  <button type="button" id="audio-toggle" class="sound" aria-pressed="false"><i class="wave" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span>Bật âm thanh</span></button>
+</header>
+<main id="hoso" class="wrap">
+<section class="cover" aria-labelledby="case-title">
+  <div class="lead">
+    <div class="filetag"><span class="folder" aria-hidden="true"></span>Hồ sơ số 01<span class="tag-rule"></span>1998</div>
+    <h1 id="case-title">Mặt B<br><em>im lặng.</em></h1>
+    <p class="dek">17 giờ 06. Cuộn băng gốc biến mất khỏi phòng phát thanh. Ba người còn ở lại sau giờ tan trường. Ai đã mang nó đi, và vì sao?</p>
+    <div class="actions"><button type="button" class="primary" data-open-game><span id="start-label">Mở hồ sơ</span><span aria-hidden="true">↗</span></button><span class="duration">01 người chơi<br>~ 8 phút</span></div>
+  </div>
+  <figure class="plate">
+    <div class="mount">
+      <div class="art-fallback" aria-hidden="true"></div>
+      <canvas id="scene" width="1440" height="810" role="img" aria-label="Tranh phấn khô về phòng phát thanh trường học sau mưa, ánh nắng màu mơ rọi qua cửa sổ xuống chiếc máy cassette."></canvas>
+      <button type="button" id="enlarge" class="enlarge" aria-label="Ngắm tranh toàn khung" title="Ngắm tranh toàn khung"><i aria-hidden="true"></i></button>
+    </div>
+    <figcaption><span><b>H.01</b> Phòng phát thanh, sau mưa.</span><span class="plate-id">Lưu ảnh · 1998</span></figcaption>
+  </figure>
+</section>
+<section class="guide" id="sotay" aria-labelledby="guide-title">
+  <div class="guide-head"><h2 id="guide-title">Sổ tay điều tra</h2><span class="guide-sub">Trình tự phá án</span></div>
+  <div class="steps">
+    <article><span class="step-no">01 /</span><div><h3>Khám hiện trường</h3><p>Đi qua ba địa điểm. Mở vật chứng và đọc từng chi tiết.</p></div></article>
+    <article><span class="step-no">02 /</span><div><h3>Hỏi nhân chứng</h3><p>Gõ câu hỏi của bạn. Dùng manh mối vừa tìm thấy để hỏi sâu hơn.</p></div></article>
+    <article><span class="step-no">03 /</span><div><h3>Khép hồ sơ</h3><p>Chọn một người, một động cơ và hai vật chứng để bảo vệ kết luận.</p></div></article>
+  </div>
+</section>
+<footer><span>Thám tử học đường</span><span>Hồ sơ 01 / Mặt B im lặng</span></footer>
+</main>
+<dialog id="game" aria-label="Bàn điều tra"><div id="game-content"></div></dialog>
+<dialog id="gallery" aria-labelledby="gallery-title"><div class="gallery-bar"><span id="gallery-title">H.01 / Phòng phát thanh, sau mưa</span><button type="button" id="close-gallery" autofocus>Đóng ×</button></div><div id="art-slot"></div><div class="gallery-foot"><span>Chì than · Chì màu · Phấn khô · Sáp dầu</span><a id="save-art" download="phong-phat-thanh.png">Lưu tranh ↓</a></div></dialog>
+<noscript><p>Hãy bật JavaScript để xem tranh và mở trò chơi.</p></noscript>
+</body>
+</html>
