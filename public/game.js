@@ -1,12 +1,15 @@
 /* ==========================================================================
-   GAME.JS — ĐIỀU KHIỂN BÀN ĐIỀU TRA, ĐIỆN THOẠI SIMULACRA, DÂY ĐỎ & GEMINI AI
-   Tiến độ chơi & Gemini API Key chỉ lưu cục bộ trong localStorage trình duyệt.
-   Mọi luật chơi, kiểm tra PIN, nối dây đỏ, gọi Gemini AI và chấm phá án chạy trên Python (src/entry.py).
+   GAME.JS — ĐIỀU KHIỂN 5 CƠ CHẾ GIẢI ĐỐ PYTHON + SIMULACRA + GEMINI AI
+   1. Soi hiện trường ảnh bằng UV Loupe (POST /api/inspect)
+   2. Đối chiếu Camera vs Lời khai (POST /api/timeline)
+   3. Khôi phục tin nhắn vỡ Simulacra (POST /api/reconstruct)
+   4. Giải mã PIN điện thoại (POST /api/decrypt) + Nối Dây Đỏ (POST /api/connect)
+   5. Hỏi cung AI Gemini / Python TF-IDF (POST /api/ask), Trợ Lý Pháp Y (POST /api/hint) & Phá Án (POST /api/solve)
    ========================================================================== */
 (function () {
   'use strict';
 
-  var STORAGE_PROGRESS = 'hs01_progress_v2';
+  var STORAGE_PROGRESS = 'hs01_progress_v3';
   var STORAGE_GEMINI = 'hs01_gemini_v1';
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
@@ -28,33 +31,38 @@
   }
 
   function saveJson(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch (e) {}
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  }
+
+  function freshProgress() {
+    return {
+      readDocs: ['S1'],
+      hotspots: [],          // ['F1', 'F2', 'F3']
+      reconstructed: false,  // P0
+      timelineFlagged: [],   // ['T_LAN', 'T_ANH_2']
+      timelineSolved: false, // T1
+      unlockedNote: null,    // P1
+      links: [],             // 3 red-string links
+      chats: {},
+      solved: false,
+      epilogue: '',
+    };
   }
 
   var state = {
     caseData: null,
-    activeTab: 'docs',
+    activeTab: 'scene',
     activeDocId: 'S1',
-    activePhoneApp: 'zalo',
+    activePhoneApp: 'restore',
+    shardSlots: [null, null, null],
     pinBuffer: '',
     selectedBoardId: null,
     activeSuspectId: 'lan',
     presentedClue: '',
     busyAsk: false,
-    progress: loadJson(STORAGE_PROGRESS, {
-      readDocs: ['S1'],
-      links: [],
-      unlockedNote: null,
-      chats: {},
-      solved: false,
-      epilogue: '',
-    }),
-    gemini: loadJson(STORAGE_GEMINI, {
-      apiKey: '',
-      model: 'gemini-2.5-flash',
-    }),
+    traces: [],
+    progress: Object.assign(freshProgress(), loadJson(STORAGE_PROGRESS, {})),
+    gemini: loadJson(STORAGE_GEMINI, { apiKey: '', model: 'gemini-2.5-flash' }),
   };
 
   function persistProgress() {
@@ -67,46 +75,81 @@
     updateAiStatusUI();
   }
 
+  function recordTrace(trace) {
+    if (!trace || !trace.function) return;
+    var now = new Date();
+    var ts = now.toTimeString().slice(0, 8);
+    state.traces.unshift({
+      time: ts,
+      fn: trace.function,
+      concepts: trace.concepts || 'Python',
+      result: trace.result || 'OK',
+    });
+    if (state.traces.length > 20) state.traces.pop();
+    renderTraceLog();
+  }
+
+  function renderTraceLog() {
+    var box = $('#pythonTraceLog');
+    if (!box) return;
+    if (state.traces.length === 0) {
+      box.innerHTML = '<div class="trace-empty">Hãy thử bấm soi hiện trường, nối dây đỏ, khôi phục tin nhắn hoặc hỏi cung — tên hàm Python &amp; cấu trúc dữ liệu vừa chạy sẽ hiện ngay tại đây.</div>';
+      return;
+    }
+    box.innerHTML = state.traces.map(function (t) {
+      return (
+        '<div class="trace-row">' +
+          '<span>[' + esc(t.time) + '] <b>' + esc(t.fn) + '</b></span>' +
+          '<span>(' + esc(t.concepts) + ') → <em>' + esc(t.result) + '</em></span>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
   function getCollectedClues() {
     var list = state.progress.readDocs.slice();
-    if (state.progress.unlockedNote && list.indexOf('P1') === -1) {
-      list.push('P1');
-    }
+    state.progress.hotspots.forEach(function (h) {
+      if (list.indexOf(h) === -1) list.push(h);
+    });
+    if (state.progress.reconstructed && list.indexOf('P0') === -1) list.push('P0');
+    if (state.progress.timelineSolved && list.indexOf('T1') === -1) list.push('T1');
+    if (state.progress.unlockedNote && list.indexOf('P1') === -1) list.push('P1');
     return list;
   }
 
   async function apiRequest(path, method, payload, extraHeaders) {
     var headers = Object.assign({ 'content-type': 'application/json' }, extraHeaders || {});
     var opts = { method: method || 'GET', headers: headers };
-    if (payload !== undefined) {
-      opts.body = JSON.stringify(payload);
-    }
+    if (payload !== undefined) opts.body = JSON.stringify(payload);
     var res = await fetch(path, opts);
     var data = await res.json();
-    if (!res.ok && data && data.error) {
-      throw new Error(data.error);
-    }
+    if (data && data.python_trace) recordTrace(data.python_trace);
+    if (!res.ok && data && data.error) throw new Error(data.error);
     return data;
   }
 
   /* ------------------------------------------------------------------------
-     CẬP NHẬT TRẠNG THÁI TOPBAR & GEMINI STATUS
+     CẬP NHẬT TOPBAR & TRẠNG THÁI AI
      ------------------------------------------------------------------------ */
   function updateStatsUI() {
-    var totalDocs = state.caseData ? state.caseData.documents.length : 6;
+    var spots = state.progress.hotspots.length;
+    var sim = (state.progress.reconstructed ? 1 : 0) + (state.progress.unlockedNote ? 1 : 0);
+    var links = state.progress.links.length;
     var totalLinks = state.caseData ? state.caseData.total_links : 3;
-    var readCount = state.progress.readDocs.length;
-    var linkCount = state.progress.links.length;
-    var pinUnlocked = Boolean(state.progress.unlockedNote);
 
-    $('#statDocs').textContent = readCount + '/' + totalDocs;
-    $('#statLinks').textContent = linkCount + '/' + totalLinks;
-    $('#statPin').textContent = pinUnlocked ? 'Đã mở' : 'Khóa';
+    $('#statSpots').textContent = spots + '/3';
+    $('#statSim').textContent = sim + '/2';
+    $('#statTime').textContent = state.progress.timelineSolved ? 'Xong' : 'Chưa';
+    $('#statLinks').textContent = links + '/' + totalLinks;
 
-    $('#tabBadgeDocs').textContent = readCount + '/' + totalDocs;
-    $('#tabBadgePhone').textContent = pinUnlocked ? 'P1 ✓' : 'PIN';
-    $('#tabBadgeBoard').textContent = linkCount + '/' + totalLinks;
-    $('#linkCountText').textContent = linkCount + '/' + totalLinks;
+    $('#tabBadgeScene').textContent = spots + '/3';
+    $('#tabBadgeTime').textContent = state.progress.timelineSolved ? '✓' : (state.progress.timelineFlagged.length + '/2');
+    $('#tabBadgePhone').textContent = sim + '/2';
+    $('#tabBadgeBoard').textContent = links + '/' + totalLinks;
+    $('#linkCountText').textContent = links + '/' + totalLinks;
+    $('#hotspotStatus').textContent = spots === 3
+      ? '✓ Đã thu giữ đủ 3/3 vật chứng hiện trường'
+      : 'Đã thu giữ ' + spots + '/3 vật chứng hiện trường';
   }
 
   function updateAiStatusUI() {
@@ -117,20 +160,20 @@
 
     if (hasClientKey) {
       dot.classList.add('live');
-      label.textContent = 'Gemini AI · Khóa trình duyệt';
+      label.textContent = 'Gemini AI · Đã kết nối';
     } else if (serverReady) {
       dot.classList.add('live');
       label.textContent = 'Gemini AI · Máy chủ sẵn sàng';
     } else {
       dot.classList.remove('live');
-      label.textContent = 'Nhập Gemini Key (đang dùng Python)';
+      label.textContent = 'Nhập Gemini Key (Python TF-IDF)';
     }
 
     var notice = $('#geminiServerNotice');
     if (notice && serverReady && !hasClientKey) {
       notice.innerHTML =
-        'Máy chủ Worker đã cấu hình sẵn <code>GEMINI_API_KEY</code> — bạn có thể hỏi cung bằng AI Gemini ngay! ' +
-        'Nếu muốn dùng khóa riêng của mình, dán vào ô dưới đây (chỉ lưu cục bộ trong <code>localStorage</code>).';
+        'Máy chủ Cloudflare Worker đã cấu hình sẵn <code>GEMINI_API_KEY</code> — bạn có thể hỏi cung bằng AI Gemini ngay! ' +
+        'Nếu muốn dùng khóa cá nhân, dán vào ô dưới (chỉ lưu trong <code>localStorage</code>).';
     }
   }
 
@@ -149,17 +192,100 @@
       panel.hidden = !on;
       panel.classList.toggle('active', on);
     });
-    if (tabName === 'board') {
-      renderBoard();
-    } else if (tabName === 'interrogate') {
+    if (tabName === 'board') renderBoard();
+    else if (tabName === 'timeline') renderTimeline();
+    else if (tabName === 'phone') renderPhone();
+    else if (tabName === 'interrogate') {
       renderPresentPills();
       renderChat();
     }
   }
 
   /* ------------------------------------------------------------------------
-     TAB 1: KHO HỒ SƠ (6 TÀI LIỆU + TRANH CỌ PHÁP Y CANVAS2D)
+     TAB 01: CÂU ĐỐ 1 (UV MAGNIFIER HOTSPOTS) + 6 TÀI LIỆU DARK NOIR
      ------------------------------------------------------------------------ */
+  function renderForensicScenes() {
+    var grid = $('#forensicGrid');
+    if (!state.caseData || !grid) return;
+    grid.innerHTML = state.caseData.forensic_scenes.map(function (sc) {
+      var spotsHtml = sc.hotspots.map(function (sp) {
+        var found = state.progress.hotspots.indexOf(sp.id) !== -1;
+        return (
+          '<button type="button" class="hotspot-btn' + (found ? ' found' : '') + '" ' +
+            'data-spot="' + esc(sp.id) + '" style="left:' + sp.x + '%;top:' + sp.y + '%" ' +
+            'title="' + esc(sp.label) + '" aria-label="Soi vật chứng ' + esc(sp.label) + '"></button>'
+        );
+      }).join('');
+      return (
+        '<article class="forensic-card">' +
+          '<div class="forensic-stage" data-stage="' + esc(sc.id) + '">' +
+            '<img class="forensic-photo" src="' + esc(sc.image) + '" alt="' + esc(sc.title) + '" loading="lazy">' +
+            '<div class="forensic-loupe"></div>' +
+            spotsHtml +
+          '</div>' +
+          '<div class="forensic-meta">' +
+            '<strong>' + esc(sc.title) + '</strong>' +
+            '<p>' + esc(sc.caption) + '</p>' +
+          '</div>' +
+        '</article>'
+      );
+    }).join('');
+
+    // Hiệu ứng đèn soi UV bám theo con trỏ chuột trên từng ảnh hiện trường
+    $$('.forensic-stage', grid).forEach(function (stage) {
+      stage.addEventListener('pointermove', function (ev) {
+        var r = stage.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        var lx = ((ev.clientX - r.left) / r.width) * 100;
+        var ly = ((ev.clientY - r.top) / r.height) * 100;
+        stage.style.setProperty('--lx', lx.toFixed(1) + '%');
+        stage.style.setProperty('--ly', ly.toFixed(1) + '%');
+      });
+    });
+
+    $$('.hotspot-btn', grid).forEach(function (btn) {
+      btn.addEventListener('click', function () { inspectHotspot(btn.dataset.spot); });
+    });
+
+    renderHotspotFindings();
+  }
+
+  function renderHotspotFindings() {
+    var box = $('#hotspotFindings');
+    if (!state.caseData || !box) return;
+    var allSpots = [];
+    state.caseData.forensic_scenes.forEach(function (sc) {
+      sc.hotspots.forEach(function (sp) { allSpots.push(sp); });
+    });
+    var foundSpots = allSpots.filter(function (sp) {
+      return state.progress.hotspots.indexOf(sp.id) !== -1;
+    });
+    if (foundSpots.length === 0) {
+      box.innerHTML = '';
+      return;
+    }
+    box.innerHTML = foundSpots.map(function (sp) {
+      return (
+        '<div class="finding-card">' +
+          '<span>' + esc(sp.code) + ' · ĐÃ THU GIỮ</span>' +
+          '<strong>' + esc(sp.title) + '</strong>' +
+          '<p>' + esc(sp.detail) + '</p>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  async function inspectHotspot(spotId) {
+    try {
+      var res = await apiRequest('/api/inspect', 'POST', { spot_id: spotId });
+      if (res.found && state.progress.hotspots.indexOf(spotId) === -1) {
+        state.progress.hotspots.push(spotId);
+        persistProgress();
+        renderForensicScenes();
+      }
+    } catch (err) {}
+  }
+
   function renderDocSidebar() {
     var listEl = $('#docList');
     if (!state.caseData || !listEl) return;
@@ -170,7 +296,7 @@
         '<button type="button" class="doc-item' + (active ? ' active' : '') + '" data-doc-id="' + esc(doc.id) + '">' +
           '<div class="doc-item-top">' +
             '<span>' + esc(doc.code) + '</span>' +
-            (read ? '<span class="read-mark">✓ Đã đọc</span>' : '<span>Mới</span>') +
+            (read ? '<span class="read-mark">✓ Đã xem</span>' : '<span>Chưa mở</span>') +
           '</div>' +
           '<span class="doc-item-title">' + esc(doc.title) + '</span>' +
           '<span class="doc-item-sub">' + esc(doc.date) + ' · ' + esc(doc.category_label) + '</span>' +
@@ -179,9 +305,7 @@
     }).join('');
 
     $$('.doc-item', listEl).forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        openDocument(btn.dataset.docId);
-      });
+      btn.addEventListener('click', function () { openDocument(btn.dataset.docId); });
     });
   }
 
@@ -198,23 +322,23 @@
 
     var viewer = $('#docViewer');
     viewer.innerHTML =
-      '<div class="paper-top">' +
+      '<div class="sheet-top">' +
         '<div>' +
-          '<div class="paper-code">' + esc(doc.code) + ' · ' + esc(doc.date) + '</div>' +
-          '<h3 class="paper-title">' + esc(doc.title) + '</h3>' +
+          '<div class="sheet-code">' + esc(doc.code) + ' · ' + esc(doc.date) + '</div>' +
+          '<h3 class="sheet-title">' + esc(doc.title) + '</h3>' +
         '</div>' +
-        '<div class="paper-stamp">' + esc(doc.stamp) + '</div>' +
+        '<div class="sheet-stamp">' + esc(doc.stamp) + '</div>' +
       '</div>' +
-      '<div class="paper-plate-wrap">' +
-        '<canvas id="docPlateCanvas" class="paper-plate" width="560" height="280"></canvas>' +
+      '<div class="sheet-plate-wrap">' +
+        '<canvas id="docPlateCanvas" class="sheet-plate" width="560" height="260"></canvas>' +
       '</div>' +
-      '<p class="paper-body">' + esc(doc.body) + '</p>' +
-      '<div class="paper-highlights">' +
-        '<h4>Chi tiết mấu chốt cần lưu ý</h4>' +
+      '<p class="sheet-body">' + esc(doc.body) + '</p>' +
+      '<div class="sheet-highlights">' +
+        '<h4>Chi tiết mấu chốt</h4>' +
         '<ul>' + doc.highlights.map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('') + '</ul>' +
       '</div>' +
-      '<div class="paper-footer">' +
-        '<span class="paper-note">Ghi chú Thượng úy Khoa: đối chiếu chéo với Camera &amp; Điện thoại.</span>' +
+      '<div class="sheet-footer">' +
+        '<span>MÃ LƯU TRỮ: ' + esc(doc.id) + ' // ĐỐI CHIẾU CHÉO VỚI CAMERA &amp; ĐIỆN THOẠI</span>' +
         '<button type="button" class="btn btn-primary btn-sm" id="takeToAskBtn">Mang ' + esc(doc.id) + ' đi hỏi cung →</button>' +
       '</div>';
 
@@ -229,58 +353,204 @@
   }
 
   /* ------------------------------------------------------------------------
-     TAB 2: ĐIỆN THOẠI HIỆN TRƯỜNG (SIMULACRA + PYTHON /api/decrypt)
+     TAB 02: CÂU ĐỐ 2 (ĐỐI CHIẾU CAMERA VS LỜI KHAI — PYTHON SET)
+     ------------------------------------------------------------------------ */
+  function renderTimeline() {
+    var grid = $('#timelineGrid');
+    if (!state.caseData || !grid) return;
+
+    grid.innerHTML = state.caseData.timeline_events.map(function (ev) {
+      var flagged = state.progress.timelineFlagged.indexOf(ev.id) !== -1;
+      return (
+        '<article class="timeline-card' + (flagged ? ' flagged' : '') + '">' +
+          '<canvas class="timeline-canvas" data-art="' + esc(ev.art) + '" width="560" height="260"></canvas>' +
+          '<div class="timeline-body">' +
+            '<div class="timeline-top"><span>' + esc(ev.time) + '</span><span>' + esc(ev.cam) + '</span></div>' +
+            '<strong>' + esc(ev.person) + '</strong>' +
+            '<div class="timeline-fact"><strong>Camera ghi:</strong> ' + esc(ev.camera_fact) + '</div>' +
+            '<div class="timeline-stmt">' + esc(ev.statement) + '</div>' +
+            '<button type="button" class="flag-btn" data-tid="' + esc(ev.id) + '">' +
+              (flagged ? '⚑ Đã gắn cờ mâu thuẫn (Bấm để bỏ)' : '○ Gắn cờ lời khai dối') +
+            '</button>' +
+          '</div>' +
+        '</article>'
+      );
+    }).join('');
+
+    $$('.timeline-canvas', grid).forEach(function (cv) {
+      if (window.DossierArt) window.DossierArt.paintEvidencePlate(cv, cv.dataset.art);
+    });
+
+    $$('.flag-btn', grid).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.dataset.tid;
+        var idx = state.progress.timelineFlagged.indexOf(id);
+        if (idx === -1) state.progress.timelineFlagged.push(id);
+        else state.progress.timelineFlagged.splice(idx, 1);
+        persistProgress();
+        renderTimeline();
+      });
+    });
+
+    if (state.progress.timelineSolved) {
+      var fb = $('#timelineFeedback');
+      fb.className = 'feedback-bar ok';
+      fb.textContent = '✓ Đã xác nhận bằng chứng T1: Chị Lan (14:04 · 12p08s vs khai 2–3p) và Hồ Quốc Anh (21:46 · xe đậu đầu ngõ vs nhắn về Quận 7).';
+    }
+  }
+
+  async function verifyTimeline() {
+    var fb = $('#timelineFeedback');
+    try {
+      var res = await apiRequest('/api/timeline', 'POST', { flagged: state.progress.timelineFlagged });
+      if (res.verified) {
+        state.progress.timelineSolved = true;
+        persistProgress();
+        fb.className = 'feedback-bar ok';
+        fb.textContent = '✓ ' + res.message;
+      } else {
+        fb.className = 'feedback-bar err';
+        fb.textContent = '✕ ' + res.message;
+      }
+    } catch (err) {
+      fb.className = 'feedback-bar err';
+      fb.textContent = err.message;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     TAB 03: ĐIỆN THOẠI SIMULACRA (KHÔI PHỤC TIN NHẮN VỠ + HỘP THƯ THOẠI + PIN)
      ------------------------------------------------------------------------ */
   function renderPhone() {
     if (!state.caseData) return;
     var phone = state.caseData.phone;
+    var puzzle = state.caseData.corrupted_chat;
     var screen = $('#phoneScreen');
-    $('#pinHintText').textContent = state.caseData.meta.pin_hint;
 
     $$('.papp-btn').forEach(function (btn) {
       btn.classList.toggle('active', btn.dataset.papp === state.activePhoneApp);
     });
 
-    if (state.activePhoneApp === 'zalo') {
-      screen.innerHTML = phone.chats.map(function (thread) {
-        return (
-          '<div class="chat-thread' + (thread.corrupted ? ' corrupted' : '') + '">' +
-            '<div class="thread-head">' +
-              '<span>' + esc(thread.thread) + '</span>' +
-              '<span class="thread-tag">' + esc(thread.tag) + '</span>' +
-            '</div>' +
-            thread.messages.map(function (m) {
+    if (state.activePhoneApp === 'restore') {
+      var shardMap = {};
+      puzzle.shards.forEach(function (sh) { shardMap[sh.id] = sh.text; });
+
+      if (state.progress.reconstructed) {
+        var restoredOrder = ['A', 'B', 'C'];
+        screen.innerHTML =
+          '<div class="chat-thread corrupted">' +
+            '<div class="thread-head"><span>' + esc(puzzle.thread_title) + '</span><span class="thread-tag">ĐÃ KHÔI PHỤC · P0</span></div>' +
+            puzzle.context_slots.map(function (item) {
+              var text = item.fixed ? item.text : shardMap[restoredOrder[item.slot - 1]];
               return (
                 '<div class="msg-bubble">' +
-                  '<div class="msg-meta"><strong>' + esc(m.from) + '</strong><span>' + esc(m.time) + '</span></div>' +
-                  '<div>' + esc(m.text) + '</div>' +
-                  (m.anomaly ? '<div class="msg-anomaly">⚠ ' + esc(m.anomaly) + '</div>' : '') +
+                  '<div class="msg-meta"><strong>' + esc(item.from) + '</strong><span>' + esc(item.time) + '</span></div>' +
+                  '<div>' + esc(text) + '</div>' +
                 '</div>'
               );
             }).join('') +
-          '</div>'
-        );
-      }).join('');
+          '</div>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="takeP0Btn">Mang bằng chứng P0 đi hỏi cung →</button>';
+
+        $('#takeP0Btn').addEventListener('click', function () {
+          state.presentedClue = 'P0';
+          switchTab('interrogate');
+        });
+      } else {
+        var usedIds = state.shardSlots.filter(Boolean);
+        var slotsHtml = puzzle.context_slots.map(function (item) {
+          if (item.fixed) {
+            return (
+              '<div class="msg-bubble">' +
+                '<div class="msg-meta"><strong>' + esc(item.from) + '</strong><span>' + esc(item.time) + '</span></div>' +
+                '<div>' + esc(item.text) + '</div>' +
+              '</div>'
+            );
+          }
+          var picked = state.shardSlots[item.slot - 1];
+          return (
+            '<button type="button" class="slot-box' + (picked ? ' filled' : '') + '" data-slot="' + item.slot + '">' +
+              '<div class="msg-meta"><strong>' + esc(item.from) + ' · Ô #' + item.slot + '</strong><span>' + esc(item.time) + '</span></div>' +
+              '<div>' + (picked ? esc(shardMap[picked]) : '[LỖI DỮ LIỆU #' + item.slot + '] ' + esc(item.hint)) + '</div>' +
+            '</button>'
+          );
+        }).join('');
+
+        var shardsHtml = puzzle.shards.map(function (sh) {
+          var isUsed = usedIds.indexOf(sh.id) !== -1;
+          return (
+            '<button type="button" class="shard-btn' + (isUsed ? ' used' : '') + '" data-shard="' + esc(sh.id) + '" ' + (isUsed ? 'disabled' : '') + '>' +
+              '<strong>Mảnh ' + esc(sh.id) + ':</strong> ' + esc(sh.text) +
+            '</button>'
+          );
+        }).join('');
+
+        screen.innerHTML =
+          '<div class="chat-thread corrupted">' +
+            '<div class="thread-head"><span>' + esc(puzzle.thread_title) + '</span><span class="thread-tag">SIMULACRA RESTORE</span></div>' +
+            slotsHtml +
+          '</div>' +
+          '<div class="shard-bank">' +
+            '<div class="msg-meta"><span>BẤM CHỌN LẦN LƯỢT 3 MẢNH BÊN DƯỚI (BẤM VÀO Ô ĐỂ XÓA)</span></div>' +
+            shardsHtml +
+          '</div>' +
+          '<div style="display:flex;gap:8px;margin-top:4px">' +
+            '<button type="button" class="btn btn-primary btn-sm" style="flex:1" id="verifyRestoreBtn">Khôi phục bằng Python</button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" id="clearRestoreBtn">Xếp lại</button>' +
+          '</div>' +
+          '<div id="restoreStatus" class="pin-status"></div>';
+
+        $$('.shard-btn', screen).forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var emptyIdx = state.shardSlots.indexOf(null);
+            if (emptyIdx !== -1) {
+              state.shardSlots[emptyIdx] = btn.dataset.shard;
+              renderPhone();
+            }
+          });
+        });
+        $$('.slot-box', screen).forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var idx = Number(btn.dataset.slot) - 1;
+            state.shardSlots[idx] = null;
+            renderPhone();
+          });
+        });
+        $('#clearRestoreBtn').addEventListener('click', function () {
+          state.shardSlots = [null, null, null];
+          renderPhone();
+        });
+        $('#verifyRestoreBtn').addEventListener('click', submitReconstruct);
+      }
     } else if (state.activePhoneApp === 'calls') {
-      screen.innerHTML = phone.calls.map(function (c) {
-        return (
-          '<div class="call-row">' +
-            '<strong>' + esc(c.name) + ' · ' + esc(c.number) + '</strong>' +
-            '<div class="call-meta">' + esc(c.time) + ' · ' + esc(c.duration) + '</div>' +
-            '<p class="call-note">' + esc(c.note) + '</p>' +
-          '</div>'
-        );
-      }).join('');
+      var fam = phone.zalo_family;
+      screen.innerHTML =
+        phone.calls.map(function (c) {
+          return (
+            '<div class="call-row">' +
+              '<strong>' + esc(c.name) + ' · ' + esc(c.number) + '</strong>' +
+              '<div class="call-meta">' + esc(c.time) + ' · ' + esc(c.duration) + '</div>' +
+              '<p class="call-note">' + esc(c.transcript) + '</p>' +
+            '</div>'
+          );
+        }).join('') +
+        '<div class="chat-thread">' +
+          '<div class="thread-head"><span>' + esc(fam.thread) + '</span><span class="thread-tag">' + esc(fam.tag) + '</span></div>' +
+          fam.messages.map(function (m) {
+            return (
+              '<div class="msg-bubble">' +
+                '<div class="msg-meta"><strong>' + esc(m.from) + '</strong><span>' + esc(m.time) + '</span></div>' +
+                '<div>' + esc(m.text) + '</div>' +
+              '</div>'
+            );
+          }).join('') +
+        '</div>';
     } else {
-      // Ứng dụng Ghi chú khóa PIN 4 chữ số
       if (state.progress.unlockedNote) {
         var note = state.progress.unlockedNote;
         screen.innerHTML =
           '<div class="chat-thread corrupted">' +
-            '<div class="thread-head">' +
-              '<span>' + esc(note.title) + '</span>' +
-              '<span class="thread-tag">ĐÃ GIẢI MÃ · P1</span>' +
-            '</div>' +
+            '<div class="thread-head"><span>' + esc(note.title) + '</span><span class="thread-tag">ĐÃ GIẢI MÃ · P1</span></div>' +
             note.content.map(function (m) {
               return (
                 '<div class="msg-bubble">' +
@@ -290,9 +560,9 @@
               );
             }).join('') +
           '</div>' +
-          '<button type="button" class="btn btn-primary btn-sm" id="takeP1AskBtn">Mang bằng chứng P1 đi đối chất →</button>';
+          '<button type="button" class="btn btn-primary btn-sm" id="takeP1Btn">Mang bằng chứng P1 đi hỏi cung →</button>';
 
-        $('#takeP1AskBtn').addEventListener('click', function () {
+        $('#takeP1Btn').addEventListener('click', function () {
           state.presentedClue = 'P1';
           switchTab('interrogate');
         });
@@ -317,14 +587,34 @@
       }
     }
 
-    var banner = $('#unlockedNoteCard');
+    // Cập nhật bảng thẻ bằng chứng điện thoại bên phải
+    var badges = [];
+    if (state.progress.reconstructed) {
+      badges.push('<div class="unlocked-banner"><strong>✓ Đã khôi phục tin nhắn vỡ P0:</strong> Số 0907 334 417 (trùng SĐT Nguyễn Thị Hạnh trong TL-05) đã đặt cọc 80 triệu ép Chị Lan đổi thuốc ngăn CN.</div>');
+    }
     if (state.progress.unlockedNote) {
-      banner.hidden = false;
-      banner.innerHTML =
-        '<strong>✓ Đã giải mã bằng chứng thép P1</strong><br>' +
-        esc(state.progress.unlockedNote.summary);
-    } else {
-      banner.hidden = true;
+      badges.push('<div class="unlocked-banner"><strong>✓ Đã giải mã Ghi chú mật P1:</strong> ' + esc(state.progress.unlockedNote.summary) + '</div>');
+    }
+    $('#phoneBadges').innerHTML = badges.join('');
+  }
+
+  async function submitReconstruct() {
+    var st = $('#restoreStatus');
+    if (state.shardSlots.indexOf(null) !== -1) {
+      if (st) st.textContent = 'Hãy xếp đủ cả 3 mảnh vào 3 ô bị hỏng trước khi khôi phục.';
+      return;
+    }
+    try {
+      var res = await apiRequest('/api/reconstruct', 'POST', { order: state.shardSlots });
+      if (res.restored) {
+        state.progress.reconstructed = true;
+        persistProgress();
+        renderPhone();
+      } else if (st) {
+        st.textContent = res.message;
+      }
+    } catch (err) {
+      if (st) st.textContent = err.message;
     }
   }
 
@@ -342,16 +632,14 @@
       state.pinBuffer += key;
       var disp = $('#pinDisplay');
       if (disp) disp.textContent = state.pinBuffer.padEnd(4, '•').split('').join(' ');
-      if (state.pinBuffer.length === 4) {
-        await submitPin();
-      }
+      if (state.pinBuffer.length === 4) await submitPin();
     }
   }
 
   async function submitPin() {
-    var statusEl = $('#pinStatus');
+    var st = $('#pinStatus');
     if (state.pinBuffer.length !== 4) {
-      if (statusEl) statusEl.textContent = 'Nhập đủ 4 chữ số (DDMM).';
+      if (st) st.textContent = 'Nhập đủ 4 chữ số (DDMM).';
       return;
     }
     try {
@@ -363,30 +651,25 @@
         renderPhone();
         renderVerdictForm();
       } else {
-        if (statusEl) {
-          statusEl.classList.remove('ok');
-          statusEl.textContent = res.message || 'Sai mã PIN.';
-        }
+        if (st) st.textContent = res.message || 'Sai mã PIN.';
         state.pinBuffer = '';
         var disp = $('#pinDisplay');
         if (disp) disp.textContent = '• • • •';
       }
     } catch (err) {
-      if (statusEl) statusEl.textContent = err.message;
+      if (st) st.textContent = err.message;
     }
   }
 
   /* ------------------------------------------------------------------------
-     TAB 3: BẢNG DÂY ĐỎ (CANVAS2D CORKBOARD + PYTHON /api/connect)
+     TAB 04: BẢNG DÂY ĐỎ OBSIDIAN (CANVAS2D + PYTHON FROZENSET)
      ------------------------------------------------------------------------ */
   function renderBoard() {
     if (!state.caseData) return;
     var pins = state.caseData.board_pins;
     var links = state.progress.links;
     var linkedIds = {};
-    links.forEach(function (lk) {
-      (lk.pair || []).forEach(function (id) { linkedIds[id] = true; });
-    });
+    links.forEach(function (lk) { (lk.pair || []).forEach(function (id) { linkedIds[id] = true; }); });
 
     if (window.DossierArt) {
       window.DossierArt.paintCorkboard($('#corkCanvas'), pins, links, state.selectedBoardId);
@@ -397,8 +680,7 @@
       var sel = p.id === state.selectedBoardId ? ' selected' : '';
       var lnk = linkedIds[p.id] ? ' linked' : '';
       return (
-        '<button type="button" class="pin-card' + sel + lnk + '" data-pin="' + esc(p.id) + '" ' +
-          'style="left:' + p.x + '%;top:' + p.y + '%">' +
+        '<button type="button" class="pin-card' + sel + lnk + '" data-pin="' + esc(p.id) + '" style="left:' + p.x + '%;top:' + p.y + '%">' +
           '<strong>' + esc(p.label) + '</strong>' +
           '<span>' + esc(p.sub) + '</span>' +
         '</button>'
@@ -406,14 +688,12 @@
     }).join('');
 
     $$('.pin-card', nodesEl).forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        handlePinClick(btn.dataset.pin);
-      });
+      btn.addEventListener('click', function () { handlePinClick(btn.dataset.pin); });
     });
 
     var dedEl = $('#deductionList');
     if (links.length === 0) {
-      dedEl.innerHTML = '<p class="muted">Chưa có dây đỏ nào được nối. Chọn 2 thẻ có thông tin đối lập trên bảng bần để Python xác nhận.</p>';
+      dedEl.innerHTML = '<p class="muted">Chưa có dây đỏ nào. Hãy chọn 2 thẻ tài liệu mâu thuẫn để máy chủ Python xác nhận.</p>';
     } else {
       dedEl.innerHTML = links.map(function (lk) {
         return (
@@ -430,46 +710,43 @@
     var fb = $('#boardFeedback');
     if (!state.selectedBoardId) {
       state.selectedBoardId = pinId;
-      fb.className = 'board-feedback';
-      fb.textContent = 'Đang giữ ' + pinId + ' — chạm thẻ thứ hai để kéo dây đỏ...';
+      fb.className = 'feedback-inline';
+      fb.textContent = 'Đang chọn ' + pinId + ' — bấm thẻ thứ hai để kéo dây đỏ...';
       renderBoard();
       return;
     }
     if (state.selectedBoardId === pinId) {
       state.selectedBoardId = null;
-      fb.className = 'board-feedback';
-      fb.textContent = 'Đã bỏ chọn. Chọn thẻ thứ nhất trên bảng bần...';
+      fb.className = 'feedback-inline';
+      fb.textContent = 'Đã bỏ chọn. Chọn thẻ thứ nhất trên bảng...';
       renderBoard();
       return;
     }
 
-    var a = state.selectedBoardId;
-    var b = pinId;
+    var a = state.selectedBoardId, b = pinId;
     state.selectedBoardId = null;
-
     try {
       var res = await apiRequest('/api/connect', 'POST', { a: a, b: b });
       if (res.matched && res.link) {
-        var exists = state.progress.links.some(function (x) { return x.id === res.link.id; });
-        if (!exists) {
+        if (!state.progress.links.some(function (x) { return x.id === res.link.id; })) {
           state.progress.links.push(res.link);
           persistProgress();
         }
-        fb.className = 'board-feedback ok';
+        fb.className = 'feedback-inline';
         fb.textContent = '✓ ' + res.message;
       } else {
-        fb.className = 'board-feedback err';
+        fb.className = 'feedback-inline err';
         fb.textContent = '✕ ' + res.message;
       }
     } catch (err) {
-      fb.className = 'board-feedback err';
+      fb.className = 'feedback-inline err';
       fb.textContent = err.message;
     }
     renderBoard();
   }
 
   /* ------------------------------------------------------------------------
-     TAB 4: HỎI CUNG AI GEMINI (HOẶC PYTHON TF-IDF) & PHIẾU PHÁ ÁN
+     TAB 05: HỎI CUNG AI GEMINI (4 CHÂN DUNG CANVAS2D) & PHIẾU PHÁ ÁN
      ------------------------------------------------------------------------ */
   function renderSuspectStrip() {
     var strip = $('#suspectStrip');
@@ -478,19 +755,18 @@
       var active = s.id === state.activeSuspectId ? ' active' : '';
       return (
         '<button type="button" class="suspect-card' + active + '" data-suspect="' + esc(s.id) + '">' +
-          '<canvas class="suspect-portrait" data-portrait="' + esc(s.portrait) + '" width="220" height="250"></canvas>' +
-          '<strong>' + esc(s.name) + '</strong>' +
-          '<small>' + esc(s.role) + '</small>' +
+          '<canvas class="suspect-portrait" data-portrait="' + esc(s.portrait) + '" width="220" height="270"></canvas>' +
+          '<div class="suspect-meta">' +
+            '<strong>' + esc(s.name) + '</strong>' +
+            '<small>' + esc(s.role) + '</small>' +
+          '</div>' +
         '</button>'
       );
     }).join('');
 
     $$('.suspect-portrait', strip).forEach(function (cv) {
-      if (window.DossierArt) {
-        window.DossierArt.paintPortrait(cv, cv.dataset.portrait);
-      }
+      if (window.DossierArt) window.DossierArt.paintPortrait(cv, cv.dataset.portrait);
     });
-
     $$('.suspect-card', strip).forEach(function (btn) {
       btn.addEventListener('click', function () {
         state.activeSuspectId = btn.dataset.suspect;
@@ -503,15 +779,21 @@
   function renderPresentPills() {
     var box = $('#presentCluePills');
     if (!state.caseData || !box) return;
+    var labelMap = {
+      F1: 'F1 · Viên K8 ngăn CN',
+      F2: 'F2 · Hóa đơn Gia Hưng',
+      F3: 'F3 · Viên V2 chân giường',
+      P0: 'P0 · Tin nhắn 0907 334 417',
+      T1: 'T1 · 2 Mốc Camera dối',
+      P1: 'P1 · Tin nhắn mật 02/04',
+    };
     var clues = getCollectedClues();
-    var html =
+    box.innerHTML =
       '<button type="button" class="clue-pill' + (!state.presentedClue ? ' active' : '') + '" data-clue="">Không đính kèm</button>' +
       clues.map(function (cid) {
         var active = state.presentedClue === cid ? ' active' : '';
-        var label = cid === 'P1' ? 'P1 · Tin nhắn mật' : cid;
-        return '<button type="button" class="clue-pill' + active + '" data-clue="' + esc(cid) + '">' + esc(label) + '</button>';
+        return '<button type="button" class="clue-pill' + active + '" data-clue="' + esc(cid) + '">' + esc(labelMap[cid] || cid) + '</button>';
       }).join('');
-    box.innerHTML = html;
 
     $$('.clue-pill', box).forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -535,7 +817,6 @@
       '<div class="chat-msg model"><span class="msg-tag">LỜI MỞ ĐẦU · ' + esc(suspect.name.toUpperCase()) + '</span>' +
         esc(suspect.opening) + '</div>'
     ];
-
     history.forEach(function (m) {
       if (m.role === 'notice') {
         items.push('<div class="chat-notice">' + esc(m.text) + '</div>');
@@ -544,18 +825,12 @@
       var tag = m.role === 'user'
         ? ('ĐIỀU TRA VIÊN' + (m.clue ? ' · ĐẶT CHỨNG CỨ ' + m.clue : ''))
         : (suspect.name.toUpperCase() + (m.mode === 'gemini' ? ' · GEMINI AI' : ' · PYTHON TF-IDF'));
-      items.push(
-        '<div class="chat-msg ' + esc(m.role) + '">' +
-          '<span class="msg-tag">' + esc(tag) + '</span>' +
-          esc(m.text) +
-        '</div>'
-      );
+      items.push('<div class="chat-msg ' + esc(m.role) + '"><span class="msg-tag">' + esc(tag) + '</span>' + esc(m.text) + '</div>');
     });
 
     log.innerHTML = items.join('');
     log.scrollTop = log.scrollHeight;
 
-    // Gợi ý 3 câu hỏi sắc bén cho nhân vật đang chọn
     var chips = $('#suggestionChips');
     chips.innerHTML = suspect.suggestions.map(function (q) {
       return '<button type="button" class="chip-q">' + esc(q) + '</button>';
@@ -594,9 +869,7 @@
 
     try {
       var headers = {};
-      if (state.gemini.apiKey && state.gemini.apiKey.trim()) {
-        headers['x-gemini-key'] = state.gemini.apiKey.trim();
-      }
+      if (state.gemini.apiKey && state.gemini.apiKey.trim()) headers['x-gemini-key'] = state.gemini.apiKey.trim();
       var res = await apiRequest('/api/ask', 'POST', {
         witness: sid,
         question: question,
@@ -607,9 +880,7 @@
         model: state.gemini.model || 'gemini-2.5-flash',
       }, headers);
 
-      if (res.notice) {
-        hist.push({ role: 'notice', text: res.notice });
-      }
+      if (res.notice) hist.push({ role: 'notice', text: res.notice });
       hist.push({ role: 'model', text: res.answer, mode: res.mode });
       state.progress.chats[sid] = hist;
       persistProgress();
@@ -633,6 +904,36 @@
   }
 
   /* ------------------------------------------------------------------------
+     TRỢ LÝ PHÁP Y AI (GỢI Ý THEO TIẾN ĐỘ THẬT — POST /api/hint)
+     ------------------------------------------------------------------------ */
+  async function requestAdvisorHint() {
+    var bar = $('#advisorBar');
+    var txt = $('#advisorText');
+    var tag = $('#advisorTag');
+    bar.hidden = false;
+    txt.textContent = 'Thượng úy Khoa đang phân tích các manh mối bạn đã thu thập...';
+
+    try {
+      var headers = {};
+      if (state.gemini.apiKey && state.gemini.apiKey.trim()) headers['x-gemini-key'] = state.gemini.apiKey.trim();
+      var res = await apiRequest('/api/hint', 'POST', {
+        model: state.gemini.model || 'gemini-2.5-flash',
+        progress: {
+          hotspots: state.progress.hotspots,
+          reconstructed: state.progress.reconstructed,
+          timeline_solved: state.progress.timelineSolved,
+          pin_unlocked: Boolean(state.progress.unlockedNote),
+          links: state.progress.links.map(function (l) { return l.id; }),
+        },
+      }, headers);
+      tag.textContent = res.mode === 'gemini' ? 'TRỢ LÝ PHÁP Y · GEMINI AI' : 'TRỢ LÝ PHÁP Y · PYTHON RULES';
+      txt.textContent = res.hint;
+    } catch (err) {
+      txt.textContent = 'Không thể lấy gợi ý lúc này: ' + err.message;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
      PHIẾU KẾT LUẬN PHÁ ÁN (PYTHON /api/solve)
      ------------------------------------------------------------------------ */
   function renderVerdictForm() {
@@ -643,15 +944,11 @@
 
     if (selExec.options.length === 0) {
       selExec.innerHTML = '<option value="">-- Chọn người trực tiếp đổi thuốc --</option>' +
-        opts.executors.map(function (o) {
-          return '<option value="' + esc(o.id) + '">' + esc(o.label) + '</option>';
-        }).join('');
+        opts.executors.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.label) + '</option>'; }).join('');
     }
     if (selMast.options.length === 0) {
       selMast.innerHTML = '<option value="">-- Chọn kẻ chủ mưu đứng sau --</option>' +
-        opts.masterminds.map(function (o) {
-          return '<option value="' + esc(o.id) + '">' + esc(o.label) + '</option>';
-        }).join('');
+        opts.masterminds.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.label) + '</option>'; }).join('');
     }
 
     var box = $('#proofCheckboxes');
@@ -660,20 +957,16 @@
       var disabled = p.id === 'P1' && !state.progress.unlockedNote;
       var checked = prevChecked.indexOf(p.id) !== -1 ? ' checked' : '';
       return (
-        '<label class="proof-opt" style="' + (disabled ? 'opacity:0.48' : '') + '">' +
+        '<label class="proof-opt" style="' + (disabled ? 'opacity:0.45' : '') + '">' +
           '<input type="checkbox" name="proof" value="' + esc(p.id) + '"' + checked + (disabled ? ' disabled' : '') + '>' +
           '<span>' + esc(p.label) + (disabled ? ' (Chưa giải mã PIN)' : '') + '</span>' +
         '</label>'
       );
     }).join('');
 
-    // Giới hạn chọn đúng tối đa 2 chứng cứ một cách mượt mà
     $$('input[name="proof"]', box).forEach(function (chk) {
       chk.addEventListener('change', function () {
-        var checked = $$('input[name="proof"]:checked', box);
-        if (checked.length > 2) {
-          chk.checked = false;
-        }
+        if ($$('input[name="proof"]:checked', box).length > 2) chk.checked = false;
       });
     });
 
@@ -695,16 +988,11 @@
     if (!executor || !mastermind || proofs.length !== 2) {
       resBox.hidden = false;
       resBox.className = 'verdict-result err';
-      resBox.textContent = 'Hãy chọn đủ: Người đổi thuốc, Chủ mưu và đúng 2 chứng cứ then chốt.';
+      resBox.textContent = 'Hãy chọn đủ: Người đổi thuốc, Chủ mưu và đúng 2 chứng cứ buộc tội.';
       return;
     }
-
     try {
-      var res = await apiRequest('/api/solve', 'POST', {
-        executor: executor,
-        mastermind: mastermind,
-        proofs: proofs,
-      });
+      var res = await apiRequest('/api/solve', 'POST', { executor: executor, mastermind: mastermind, proofs: proofs });
       resBox.hidden = false;
       if (res.solved) {
         resBox.className = 'verdict-result win';
@@ -724,7 +1012,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     MODAL GEMINI API KEY & GÓC TIN HỌC
+     MODALS (GEMINI KEY + ĐỀ BÀI PYTHON 10-11 & TRACE)
      ------------------------------------------------------------------------ */
   function initModals() {
     var gModal = $('#geminiModal');
@@ -739,7 +1027,10 @@
 
     $('#openGeminiBtn').addEventListener('click', openGemini);
     $('#heroGeminiBtn').addEventListener('click', openGemini);
-    $('#openInfoBtn').addEventListener('click', function () { iModal.showModal(); });
+    $('#openInfoBtn').addEventListener('click', function () {
+      renderTraceLog();
+      iModal.showModal();
+    });
 
     $$('[data-close]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -757,7 +1048,7 @@
       st.hidden = false;
       st.className = 'test-status ok';
       st.textContent = state.gemini.apiKey
-        ? 'Đã lưu Gemini API Key vào localStorage trình duyệt. Hãy thử hỏi cung ngay!'
+        ? 'Đã lưu Gemini API Key vào localStorage. Bạn có thể hỏi cung & dùng Trợ Lý Pháp Y AI ngay!'
         : 'Đã chuyển về chế độ mặc định.';
     });
 
@@ -768,7 +1059,7 @@
       var st = $('#geminiTestStatus');
       st.hidden = false;
       st.className = 'test-status';
-      st.textContent = 'Đã xóa khóa trên trình duyệt. Phòng hỏi cung sẽ dùng Python TF-IDF nội bộ (trừ khi máy chủ có bí mật GEMINI_API_KEY).';
+      st.textContent = 'Đã xóa khóa trên trình duyệt. Hệ thống sẽ dùng Python TF-IDF nội bộ.';
     });
 
     $('#testGeminiBtn').addEventListener('click', async function () {
@@ -777,8 +1068,7 @@
       var model = $('#geminiModelSelect').value;
       st.hidden = false;
       st.className = 'test-status';
-      st.textContent = 'Đang gửi thử 1 câu tới Google Gemini API qua Python Worker...';
-
+      st.textContent = 'Đang kiểm tra kết nối Google Gemini API qua Python Worker...';
       try {
         var headers = key ? { 'x-gemini-key': key } : {};
         var res = await apiRequest('/api/gemini-test', 'POST', { model: model }, headers);
@@ -800,7 +1090,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     KHỞI TẠO TOÀN BỘ ỨNG DỤNG
+     KHỞI ĐỘNG ỨNG DỤNG
      ------------------------------------------------------------------------ */
   async function boot() {
     if (window.DossierArt) {
@@ -814,7 +1104,6 @@
     $$('.tab-btn').forEach(function (btn) {
       btn.addEventListener('click', function () { switchTab(btn.dataset.tab); });
     });
-
     $$('.papp-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
         state.activePhoneApp = btn.dataset.papp;
@@ -822,23 +1111,23 @@
       });
     });
 
+    $('#verifyTimelineBtn').addEventListener('click', verifyTimeline);
     $('#askForm').addEventListener('submit', submitQuestion);
     $('#verdictForm').addEventListener('submit', submitVerdict);
+    $('#heroHintBtn').addEventListener('click', requestAdvisorHint);
+    $('#deskHintBtn').addEventListener('click', requestAdvisorHint);
+    $('#closeAdvisorBtn').addEventListener('click', function () { $('#advisorBar').hidden = true; });
 
     $('#resetProgressBtn').addEventListener('click', function () {
       if (!confirm('Xóa toàn bộ tiến độ điều tra hiện tại (giữ nguyên Gemini API Key)?')) return;
-      state.progress = {
-        readDocs: ['S1'],
-        links: [],
-        unlockedNote: null,
-        chats: {},
-        solved: false,
-        epilogue: '',
-      };
+      state.progress = freshProgress();
+      state.shardSlots = [null, null, null];
       state.selectedBoardId = null;
       state.presentedClue = '';
       persistProgress();
+      renderForensicScenes();
       openDocument('S1');
+      renderTimeline();
       renderPhone();
       renderBoard();
       renderChat();
@@ -851,7 +1140,9 @@
       state.caseData = await apiRequest('/api/case', 'GET');
       updateStatsUI();
       updateAiStatusUI();
+      renderForensicScenes();
       openDocument(state.activeDocId);
+      renderTimeline();
       renderPhone();
       renderBoard();
       renderSuspectStrip();
@@ -859,14 +1150,10 @@
       renderChat();
       renderVerdictForm();
     } catch (err) {
-      $('#docViewer').innerHTML =
-        '<p class="muted">Không tải được dữ liệu từ Python Worker (/api/case): ' + esc(err.message) + '</p>';
+      $('#docViewer').innerHTML = '<p class="muted">Không tải được dữ liệu từ Python Worker (/api/case): ' + esc(err.message) + '</p>';
     }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot);
-  } else {
-    boot();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();

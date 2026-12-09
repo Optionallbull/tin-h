@@ -1,41 +1,24 @@
 # Hồ Sơ 01: Mâm Cơm Giỗ Cuối Cùng
 
-Trò chơi phá án tiếng Việt chạy trên **Cloudflare Python Workers**, kết hợp:
-- **Kiến thức Python lớp 10–11** (`dict`, `list`, `set`/`frozenset`, `def`, `for`, `if/elif`) cho toàn bộ luật chơi trên máy chủ.
-- **Chatbot AI Google Gemini** đóng vai 4 nghi phạm tại phòng hỏi cung (có hỗ trợ nhập **Gemini API Key** ngay trên web hoặc cấu hình bí mật Worker, kèm chế độ dự phòng **Python TF-IDF** khi chưa có khóa).
-- **100% tranh vẽ cọ bằng JavaScript Canvas2D** (không ảnh AI diffusion, không ảnh chụp rời, không SVG tranh).
+Trò chơi phá án tiếng Việt **Dark Mode (Awwwards Noir)** chạy trên **Cloudflare Python Workers**, đáp ứng trọn vẹn đề bài Tin học lớp 10–11:
+- **Ứng dụng Python lớp 10–11 vào 5 cơ chế giải đố & logic thật trên server** (`dict`, `list`, `set`, `frozenset`, `str`, `def`, `for`, `if/elif`) — kèm bảng **Nhật ký hàm Python đang chạy trực tiếp** ngay trong nút **Đề bài Python & AI** trên giao diện.
+- **Ứng dụng AI (Google Gemini API)** cho cả **Phòng Hỏi Cung 4 Nghi Phạm** lẫn **Trợ Lý Pháp Y AI** (gợi ý theo tiến độ thật), tự động dự phòng bằng thuật toán **Python TF-IDF + độ tương đồng cosin** khi chưa nhập API Key.
+- **Chủ đạo là tranh vẽ cọ lập trình bằng JavaScript Canvas2D** (tranh bìa 16:9 tương tác theo con trỏ, 5 tranh pháp y/camera tối, 4 chân dung chiaroscuro, bảng dây đỏ obsidian, con dấu & vân cọ UI) kết hợp 2 ảnh macro pháp y cho câu đố đèn soi UV.
 
 ---
 
-## Bảng trả lời nhanh câu hỏi vấn đáp (Tin học lớp 10–11)
+## Đáp ứng Đề Bài & Trả lời nhanh khi giáo viên hỏi
 
 | Giáo viên hỏi | Trả lời ngắn gọn & chính xác |
 |---|---|
-| **Thông tin vụ án, đáp án và mã PIN lưu ở đâu?** | Lưu hoàn toàn trên máy chủ Python tại [`src/case_data.py`](src/case_data.py). Đường dẫn `GET /api/case` chỉ gửi tài liệu công khai, **không** gửi đáp án phá án hay mã PIN `1404` xuống trình duyệt. |
-| **Tiến độ chơi và Gemini API Key lưu ở đâu?** | Lưu cục bộ trong trình duyệt của người chơi bằng `localStorage` (`hs01_progress_v2` và `hs01_gemini_v1` trong [`public/game.js`](public/game.js)). Khóa API **không** lưu trên server và **không** commit lên GitHub. |
-| **Kiến thức Python lớp 10–11 thể hiện ở đâu?** | Trong [`src/entry.py`](src/entry.py): dùng `frozenset` & vòng lặp `for` kiểm tra cặp Dây Đỏ (`check_connection`), xử lý chuỗi kiểm tra mã PIN (`decrypt_phone_note`), câu lệnh `if/elif` & giao tập hợp `&` chấm phá án (`evaluate_verdict`), cùng thuật toán TF-IDF + cosin bằng thư viện chuẩn Python (`math`, `re`, `unicodedata`, `collections`). |
-| **AI Gemini được tích hợp thế nào?** | Hàm `build_gemini_prompt()` trong [`src/entry.py`](src/entry.py) ghép tính cách nghi phạm, sự thật bí mật, luật không tự thú sớm và các chứng cứ người chơi đang nắm thành một System Prompt tiếng Việt chặt chẽ, rồi `call_gemini_api()` gọi Google Gemini REST API qua `workers.fetch` với header `x-goog-api-key`. |
-| **Nếu không có Gemini API Key thì web có chạy không?** | Có. Nếu không có khóa hoặc hết hạn mức, `src/entry.py` tự động chuyển sang bộ trả lời dự phòng `tfidf_answer()` viết bằng Python thuần và hiển thị nhãn `Python TF-IDF`. |
-| **Muốn chỉnh sửa cốt truyện hoặc giao diện thì sửa tệp nào?** | Sửa tài liệu/nhân vật/đáp án: [`src/case_data.py`](src/case_data.py). Sửa logic & prompt AI: [`src/entry.py`](src/entry.py). Sửa bố cục & màu sắc: [`public/index.html`](public/index.html), [`public/style.css`](public/style.css), [`public/game.css`](public/game.css). Sửa tranh vẽ cọ Canvas2D: [`public/art.js`](public/art.js). |
-
----
-
-## Cấu trúc thư mục
-
-- [`src/case_data.py`](src/case_data.py) — Cốt truyện 6 tài liệu (`S1`–`S6`), điện thoại hiện trường (Zalo, cuộc gọi, ghi chú khóa PIN `1404`), 3 cặp dây đỏ, hồ sơ tâm lý 4 nghi phạm và dữ liệu TF-IDF.
-- [`src/entry.py`](src/entry.py) — Cloudflare Python Worker (`GET /api/case`, `POST /api/connect`, `POST /api/decrypt`, `POST /api/ask`, `POST /api/gemini-test`, `POST /api/solve`).
-- [`public/art.js`](public/art.js) — Động cơ 5 loại cọ Canvas2D vẽ tranh bìa 16:9 có mưa động, 4 ảnh hiện trường/pháp y, 4 chân dung chiaroscuro, con dấu sáp đỏ, bảng bần dây đỏ và vân cọ UI.
-- [`public/index.html`](public/index.html), [`public/style.css`](public/style.css), [`public/game.css`](public/game.css), [`public/game.js`](public/game.js) — Bàn điều tra 4 tab (Kho Hồ Sơ · Điện Thoại · Bảng Dây Đỏ · Hỏi Cung AI & Phá Án).
-- [`wrangler.jsonc`](wrangler.jsonc) — Cấu hình Cloudflare Python Worker phục vụ tài nguyên tĩnh `./public` và ưu tiên chạy Python cho `/api/*`.
+| **Python lớp 10–11 ứng dụng ở những chỗ nào trong trò chơi?** | Mở [`src/entry.py`](src/entry.py) (hoặc bấm nút **Đề bài Python & AI** ngay trên web để xem nhật ký hàm Python chạy thật):<br>1. `check_hotspot()` (`dict`) — soi 3 vật chứng trên ảnh hiện trường.<br>2. `reconstruct_message()` (`list`, `set`) — ghép đúng 3 mảnh tin nhắn vỡ kiểu Simulacra.<br>3. `check_timeline_lies()` (`set ==`, `set -`) — gắn cờ 2 mốc Camera mâu thuẫn lời khai.<br>4. `decrypt_phone_note()` (`str`, `re`) — kiểm tra mã PIN 4 chữ số.<br>5. `check_connection()` (`frozenset`, `for`) — nối 3 cặp Dây Đỏ.<br>6. `evaluate_verdict()` (`if/elif`, giao tập hợp `&`) — chấm kết luận phá án.<br>7. `tfidf_answer()` (`Counter`, `math.log`) — NLP dự phòng. |
+| **Chatbot AI được tích hợp thế nào?** | Hàm `build_gemini_prompt()` trong [`src/entry.py`](src/entry.py) tạo System Prompt nhập vai tiếng Việt kèm chứng cứ người chơi đang nắm, rồi `call_gemini_api()` gọi Google Gemini REST API qua `workers.fetch` với header `x-goog-api-key`. Ngoài ra `POST /api/hint` dùng Gemini làm Trợ Lý Pháp Y gợi ý theo tiến độ thật. |
+| **Thông tin trò chơi & khóa API lưu vào đâu?** | **Cốt truyện, 5 câu đố và đáp án mật (mã PIN, đáp án timeline/dây đỏ)** lưu trên máy chủ Python tại [`src/case_data.py`](src/case_data.py) — trình duyệt không thể xem lén đáp án.<br>**Tiến độ chơi & Gemini API Key** lưu cục bộ trên trình duyệt người dùng bằng `localStorage` (`hs01_progress_v3` và `hs01_gemini_v1` trong [`public/game.js`](public/game.js)), không ghi lên server hay GitHub. |
+| **Muốn điều chỉnh cốt truyện, câu đố hoặc giao diện sửa ở đâu?** | Sửa vụ án/5 câu đố/đáp án: [`src/case_data.py`](src/case_data.py). Sửa luật Python & prompt AI: [`src/entry.py`](src/entry.py). Sửa màu dark mode & font chữ (`Cormorant Garamond`, `Plus Jakarta Sans`, `JetBrains Mono`): [`public/style.css`](public/style.css), [`public/game.css`](public/game.css). Sửa tranh vẽ cọ JS: [`public/art.js`](public/art.js). |
 
 ---
 
 ## Cách cấu hình Gemini API Key
 
-Có **2 cách** (đều an toàn, không bao giờ đưa khóa vào mã nguồn):
-1. **Nhập trực tiếp trên web**: Bấm nút **Kết nối Gemini AI** trên thanh trên cùng → dán khóa từ Google AI Studio → bấm **Kiểm tra kết nối**. Khóa chỉ lưu trong `localStorage` của trình duyệt đó.
-2. **Đặt Secret trên Cloudflare Worker (tùy chọn cho cả lớp dùng chung)**:
-   ```bash
-   npx wrangler secret put GEMINI_API_KEY
-   ```
-   Khi đã đặt secret này, mọi người truy cập web đều hỏi cung được bằng Gemini AI ngay mà không cần tự nhập khóa.
+1. **Nhập trực tiếp trên web**: Bấm **Kết nối Gemini AI** trên thanh trên cùng → dán khóa từ Google AI Studio → bấm **Kiểm tra kết nối**.
+2. **Đặt Secret dùng chung trên Cloudflare Dashboard**: Vào Worker `tin-h-mat-b` → **Settings → Variables and secrets** → thêm Secret tên `GEMINI_API_KEY`.
