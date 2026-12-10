@@ -3542,6 +3542,346 @@ body.horror-shake-hard {
   100% { box-shadow: none; }
 }
 
+/* ==========================================================================
+   WIDE RECTANGULAR POPUP SAU MỖI MÀN & BẢNG XEM LẠI HỒ SƠ ĐÃ TÌM
+   ========================================================================== */
+dialog.wide-reveal-modal {
+  padding: 0;
+  border: none;
+  background: transparent;
+  width: min(820px, 94vw);
+  max-width: 94vw;
+  max-height: 90vh;
+  color: #edf2f4;
+  overflow: visible;
+}
+dialog.wide-reveal-modal::backdrop {
+  background: rgba(2, 4, 6, 0.78);
+  backdrop-filter: blur(8px);
+}
+dialog.wide-reveal-modal[open] .wrm-shell {
+  animation: wrmPopIn 0.24s cubic-bezier(0.16, 0.96, 0.24, 1) forwards;
+}
+@keyframes wrmPopIn {
+  0% { opacity: 0; transform: scale(0.94) translateY(10px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.wrm-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+  background: #171a1e;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(73, 197, 182, 0.16);
+  overflow: hidden;
+}
+
+.wrm-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px 24px 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.wrm-badge {
+  display: inline-block;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--teal);
+  background: rgba(73, 197, 182, 0.12);
+  border: 1px solid rgba(73, 197, 182, 0.34);
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+.wrm-head h3 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: clamp(22px, 2.8vw, 28px);
+  font-weight: 600;
+  line-height: 1.2;
+  color: #ffffff;
+}
+.wrm-close {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #dce4e8;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.wrm-close:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.wrm-body {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 20px;
+  padding: 20px 24px;
+  overflow-y: auto;
+}
+.wrm-sec-label {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: #93a7b0;
+  margin-bottom: 10px;
+}
+.wrm-lead {
+  margin: 0 0 12px;
+  font-size: 14.5px;
+  line-height: 1.62;
+  color: #e4ecef;
+}
+.wrm-points {
+  margin: 0 0 14px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #cdd9df;
+}
+.wrm-points li strong { color: #ffffff; }
+.wrm-next-cue {
+  padding: 12px 14px;
+  background: rgba(73, 197, 182, 0.08);
+  border: 1px solid rgba(73, 197, 182, 0.28);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #d8f4ef;
+}
+.wrm-next-cue strong {
+  display: block;
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--teal);
+  margin-bottom: 3px;
+}
+
+.wrm-clue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.wrm-clue-item {
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+}
+.wrm-clue-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+.wrm-clue-code {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--amber);
+}
+.wrm-clue-item strong {
+  display: block;
+  font-size: 13.5px;
+  color: #ffffff;
+  margin-bottom: 3px;
+}
+.wrm-clue-item p {
+  margin: 0;
+  font-size: 12.2px;
+  line-height: 1.48;
+  color: #a9bac2;
+}
+
+.wrm-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 24px 18px;
+  background: rgba(0, 0, 0, 0.24);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Thanh chọn nhanh Màn trong Recap Modal */
+.recap-stage-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 24px;
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.recap-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #8f9ea6;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  cursor: default;
+}
+.recap-pill.is-done {
+  border-color: rgba(73, 197, 182, 0.45);
+  background: rgba(73, 197, 182, 0.12);
+  color: #dcf7f2;
+  cursor: pointer;
+}
+.recap-pill.is-done:hover {
+  background: rgba(73, 197, 182, 0.24);
+}
+.recap-chapters {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.recap-chapter {
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 3px solid var(--teal);
+  border-radius: 10px;
+}
+.recap-chapter.is-locked {
+  border-left-color: rgba(255, 255, 255, 0.18);
+  opacity: 0.6;
+}
+.recap-chapter h4 {
+  margin: 0 0 5px;
+  font-size: 14px;
+  color: #fff;
+}
+.recap-chapter p {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.55;
+  color: #c2d0d6;
+}
+
+@media (max-width: 720px) {
+  .wrm-body {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+  .wrm-head, .wrm-foot, .recap-stage-pills {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* ==========================================================================
+   GIAO DIỆN GAME ĐIỀU TRA CHUYÊN BIỆT (KHÔNG CÒN LANDING PAGE — KIỂU DOSSIERVN)
+   ========================================================================== */
+.game-hud-top {
+  background: rgba(7, 9, 11, 0.96);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+.game-hud-top .topbar-inner {
+  min-height: 54px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.game-hud-top .brand-name {
+  letter-spacing: 0.06em;
+  font-size: 16px;
+}
+.game-app-main {
+  min-height: calc(100vh - 96px);
+  display: flex;
+  flex-direction: column;
+}
+.game-workspace {
+  padding-top: 14px;
+  padding-bottom: 28px;
+  flex: 1;
+}
+.hud-chapter-bar {
+  margin-bottom: 10px;
+}
+.hud-chapter-bar .chapter-step {
+  padding: 8px 12px;
+  background: rgba(10, 14, 17, 0.92);
+}
+.hud-chapter-bar .chapter-step.active {
+  border-bottom-color: #d9382e;
+}
+.hud-mission-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  padding: 11px 16px;
+  margin-bottom: 14px;
+  background: linear-gradient(90deg, rgba(24, 10, 11, 0.92) 0%, rgba(11, 16, 19, 0.94) 55%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 4px solid #d9382e;
+  border-radius: 3px;
+}
+.hud-mission-left {
+  flex: 1 1 320px;
+}
+.hud-mission-left .mission-label {
+  color: #ff6b61;
+  font-weight: 700;
+}
+.hud-mission-telemetry {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: #93a6b0;
+  padding: 6px 12px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+}
+.hud-stat b {
+  color: #fff;
+  font-size: 12.5px;
+  margin-left: 4px;
+}
+.game-statusbar {
+  padding: 10px 0;
+  background: rgba(6, 8, 10, 0.95);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.game-statusbar .footer-inner {
+  gap: 12px;
+}
+.statusbar-id {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: #c5d1d7;
+}
+.statusbar-id strong { color: #fff; }
+
+
+
 
 
 

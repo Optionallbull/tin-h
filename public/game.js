@@ -56,6 +56,7 @@
       solved: false,
       epilogue: '',
       unlockAll: false,
+      seenStageRecaps: [],
     };
   }
 
@@ -466,6 +467,28 @@
     }
     var nbCnt = $('#notebookCount');
     if (nbCnt) nbCnt.textContent = String((state.progress.highlights || []).length);
+
+    // Đếm tổng số manh mối & hồ sơ đã mở khóa để hiện lên HUD kiểu DossierVN
+    var unlockedDocsCnt = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'].filter(isDocUnlocked).length;
+    var cluesTotal =
+      spots +
+      (state.progress.caesarSolved ? 1 : 0) +
+      (state.progress.pythonAudit ? 1 : 0) +
+      (state.progress.pythonDecode ? 1 : 0) +
+      (state.progress.pythonSorted ? 1 : 0) +
+      (state.progress.timelineSolved ? 1 : 0) +
+      (state.progress.reconstructed ? 1 : 0) +
+      (state.progress.unlockedNote ? 1 : 0) +
+      (state.progress.audioTuned ? 1 : 0) +
+      links +
+      cellarCnt;
+    var recapCnt = $('#recapCount');
+    if (recapCnt) recapCnt.textContent = String(cluesTotal);
+    var hudDocs = $('#hudDocsCount');
+    if (hudDocs) hudDocs.textContent = unlockedDocsCnt + ' / 6';
+    var hudClues = $('#hudCluesCount');
+    if (hudClues) hudClues.textContent = cluesTotal + ' / 15';
+
     var hs = $('#hotspotStatus');
     if (hs) {
       hs.textContent = spots === 3
@@ -474,6 +497,257 @@
     }
     updateShiftClockUI();
     updateMissionBar();
+    checkStageRevealPopups();
+  }
+
+  /* ------------------------------------------------------------------------
+     POPUP HÌNH CHỮ NHẬT SAU MỖI MÀN & BẢNG XEM LẠI HỒ SƠ ĐÃ TÌM (PHÍM R)
+     ------------------------------------------------------------------------ */
+  var STAGE_RECAP_DATA = {
+    stage1: {
+      badge: '✓ HOÀN THÀNH MÀN 1 / 4 · PHÒNG TẦNG 2',
+      title: 'Không có bóng ma nào — Đây là vụ đầu độc dàn dựng',
+      summary: 'Khám nghiệm ảnh hiện trường tầng 2 và giải mã dòng sáp đỏ sau bức tranh của bé Thiên An đã bác bỏ hoàn toàn giả thuyết "chết khiếp vì gặp ma".',
+      points: [
+        '<strong>Ngăn Chủ Nhật bị đánh tráo thuốc (F1):</strong> 6 ngăn còn lại đều là viên tim mạch tròn H5, duy nhất ngăn CN chứa viên an thần ức chế hô hấp liều tử vong mã <strong>K8</strong>.',
+        '<strong>Nguồn gốc thuốc độc (F2):</strong> Hóa đơn VAT số <strong>MT-0304</strong> ngày 03/04 cho thấy đơn vị mua vỉ thuốc K8 là <strong>Công ty TNHH Gia Hưng</strong>.',
+        '<strong>Dàn dựng bóng ma (F3):</strong> Dưới gầm giường rơi thêm 1 viên K8, chiếc loa siêu nhỏ phát 3 tiếng gõ kính và 3 dấu chân ướt cỡ 19cm in bằng đế giày vải nhúng nước.',
+        '<strong>Mật mã sáp đỏ (C1):</strong> Dịch ngược Caesar <code>k = 3</code> (3 tiếng gõ kính) mở ra vị trí bí mật 7 năm trước: <strong>CUA HAM TANG TRET</strong> (Cửa hầm tầng trệt).',
+      ],
+      clues: [
+        { code: 'F1 · VẬT CHỨNG', title: 'Viên độc dược K8 ngăn Chủ Nhật', desc: 'Gây ức chế hô hấp & cảm giác ngạt thở cấp.' },
+        { code: 'F2 · HÓA ĐƠN', title: 'Biên lai MT-0304 · Công ty Gia Hưng', desc: 'Mua vỉ K8 ngày 03/04 tại Nhà thuốc Minh Tâm.' },
+        { code: 'F3 · GẦM GIƯỜNG', title: 'Viên K8 rơi + loa gõ kính + dấu chân giả', desc: 'Chứng minh màn kịch bóng ma bé An là giả mạo.' },
+        { code: 'C1 · CAESAR k=3', title: 'Mật mã “CUA HAM TANG TRET”', desc: 'Chỉ thẳng xuống hầm kho tầng trệt bỏ hoang.' },
+      ],
+      nextHint: 'Sang Tab 02 (Python & Camera) để kiểm toán dòng tiền Công ty Gia Hưng, giải mã nhật ký mở trộm email văn phòng và lật tẩy lời khai dối trước Camera!',
+      nextTab: 'timeline',
+      nextBtnLabel: 'Bước sang Màn 2: Dữ Liệu & Camera →',
+    },
+    stage2: {
+      badge: '✓ HOÀN THÀNH MÀN 2 / 4 · DỮ LIỆU & CAMERA',
+      title: '1,8 tỷ rút ruột, kẻ mở trộm email & hai lời khai dối',
+      summary: 'Mã nguồn Python kiểm toán sổ sách, giải mã nhật ký máy văn phòng và đối chiếu 4 khung hình camera đã khoanh vùng rõ động cơ và hai người nói dối đêm 13/04.',
+      points: [
+        '<strong>Rút ruột 1,8 tỷ (PY1):</strong> 9 lệnh chuyển tiền <strong>không có phiếu nhập kho</strong> (200tr × 9 = 1.800 triệu) đã chảy sang <strong>Công ty Gia Hưng</strong> — đúng ngay trước hạn chót sáng <strong>14/04</strong> ông Phúc định lập Quỹ Thiên An (<code>TL-04</code>).',
+        '<strong>Kẻ mở trộm Email (PY2):</strong> Chuỗi <code>log_ma</code> giải mã ra tài khoản <strong>HANH</strong> mở trộm thư Luật sư lúc <code>14:10</code> ngày <code>02/04</code> (trùng sổ bảo vệ văn phòng <code>TL-06</code>) và lộ mã PIN điện thoại <strong>1404</strong>.',
+        '<strong>Hai lời khai dối trước Camera (T1 & PY3):</strong> <strong>Bà Lan</strong> ở trong phòng ngủ tầng 2 tới <strong>12 phút 08 giây</strong> lúc 14:04 (dù khai chỉ vào 2–3 phút), còn xe <strong>Hồ Quốc Anh</strong> vẫn đậu tắt đèn đầu ngõ lúc 21:46 (dù nhắn đã về Quận 7).',
+      ],
+      clues: [
+        { code: 'PY1 · SAO KÊ', title: '9 lệnh rút ruột 1,8 tỷ sang Gia Hưng', desc: 'Đã mở niêm phong TL-04 (Di chúc 14/04) & TL-06 (Email).' },
+        { code: 'PY2 · GIẢI MÃ', title: 'Mã thuốc K8 · Tài khoản HANH · PIN 1404', desc: 'Dùng PIN 1404 để mở tệp mật trên Điện thoại vỡ.' },
+        { code: 'PY3 · BUBBLE SORT', title: 'Trình tự chuẩn 5 mốc đêm 13/04', desc: '14:04 → 18:20 → 20:17 → 21:15 → 21:46.' },
+        { code: 'T1 · CAMERA SET', title: 'Lật tẩy 2 lời khai dối (Lan & Quốc Anh)', desc: 'Đã mở niêm phong TL-05 (Lời khai & SĐT 0907 334 417).' },
+      ],
+      nextHint: 'Sang Tab 03 (Điện Thoại Vỡ) để khôi phục tin nhắn tống tiền bị hỏng, nhập mã PIN 1404 mở ghi chú mật và lọc băng ghi âm 21:15!',
+      nextTab: 'phone',
+      nextBtnLabel: 'Bước sang Màn 3: Điện Thoại Vỡ →',
+    },
+    stage3: {
+      badge: '✓ HOÀN THÀNH MÀN 3 / 4 · ĐIỆN THOẠI VỠ',
+      title: 'Bí mật 7 năm dưới hầm kho & cuộc tống tiền tàn nhẫn',
+      summary: 'Chiếc điện thoại vỡ dưới gầm giường đã ghép trọn bức tranh tội ác: ai trực tiếp đổi thuốc dưới áp lực, ai đứng sau giật dây và ông Phúc đã nói gì lúc 21:15.',
+      points: [
+        '<strong>Đoạn chat tống tiền (P0):</strong> Số <strong>0907 334 417</strong> (SĐT kê khai trong <code>TL-05</code>) đã dùng <strong>80 triệu cọc mổ tim của bé Nhi</strong> để ép bà Lan đổi viên K8 và đặt loa gõ kính — nói dối rằng đó chỉ là thuốc ngủ sâu. Trớ trêu thay, chính ông Phúc đã ký sẵn 200 triệu cứu bé Nhi sáng 14/04!',
+        '<strong>Tin nhắn mật ngày 02/04 (P1):</strong> Ngay sau khi mở trộm email thấy bức tranh sáp đỏ tố cáo, Hạnh hoảng loạn thừa nhận với Quốc Anh chuyện <strong>khóa nhốt bé Thiên An trong hầm kho tầng trệt 7 năm trước</strong> và lên kế hoạch dàn dựng ma ám trước sáng 14/04.',
+        '<strong>Băng ghi âm 21:15 (A1):</strong> Lọc dải tần <code>820Hz</code> chứng minh 3 tiếng gõ kính phát ra từ loa Bluetooth gầm giường — và giây phút cuối đời, ông Phúc chỉ nghẹn ngào gọi tên bé An chứ không hề sợ hãi.',
+      ],
+      clues: [
+        { code: 'P0 · SIMULACRA', title: 'Tin nhắn tống tiền 80tr mổ tim bé Nhi', desc: 'Số 0907 334 417 ép bà Lan tráo thuốc & đặt loa.' },
+        { code: 'P1 · PIN 1404', title: 'Tin nhắn mật 02/04 thú nhận khóa hầm kho', desc: 'Bằng chứng thép phơi bày bí mật 7 năm trước.' },
+        { code: 'A1 · LỌC BĂNG', title: 'Băng 21:15 · Loa Bluetooth 820Hz', desc: 'Khẳng định tiếng gõ kính là giả & lưu lời ông Phúc.' },
+      ],
+      nextHint: 'Sang Tab 04 (Bảng Dây Đỏ & Hầm Kho) để nối đủ 3 cặp chứng cứ mâu thuẫn, phá ổ khóa hầm kho tầng trệt và soi tìm 3 di vật của bé Thiên An!',
+      nextTab: 'board',
+      nextBtnLabel: 'Bước sang Màn 4: Bảng Dây Đỏ & Hầm Kho →',
+    },
+    stage4: {
+      badge: '✓ HOÀN THÀNH MÀN 4 / 4 · HẦM KHO TẦNG TRỆT',
+      title: 'Toàn bộ sự thật 7 năm đã sáng tỏ — Sẵn sàng đối chất!',
+      summary: 'Chuỗi 3 cặp dây đỏ mâu thuẫn đã khép kín và chùm đèn pin dưới hầm kho tầng trệt đã thu giữ đủ 3 di vật cuối cùng của bé Hồ Thiên An từ đêm mưa 14/04/2019.',
+      points: [
+        '<strong>Chuỗi 3 dây đỏ (3/3):</strong> Kết nối trọn vẹn nguồn độc dược <code>K8</code> (<code>TL-01 ↔ TL-02</code>), hai lời khai ngoại phạm dối (<code>TL-03 ↔ TL-05</code>) và kẻ biết trước hạn chót công chứng 14/04 (<code>TL-04 ↔ TL-06</code>).',
+        '<strong>3 dấu vết dưới hầm kho (HẦM-01 → 03):</strong> 7 vết cào móng tay nhỏ sau cánh cửa gỗ, hộp bút sáp đỏ đã mòn cụt đầu và mẩu giấy học sinh trong khe tường giả: <em>“Ông nội ơi đừng khóc, An ngủ ngoan rồi.”</em>',
+        '<strong>Đủ căn cứ phá án 100%:</strong> Bạn đã có đủ bằng chứng logic để đối chất 4 nhân vật trong nhà và điền chính xác Người trực tiếp đổi thuốc, Kẻ chủ mưu và 2 bằng chứng buộc tội chủ mưu!',
+      ],
+      clues: [
+        { code: '3/3 DÂY ĐỎ', title: 'Khép kín 3 cặp chứng cứ mâu thuẫn', desc: 'Độc dược K8 · Ngoại phạm dối · Động cơ 14/04.' },
+        { code: 'HẦM-01', title: '7 vết cào nhỏ sau cánh cửa gỗ hầm', desc: 'Dấu vết bé An cố gọi cứu đêm 14/04/2019.' },
+        { code: 'HẦM-02', title: 'Hộp bút sáp đỏ 12 màu đã mòn', desc: 'Trùng nét vẽ bức tranh & mật mã Caesar.' },
+        { code: 'HẦM-03', title: 'Mẩu giấy “An ngủ ngoan rồi”', desc: 'Lời nhắn cuối cùng giấu sau khe tường giả.' },
+      ],
+      nextHint: 'Bước vào Tab 05 (Phòng Thẩm Vấn AI) để đập chứng cứ phản bác nghi phạm và nộp Phiếu Kết Luận Phá Án!',
+      nextTab: 'interrogate',
+      nextBtnLabel: 'Bước vào Chặng Cuối: Phòng Thẩm Vấn →',
+    },
+  };
+
+  var stageRevealNextTab = null;
+  var pendingRevealTimer = null;
+
+  function openStageReveal(stageKey) {
+    var data = STAGE_RECAP_DATA[stageKey];
+    var modal = $('#stageRevealModal');
+    if (!data || !modal) return;
+    $('#srBadge').textContent = data.badge;
+    $('#srTitle').textContent = data.title;
+    $('#srSummary').textContent = data.summary;
+    $('#srPoints').innerHTML = data.points.map(function (pt) { return '<li>' + pt + '</li>'; }).join('');
+    $('#srNextHint').textContent = data.nextHint;
+    $('#srClueCards').innerHTML = data.clues.map(function (c) {
+      return (
+        '<div class="wrm-clue-item">' +
+          '<div class="wrm-clue-top"><span class="wrm-clue-code">' + esc(c.code) + '</span></div>' +
+          '<strong>' + esc(c.title) + '</strong>' +
+          '<p>' + esc(c.desc) + '</p>' +
+        '</div>'
+      );
+    }).join('');
+    stageRevealNextTab = data.nextTab;
+    var pBtn = $('#srProceedBtn');
+    if (pBtn) pBtn.textContent = data.nextBtnLabel || 'Tiếp tục →';
+
+    if (!modal.open && modal.showModal) {
+      sfx('paperRustle');
+      modal.showModal();
+    }
+  }
+
+  function checkStageRevealPopups() {
+    if (state.progress.unlockAll || state.progress.solved) return;
+    var seen = state.progress.seenStageRecaps || [];
+    var s1Done = (state.progress.hotspots || []).length >= 3 && state.progress.caesarSolved;
+    var s2Done = s1Done && state.progress.pythonAudit && state.progress.pythonDecode && state.progress.pythonSorted && state.progress.timelineSolved;
+    var s3Done = s2Done && state.progress.reconstructed && Boolean(state.progress.unlockedNote) && state.progress.audioTuned;
+    var s4Done = s3Done && (state.progress.links || []).length >= 3 && (state.progress.cellarSpots || []).length >= 3;
+
+    var toShow = null;
+    if (s4Done && seen.indexOf('stage4') === -1) toShow = 'stage4';
+    else if (s3Done && seen.indexOf('stage3') === -1) toShow = 'stage3';
+    else if (s2Done && seen.indexOf('stage2') === -1) toShow = 'stage2';
+    else if (s1Done && seen.indexOf('stage1') === -1) toShow = 'stage1';
+
+    if (!toShow) return;
+    seen.push(toShow);
+    state.progress.seenStageRecaps = seen;
+    saveJson(PROGRESS_KEY, state.progress);
+
+    if (pendingRevealTimer) clearTimeout(pendingRevealTimer);
+    // Chờ nhẹ để không đè lên popup jumpscare nếu vừa kích hoạt xong
+    pendingRevealTimer = setTimeout(function () {
+      var hp = $('#horrorPopup');
+      var delayMore = (hp && !hp.hidden) ? 1450 : 0;
+      setTimeout(function () { openStageReveal(toShow); }, delayMore);
+    }, 680);
+  }
+
+  function renderRecapModal() {
+    var p = state.progress;
+    var s1Done = (p.hotspots || []).length >= 3 && p.caesarSolved;
+    var s2Done = s1Done && p.pythonAudit && p.pythonDecode && p.pythonSorted && p.timelineSolved;
+    var s3Done = s2Done && p.reconstructed && Boolean(p.unlockedNote) && p.audioTuned;
+    var s4Done = s3Done && (p.links || []).length >= 3 && (p.cellarSpots || []).length >= 3;
+
+    var pillsEl = $('#recapStagePills');
+    if (pillsEl) {
+      var defs = [
+        { k: 'stage1', lbl: 'Màn 1 · Phòng Tầng 2', done: s1Done || p.unlockAll },
+        { k: 'stage2', lbl: 'Màn 2 · Python & Camera', done: s2Done || p.unlockAll },
+        { k: 'stage3', lbl: 'Màn 3 · Điện Thoại Vỡ', done: s3Done || p.unlockAll },
+        { k: 'stage4', lbl: 'Màn 4 · Bảng Dây Đỏ & Hầm', done: s4Done || p.unlockAll },
+      ];
+      pillsEl.innerHTML = defs.map(function (d) {
+        return '<button type="button" class="recap-pill' + (d.done ? ' is-done' : '') + '" data-replay-stage="' + d.k + '">' +
+          (d.done ? '✓ ' : '🔒 ') + d.lbl + (d.done ? ' (Xem tóm tắt)' : '') +
+        '</button>';
+      }).join('');
+      $$('.recap-pill.is-done', pillsEl).forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var rm = $('#recapModal');
+          if (rm && rm.open) rm.close();
+          openStageReveal(btn.dataset.replayStage);
+        });
+      });
+    }
+
+    // Tổng hợp diễn biến cốt truyện CHỈ gồm phần người chơi ĐÃ tự tìm ra
+    var chapters = [];
+    chapters.push({
+      title: 'Khởi đầu · Đêm giỗ thứ 7 tại Tân An Hòa (22:15)',
+      text: '7 năm sau đêm mưa bé Hồ Thiên An (9 tuổi) mất tích, ông Hồ Văn Phúc đột ngột tắt thở trên giường tầng 2. Cả nhà sợ hãi vì 3 vết chân ướt cỡ 19cm và 3 tiếng gõ kính trong mưa, nhưng sáng 14/04 ông có hẹn công chứng bản di chúc mới.',
+    });
+    if (s1Done || p.unlockAll) {
+      chapters.push({ title: 'Màn 1 · ' + STAGE_RECAP_DATA.stage1.title, text: STAGE_RECAP_DATA.stage1.summary + ' (Thu giữ K8 ngăn CN, hóa đơn Gia Hưng MT-0304, loa gõ kính giả và mật mã CUA HAM TANG TRET).' });
+    }
+    if (s2Done || p.unlockAll) {
+      chapters.push({ title: 'Màn 2 · ' + STAGE_RECAP_DATA.stage2.title, text: STAGE_RECAP_DATA.stage2.summary + ' (1,8 tỷ rút ruột sang Gia Hưng, tài khoản HANH mở trộm email 02/04, PIN 1404, bà Lan & Quốc Anh khai dối camera).' });
+    }
+    if (s3Done || p.unlockAll) {
+      chapters.push({ title: 'Màn 3 · ' + STAGE_RECAP_DATA.stage3.title, text: STAGE_RECAP_DATA.stage3.summary + ' (0907 334 417 khống chế bà Lan bằng 80tr mổ tim bé Nhi; tin nhắn 02/04 lộ chuyện khóa hầm kho 7 năm trước; loa 820Hz giả tiếng gõ kính).' });
+    }
+    if (s4Done || p.unlockAll) {
+      chapters.push({ title: 'Màn 4 · ' + STAGE_RECAP_DATA.stage4.title, text: STAGE_RECAP_DATA.stage4.summary });
+    }
+
+    var chapEl = $('#recapStoryChapters');
+    if (chapEl) {
+      chapEl.innerHTML = chapters.map(function (ch) {
+        return '<article class="recap-chapter"><h4>' + esc(ch.title) + '</h4><p>' + esc(ch.text) + '</p></article>';
+      }).join('');
+    }
+
+    // Danh sách chi tiết mọi bằng chứng đã thu giữ
+    var found = [];
+    if ((p.hotspots || []).indexOf('F1') !== -1) found.push({ code: 'F1 · UV', title: 'Viên thuốc độc K8 trong ngăn Chủ Nhật', desc: 'Đánh tráo thay viên tim mạch H5.' });
+    if ((p.hotspots || []).indexOf('F2') !== -1) found.push({ code: 'F2 · UV', title: 'Hóa đơn MT-0304 · Công ty TNHH Gia Hưng', desc: 'Mua vỉ độc dược K8 ngày 03/04.' });
+    if ((p.hotspots || []).indexOf('F3') !== -1) found.push({ code: 'F3 · UV', title: 'Viên K8 rơi + loa gõ kính + dấu giày 19cm', desc: 'Bằng chứng dàn dựng bóng ma bé Thiên An.' });
+    if (p.caesarSolved) found.push({ code: 'C1 · CAESAR', title: 'Mật mã sáp đỏ “CUA HAM TANG TRET”', desc: 'Dịch ngược k = 3 theo 3 nhịp gõ kính.' });
+    if (p.pythonAudit) found.push({ code: 'PY1 · SAO KÊ', title: '9 lệnh chuyển khống 1,8 tỷ sang Gia Hưng', desc: 'Không có phiếu nhập kho (loại GD-09 hợp lệ).' });
+    if (p.pythonDecode) found.push({ code: 'PY2 · PYTHON', title: 'Giải mã K8 · Tài khoản HANH · PIN 1404', desc: 'Nhật ký mở trộm email luật sư lúc 14:10 ngày 02/04.' });
+    if (p.pythonSorted) found.push({ code: 'PY3 · SORT', title: 'Trình tự chuẩn 5 mốc đêm 13/04', desc: '14:04 → 18:20 → 20:17 → 21:15 → 21:46.' });
+    if (p.timelineSolved) found.push({ code: 'T1 · CAMERA', title: '2 lời khai dối (Bà Lan & Hồ Quốc Anh)', desc: 'Lan ở phòng 12p08s (khai 2–3p); xe Quốc Anh đậu ngõ 21:46.' });
+    if (p.reconstructed) found.push({ code: 'P0 · CHAT', title: 'Tin nhắn tống tiền 80tr mổ tim bé Nhi', desc: 'Số 0907 334 417 ép bà Lan tráo thuốc & đặt loa.' });
+    if (p.unlockedNote) found.push({ code: 'P1 · PIN 1404', title: 'Tin nhắn mật 02/04 (Hạnh → Quốc Anh)', desc: 'Thú nhận khóa hầm kho 7 năm trước & lập mưu giả ma.' });
+    if (p.audioTuned) found.push({ code: 'A1 · BĂNG 21:15', title: 'Tần số 820Hz · Loa Bluetooth & lời ông Phúc', desc: 'Chứng minh 3 tiếng gõ kính là loa giả dưới gầm giường.' });
+    (p.links || []).forEach(function (lk, i) {
+      found.push({ code: 'DÂY ĐỎ ' + (i + 1) + '/3', title: lk.title, desc: lk.insight });
+    });
+    var cellarTitles = {
+      CL1: { code: 'HẦM-01', title: '7 vết cào nhỏ sau cánh cửa gỗ hầm', desc: 'Vết móng tay trẻ 9 tuổi hằn dưới ổ khóa ngoài.' },
+      CL2: { code: 'HẦM-02', title: 'Hộp bút sáp đỏ 12 màu đã mòn', desc: 'Loại sáp đỏ bé An vẽ bức tranh tố cáo.' },
+      CL3: { code: 'HẦM-03', title: 'Mẩu giấy gấp sau khe tường giả', desc: '“Ông nội ơi đừng khóc, An ngủ ngoan rồi.”' },
+    };
+    (p.cellarSpots || []).forEach(function (cid) {
+      if (cellarTitles[cid]) found.push(cellarTitles[cid]);
+    });
+
+    var badge = $('#recapProgressBadge');
+    if (badge) badge.textContent = 'HỒ SƠ ĐÃ TÌM · ' + found.length + ' / 15 BẰNG CHỨNG';
+
+    var listEl = $('#recapEvidenceList');
+    if (listEl) {
+      if (!found.length) {
+        listEl.innerHTML = '<div class="wrm-clue-item"><strong>Chưa thu giữ bằng chứng nào</strong><p>Hãy bắt đầu ở Tab 01: dùng kính lúp UV soi 2 bức ảnh phòng tầng 2 và xoay đĩa Caesar để thu thập những manh mối đầu tiên!</p></div>';
+      } else {
+        listEl.innerHTML = found.map(function (it) {
+          return (
+            '<div class="wrm-clue-item">' +
+              '<div class="wrm-clue-top"><span class="wrm-clue-code">' + esc(it.code) + '</span></div>' +
+              '<strong>' + esc(it.title) + '</strong>' +
+              '<p>' + esc(it.desc) + '</p>' +
+            '</div>'
+          );
+        }).join('');
+      }
+    }
+  }
+
+  function openRecapModal() {
+    var modal = $('#recapModal');
+    if (!modal) return;
+    renderRecapModal();
+    sfx('paperRustle');
+    if (!modal.open && modal.showModal) modal.showModal();
   }
 
   function updateAiStatusUI() {
@@ -2768,7 +3042,8 @@
     if (window.DossierArt) {
       window.DossierArt.installBrushTextures();
       window.DossierArt.paintBrandSeal($('#brandSeal'));
-      window.DossierArt.startHeroOverlay($('#heroCanvas'));
+      var heroCv = $('#heroCanvas');
+      if (heroCv) window.DossierArt.startHeroOverlay(heroCv);
       window.DossierArt.startPolygraph($('#polygraphCanvas'), function () {
         return { bpm: state.suspectBpm, pressure: state.suspectPressure };
       });
@@ -3040,7 +3315,7 @@
       });
     });
 
-    // Phím tắt chuyên nghiệp (1-5 chuyển tab, N sổ tay, M âm thanh, H gợi ý AI, ? hướng dẫn)
+    // Phím tắt chuyên nghiệp (1-5 chuyển tab, R hồ sơ đã tìm, N sổ tay, M âm thanh, H gợi ý AI, ? hướng dẫn)
     document.addEventListener('keydown', function (ev) {
       var tag = ev.target && ev.target.tagName ? ev.target.tagName.toLowerCase() : '';
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
@@ -3049,6 +3324,8 @@
       if (tabMap[k]) {
         if (isTabUnlocked(tabMap[k])) sfx('paperRustle');
         switchTab(tabMap[k]);
+      } else if (k === 'r' || k === 'R') {
+        openRecapModal();
       } else if (k === 'n' || k === 'N') {
         toggleNotebook();
       } else if (k === 'm' || k === 'M') {
@@ -3062,6 +3339,38 @@
         if (window.NoirFX) window.NoirFX.closeOnboarding();
       }
     });
+
+    // Nút & Modal "Đã tìm" (Tổng hợp cốt truyện & bằng chứng đã thu giữ) + Popup sau mỗi màn
+    var openRecapBtn = $('#openRecapBtn');
+    var recapModal = $('#recapModal');
+    if (openRecapBtn) openRecapBtn.addEventListener('click', openRecapModal);
+    var closeRecapBtn = $('#closeRecapBtn');
+    if (closeRecapBtn && recapModal) closeRecapBtn.addEventListener('click', function () { recapModal.close(); });
+    var recapCloseFootBtn = $('#recapCloseFootBtn');
+    if (recapCloseFootBtn && recapModal) recapCloseFootBtn.addEventListener('click', function () { recapModal.close(); });
+    if (recapModal) {
+      recapModal.addEventListener('click', function (ev) { if (ev.target === recapModal) recapModal.close(); });
+    }
+
+    var srModal = $('#stageRevealModal');
+    var closeSrBtn = $('#closeStageRevealBtn');
+    var srStayBtn = $('#srStayBtn');
+    var srProceedBtn = $('#srProceedBtn');
+    if (closeSrBtn && srModal) closeSrBtn.addEventListener('click', function () { srModal.close(); });
+    if (srStayBtn && srModal) srStayBtn.addEventListener('click', function () { srModal.close(); });
+    if (srProceedBtn && srModal) {
+      srProceedBtn.addEventListener('click', function () {
+        srModal.close();
+        if (stageRevealNextTab) {
+          sfx('paperRustle');
+          switchTab(stageRevealNextTab);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+    }
+    if (srModal) {
+      srModal.addEventListener('click', function (ev) { if (ev.target === srModal) srModal.close(); });
+    }
 
     var cRange = $('#caesarRange');
     if (cRange) {
@@ -3140,7 +3449,8 @@
     $('#verifyTimelineBtn').addEventListener('click', verifyTimeline);
     $('#askForm').addEventListener('submit', submitQuestion);
     $('#verdictForm').addEventListener('submit', submitVerdict);
-    $('#heroHintBtn').addEventListener('click', requestAdvisorHint);
+    var heroHintBtn = $('#heroHintBtn');
+    if (heroHintBtn) heroHintBtn.addEventListener('click', requestAdvisorHint);
     $('#deskHintBtn').addEventListener('click', requestAdvisorHint);
     $('#closeAdvisorBtn').addEventListener('click', function () { $('#advisorBar').hidden = true; });
 

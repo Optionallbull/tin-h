@@ -32,31 +32,33 @@
     </div>
     <div class="shift-panel">
       <div class="shift-clock">03:14</div>
-      <div class="shift-meta">ĐÊM CHỦ NHẬT · 13/04 · ĐÊM GIỖ THỨ BẢY</div>
-      <div class="shift-precinct">TỔ ĐIỀU TRA HÌNH SỰ · CÔNG AN THỊ TRẤN TÂN AN HÒA (HƯ CẤU)</div>
+      <div class="shift-meta">ĐÊM CHỦ NHẬT · 13/04 · ĐÊM GIỖ THỨ BẢY · HỒ SƠ SỐ 01</div>
+      <div class="shift-precinct">CÔNG AN THỊ TRẤN TÂN AN HÒA (HƯ CẤU) · MÂM CƠM CHO NGƯỜI CHƯA ĐI</div>
       <p class="shift-copy">
-        Bạn là điều tra viên trực ban.<br>
-        Cả đêm mưa tầm tã không một tiếng động — cho tới khi có 3 tiếng gõ kính ngoài cửa sổ và máy bàn đổ chuông.
+        Suốt 7 năm kể từ đêm mưa bé <strong>Hồ Thiên An (9 tuổi)</strong> biến mất, ông <strong>Hồ Văn Phúc</strong> luôn để hé cửa phòng đúng ba ngón tay. Đêm giỗ thứ 7, ông tắt thở trên giường tầng 2 — mắt mở trừng nhìn khe cửa, dưới sàn in hằn <strong>vết chân ướt cỡ 19cm</strong> và 3 tiếng gõ kính vang lên trong mưa.
       </p>
-      <button type="button" class="shift-enter-btn" id="enterShiftBtn">VÀO CA TRỰC</button>
+      <button type="button" class="shift-enter-btn" id="enterShiftBtn">VÀO CA TRỰC · MỞ BÀN ĐIỀU TRA</button>
       <div class="shift-footnote">NÊN ĐEO TAI NGHE · CÓ HIỆU ỨNG KINH DỊ &amp; JUMPSCARE</div>
     </div>
   </div>
 
-  <!-- THANH TRÊN CÙNG SIÊU GỌN (ẨN MỌI TÙY CHỌN PHỤ VÀO NÚT BÁNH RĂNG ⚙) -->
-  <header class="topbar">
+  <!-- THANH TRÊN CÙNG CHUYÊN DỤNG CHO GAME ĐIỀU TRA (KHÔNG CÒN KIỂU LANDING PAGE) -->
+  <header class="topbar game-hud-top">
     <div class="wrap topbar-inner">
-      <a class="brand" href="#top" aria-label="Về đầu trang">
+      <div class="brand">
         <canvas id="brandSeal" class="brand-seal" width="72" height="72" aria-hidden="true"></canvas>
         <div class="brand-text">
-          <span class="brand-kicker">HỒ SƠ VỤ ÁN SỐ 01 · TÂN AN HÒA</span>
-          <strong class="brand-name">Mâm Cơm Cho Người Chưa Đi</strong>
+          <span class="brand-kicker">CÔNG AN THỊ TRẤN TÂN AN HÒA (HƯ CẤU) · HỒ SƠ VỤ ÁN SỐ 01</span>
+          <strong class="brand-name">MÂM CƠM CHO NGƯỜI CHƯA ĐI</strong>
         </div>
-      </a>
+      </div>
 
       <div class="topbar-actions">
         <span class="shift-clock-pill" id="shiftClock" title="Đồng hồ ca trực đêm 14/04 (03:14 → 05:30 bình minh)">03:14</span>
         <span class="stage-pill" id="headerStagePill">CHẶNG 1 / 3</span>
+        <button type="button" class="btn-chip btn-chip-teal" id="openRecapBtn" title="Xem lại toàn bộ cốt truyện & bằng chứng đã tìm được (phím R)">
+          📋 Đã tìm <b id="recapCount" class="nb-count">0</b>
+        </button>
         <button type="button" class="btn-chip" id="openNotebookBtn" title="Sổ Tay Thám Tử (phím N)">
           Sổ tay <b id="notebookCount" class="nb-count">0</b>
         </button>
@@ -67,34 +69,7 @@
     </div>
   </header>
 
-  <main id="top">
-    <!-- BÌA ĐIỆN ẢNH KINH DỊ TÂM LÝ: ẢNH KHE CỬA + MƯA & ĐÈN PIN CANVAS2D -->
-    <section class="hero" aria-label="Mở đầu vụ án">
-      <img class="hero-photo" src="/img/hero_bedroom.jpg" alt="Khe cửa phòng ngủ tầng 2 đêm mưa giỗ thứ 7 tại Tân An Hòa">
-      <canvas id="heroCanvas" class="hero-canvas" width="1280" height="720" aria-hidden="true"></canvas>
-      <div class="hero-scrim" aria-hidden="true"></div>
-      <div class="wrap hero-inner">
-        <div class="hero-copy">
-          <p class="kicker">HỒ SƠ SỐ 01 // ĐÊM GIỖ THỨ 7 · 13 THÁNG 04 · 22:15</p>
-          <h1>Mâm Cơm Cho<br><em>Người Chưa Đi</em></h1>
-          <p class="hero-lead">
-            Suốt 7 năm kể từ đêm mưa bé <strong>Hồ Thiên An</strong> (9 tuổi) biến mất, đêm nào ông <strong>Hồ Văn Phúc</strong>
-            cũng nấu một chén canh chua đặt cạnh đôi đũa trống và để hé cửa phòng đúng ba ngón tay.
-            Đêm giỗ thứ 7, ông tắt thở trên giường tầng 2 — mắt mở trừng nhìn ra khe cửa, dưới sàn in hằn <strong>vết chân ướt cỡ 19cm</strong>.
-          </p>
-          <p class="hero-sub">
-            Phá giải từng chặng minigame liên kết để lần lượt mở niêm phong hồ sơ, biên dịch mã nguồn Python, giải mã điện thoại và đối chất 4 con người trong căn nhà trước bình minh 14/04.
-          </p>
-          <div class="hero-cta">
-            <a href="#desk" class="btn btn-primary">Bắt Đầu Chặng 1 →</a>
-            <button type="button" class="btn btn-ghost-teal" id="heroHintBtn">Hỏi Trợ Lý Pháp Y</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <div class="brush-rule" aria-hidden="true"></div>
-
+  <main id="top" class="game-app-main">
     <!-- THANH GỢI Ý AI PHÁP Y TRỰC TIẾP -->
     <section class="advisor-strip" id="advisorBar" hidden aria-live="polite">
       <div class="wrap advisor-inner">
@@ -106,11 +81,11 @@
       </div>
     </section>
 
-    <!-- BÀN ĐIỀU TRA 3 CHẶNG LIÊN KẾT -->
-    <section class="desk-section" id="desk" aria-label="Bàn điều tra hồ sơ">
+    <!-- KHÔNG GIAN LÀM VIỆC CHUYÊN BIỆT 3 CHẶNG KIỂU DOSSIERVN -->
+    <section class="desk-section game-workspace" id="desk" aria-label="Bàn điều tra hồ sơ">
       <div class="wrap">
-        <!-- THANH TIẾN TRÌNH 3 CHẶNG KIỂU HỒ SƠ ĐIỀU TRA -->
-        <div class="chapter-bar" aria-label="Tiến độ 3 chặng điều tra">
+        <!-- THANH TIẾN TRÌNH 3 CHẶNG SÁT ĐỈNH MÀN HÌNH -->
+        <div class="chapter-bar hud-chapter-bar" aria-label="Tiến độ 3 chặng điều tra">
           <div class="chapter-step active" id="chapStep1">
             <span>CHẶNG 1</span>
             <strong>Phòng Tầng 2</strong>
@@ -125,15 +100,19 @@
           </div>
         </div>
 
-        <!-- LỆNH GIAO HIỆN TẠI (KHÔNG SPOIL BẰNG CHỨNG CHẶNG SAU) -->
-        <div class="mission-bar" id="missionBar">
-          <div>
+        <!-- LỆNH GIAO NHIỆM VỤ + CHỈ SỐ HỒ SƠ ĐÃ XEM / MANH MỐI -->
+        <div class="mission-bar hud-mission-bar" id="missionBar">
+          <div class="hud-mission-left">
             <span class="mission-label" id="missionStageTag">LỆNH GIAO · CHẶNG 1</span>
             <strong id="missionText">Khám nghiệm 2 bức ảnh phòng tầng 2 bằng kính lúp UV để tìm nguyên nhân thật sự khiến ông Phúc qua đời.</strong>
           </div>
+          <div class="hud-mission-telemetry">
+            <span class="hud-stat">HỒ SƠ ĐÃ MỞ <b id="hudDocsCount">1 / 6</b></span>
+            <span class="hud-stat">MANH MỐI <b id="hudCluesCount">0 / 15</b></span>
+          </div>
           <div class="mission-actions">
-            <button type="button" class="btn-chip btn-chip-teal" id="deskHintBtn">Gợi ý (H)</button>
-            <button type="button" class="btn-chip" id="missionJumpBtn">Tới khu vực này →</button>
+            <button type="button" class="btn-chip btn-chip-teal" id="deskHintBtn">Hỏi Trợ Lý AI (H)</button>
+            <button type="button" class="btn-chip" id="missionJumpBtn">Tới nhiệm vụ →</button>
           </div>
         </div>
 
@@ -601,20 +580,20 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer game-statusbar">
     <div class="wrap footer-inner">
-      <div>
-        <strong>Hồ Sơ 01 · Mâm Cơm Cho Người Chưa Đi</strong>
-        <p>Kinh dị tâm lý · Tin học lớp 10–11: Cloudflare Python AST Worker · Chatbot AI Gemini · Canvas2D &amp; Web Audio.</p>
+      <div class="statusbar-id">
+        <strong>HỒ SƠ 01 · TÂN AN HÒA</strong>
+        <span class="muted">· Tình tiết hư cấu phục vụ học tập Tin học 10–11 &amp; AI</span>
       </div>
       <div class="kbd-bar" aria-label="Phím tắt nhanh">
         <span><kbd>1</kbd>–<kbd>5</kbd> Khu vực</span>
+        <span><kbd>R</kbd> Đã tìm</span>
         <span><kbd>N</kbd> Sổ tay</span>
         <span><kbd>M</kbd> Âm thanh</span>
         <span><kbd>H</kbd> Gợi ý</span>
         <span><kbd>?</kbd> Hướng dẫn</span>
       </div>
-      <div class="footer-note">Nhân vật &amp; tình tiết hoàn toàn hư cấu phục vụ học tập.</div>
     </div>
   </footer>
 
@@ -882,6 +861,66 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
       <button type="button" class="btn-text" id="clearNotebookBtn">Xóa hết ghi chú</button>
     </div>
   </aside>
+
+  <!-- POPUP TỔNG KẾT SAU MỖI MÀN (HÌNH CHỮ NHẬT RỘNG · GIẢI THÍCH CỐT TRUYỆN VỪA HÉ LỘ) -->
+  <dialog id="stageRevealModal" class="wide-reveal-modal" aria-labelledby="srTitle">
+    <div class="wrm-shell">
+      <div class="wrm-head">
+        <div>
+          <span class="wrm-badge" id="srBadge">✓ HOÀN THÀNH MÀN 1 / 4</span>
+          <h3 id="srTitle">Không có bóng ma nào trong phòng tầng 2</h3>
+        </div>
+        <button type="button" class="wrm-close" id="closeStageRevealBtn" aria-label="Đóng cửa sổ">✕</button>
+      </div>
+      <div class="wrm-body">
+        <div class="wrm-col-story">
+          <div class="wrm-sec-label">MẠCH TRUYỆN VỪA HÉ LỘ</div>
+          <p class="wrm-lead" id="srSummary"></p>
+          <ul class="wrm-points" id="srPoints"></ul>
+          <div class="wrm-next-cue">
+            <strong>Hướng điều tra kế tiếp:</strong>
+            <span id="srNextHint"></span>
+          </div>
+        </div>
+        <div class="wrm-col-clues">
+          <div class="wrm-sec-label">BẰNG CHỨNG VỪA MỞ KHÓA</div>
+          <div id="srClueCards" class="wrm-clue-list"></div>
+        </div>
+      </div>
+      <div class="wrm-foot">
+        <button type="button" class="btn btn-ghost btn-sm" id="srStayBtn">Ở lại xem tiếp</button>
+        <button type="button" class="btn btn-primary btn-sm" id="srProceedBtn">Bước sang màn kế tiếp →</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- POPUP XEM LẠI TOÀN BỘ HỒ SƠ & CỐT TRUYỆN ĐÃ TÌM ĐƯỢC (PHÍM R) -->
+  <dialog id="recapModal" class="wide-reveal-modal wide-recap-modal" aria-labelledby="recapTitle">
+    <div class="wrm-shell">
+      <div class="wrm-head">
+        <div>
+          <span class="wrm-badge" id="recapProgressBadge">HỒ SƠ ĐÃ TÌM · 0 MANH MỐI</span>
+          <h3 id="recapTitle">Tổng Hợp Cốt Truyện &amp; Bằng Chứng Đã Thu Giữ</h3>
+        </div>
+        <button type="button" class="wrm-close" id="closeRecapBtn" aria-label="Đóng bảng tổng hợp">✕</button>
+      </div>
+      <div class="recap-stage-pills" id="recapStagePills"></div>
+      <div class="wrm-body recap-body">
+        <div class="wrm-col-story">
+          <div class="wrm-sec-label">DIỄN BIẾN CỐT TRUYỆN ĐÃ SÁNG TỎ</div>
+          <div id="recapStoryChapters" class="recap-chapters"></div>
+        </div>
+        <div class="wrm-col-clues">
+          <div class="wrm-sec-label">DANH SÁCH BẰNG CHỨNG ĐÃ TÌM THẤY</div>
+          <div id="recapEvidenceList" class="wrm-clue-list"></div>
+        </div>
+      </div>
+      <div class="wrm-foot">
+        <span class="muted" style="font-size:12px">Chỉ hiển thị manh mối bạn đã tự giải mã — không tiết lộ trước các màn còn khóa.</span>
+        <button type="button" class="btn btn-primary btn-sm" id="recapCloseFootBtn">Tiếp tục điều tra</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- ONBOARDING SPOTLIGHT TOUR (4 BƯỚC HƯỚNG DẪN TƯƠNG TÁC) -->
   <div id="onboardOverlay" class="onboard-overlay" hidden role="dialog" aria-modal="false" aria-label="Hướng dẫn điều tra">
