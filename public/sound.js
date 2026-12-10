@@ -498,5 +498,209 @@
       tone(92, 0.28, 'sine', 0.34, 30);
       noiseBurst(0.16, 'bandpass', 1800, 460, 0.22);
     },
+    dialClick: function (shift) {
+      var k = Number(shift) || 0;
+      var base = 740 + ((k + 13) % 26) * 24;
+      tone(base, 0.032, 'triangle', 0.14, base * 0.65);
+      noiseBurst(0.02, 'highpass', 2400, 1400, 0.06);
+    },
+    doorCreak: function () {
+      withAudio(function (ac) {
+        var now = ac.currentTime;
+        var osc = ac.createOscillator();
+        var flt = ac.createBiquadFilter();
+        var g = ac.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(118, now);
+        osc.frequency.linearRampToValueAtTime(172, now + 0.32);
+        osc.frequency.exponentialRampToValueAtTime(94, now + 0.78);
+        flt.type = 'bandpass';
+        flt.frequency.setValueAtTime(420, now);
+        flt.Q.value = 5.5;
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.16, now + 0.18);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.82);
+        osc.connect(flt);
+        flt.connect(g);
+        g.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.85);
+      });
+    },
+    typeBell: function () {
+      tone(2093, 0.28, 'sine', 0.16);
+      tone(4186, 0.16, 'triangle', 0.06);
+    },
+    playMusicBox: function (slow) {
+      // Hộp nhạc hư của bé Thiên An (cung Rê thứ, lệch tông nhẹ gây ám ảnh & xót xa)
+      var notes = [587.33, 698.46, 880.0, 830.61, 698.46, 659.25, 587.33, 440.0];
+      var stepMs = slow ? 460 : 320;
+      notes.forEach(function (freq, idx) {
+        setTimeout(function () {
+          withAudio(function (ac) {
+            var now = ac.currentTime;
+            var detune = (idx % 3 === 1 ? -14 : 6);
+            var osc = ac.createOscillator();
+            var over = ac.createOscillator();
+            var g = ac.createGain();
+            osc.type = 'sine';
+            over.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
+            over.frequency.setValueAtTime(freq * 2.004, now);
+            if (osc.detune) osc.detune.setValueAtTime(detune, now);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.14, now + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.001, now + (slow ? 1.15 : 0.78));
+            osc.connect(g);
+            over.connect(g);
+            g.connect(masterGain);
+            osc.start(now);
+            over.start(now);
+            osc.stop(now + (slow ? 1.2 : 0.82));
+            over.stop(now + (slow ? 1.2 : 0.82));
+          });
+        }, idx * stepMs);
+      });
+    },
+    footstepsSpatial: function () {
+      // 4 bước chân ướt cỡ 19cm đi ngang hành lang từ tai TRÁI sang tai PHẢI (3D Stereo)
+      var pans = [-0.85, -0.32, 0.28, 0.82];
+      pans.forEach(function (panVal, idx) {
+        setTimeout(function () {
+          withAudio(function (ac) {
+            var now = ac.currentTime;
+            var src = ac.createBufferSource();
+            src.buffer = makeNoiseBuffer(ac, 0.14, true);
+            var bp = ac.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(420 + idx * 35, now);
+            bp.Q.value = 1.8;
+            var g = ac.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.24, now + 0.018);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+            src.connect(bp);
+            bp.connect(g);
+            if (typeof ac.createStereoPanner === 'function') {
+              var panner = ac.createStereoPanner();
+              panner.pan.setValueAtTime(panVal, now);
+              g.connect(panner);
+              panner.connect(masterGain);
+            } else {
+              g.connect(masterGain);
+            }
+            src.start(now);
+            src.stop(now + 0.14);
+          });
+        }, idx * 540);
+      });
+    },
+    epilogueChord: function () {
+      // Hợp âm piano ấm áp & xót xa khi khép lại Hồ Sơ 01 (Dm9 → Fmaj7)
+      var chords = [
+        [293.66, 349.23, 440.0, 523.25, 659.25],
+        [349.23, 440.0, 523.25, 659.25, 783.99],
+      ];
+      chords.forEach(function (notes, ci) {
+        setTimeout(function () {
+          withAudio(function (ac) {
+            var now = ac.currentTime;
+            notes.forEach(function (f) {
+              var osc = ac.createOscillator();
+              var g = ac.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(f, now);
+              g.gain.setValueAtTime(0.001, now);
+              g.gain.linearRampToValueAtTime(0.055, now + 0.35);
+              g.gain.exponentialRampToValueAtTime(0.001, now + 2.4);
+              osc.connect(g);
+              g.connect(masterGain);
+              osc.start(now);
+              osc.stop(now + 2.45);
+            });
+          });
+        }, ci * 1500);
+      });
+    },
+    startTunerPreview: function (freqHz, denoise) {
+      this.stopTunerPreview();
+      withAudio(function (ac) {
+        var staticSrc = ac.createBufferSource();
+        staticSrc.buffer = makeNoiseBuffer(ac, 2.5, false);
+        staticSrc.loop = true;
+
+        var bp = ac.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = freqHz || 400;
+        bp.Q.value = 1.6;
+
+        var staticGain = ac.createGain();
+        staticGain.gain.value = 0.14;
+
+        var voiceOsc = ac.createOscillator();
+        var voiceGain = ac.createGain();
+        voiceOsc.type = 'triangle';
+        voiceOsc.frequency.value = 220;
+        voiceGain.gain.value = 0.01;
+
+        var humOsc = ac.createOscillator();
+        var humGain = ac.createGain();
+        humOsc.type = 'sawtooth';
+        humOsc.frequency.value = 52;
+        humGain.gain.value = 0.04;
+
+        staticSrc.connect(bp);
+        bp.connect(staticGain);
+        staticGain.connect(masterGain);
+
+        voiceOsc.connect(voiceGain);
+        voiceGain.connect(masterGain);
+
+        humOsc.connect(humGain);
+        humGain.connect(masterGain);
+
+        staticSrc.start();
+        voiceOsc.start();
+        humOsc.start();
+
+        global.__hsTuner = {
+          staticSrc: staticSrc,
+          bp: bp,
+          staticGain: staticGain,
+          voiceOsc: voiceOsc,
+          voiceGain: voiceGain,
+          humOsc: humOsc,
+          humGain: humGain,
+        };
+        if (global.NoirSound) global.NoirSound.updateTunerPreview(freqHz, denoise);
+      });
+    },
+    updateTunerPreview: function (freqHz, denoise) {
+      var t = global.__hsTuner;
+      if (!t || !ctx) return;
+      var f = Math.max(120, Math.min(2400, Number(freqHz) || 400));
+      var d = Math.max(0, Math.min(100, Number(denoise) || 20));
+      var fScore = Math.exp(-Math.pow(f - 820, 2) / (2 * 150 * 150));
+      var dScore = Math.exp(-Math.pow(d - 75, 2) / (2 * 16 * 16));
+      var clarity = 0.62 * fScore + 0.38 * dScore;
+      var now = ctx.currentTime;
+      t.bp.frequency.setTargetAtTime(f, now, 0.05);
+      t.staticGain.gain.setTargetAtTime(Math.max(0.012, 0.18 * (1 - clarity * 0.88)), now, 0.06);
+      t.humGain.gain.setTargetAtTime(Math.max(0.002, 0.055 * (1 - d / 100)), now, 0.06);
+      t.voiceOsc.frequency.setTargetAtTime(220 + clarity * 220, now, 0.08);
+      t.voiceGain.gain.setTargetAtTime(0.004 + clarity * 0.085, now, 0.06);
+    },
+    stopTunerPreview: function () {
+      var t = global.__hsTuner;
+      if (!t) return;
+      [t.staticSrc, t.voiceOsc, t.humOsc].forEach(function (n) {
+        try { n.stop(); n.disconnect(); } catch (e) {}
+      });
+      [t.bp, t.staticGain, t.voiceGain, t.humGain].forEach(function (n) {
+        try { n.disconnect(); } catch (e) {}
+      });
+      global.__hsTuner = null;
+    },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

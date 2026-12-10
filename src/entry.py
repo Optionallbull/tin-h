@@ -49,7 +49,7 @@ HOTSPOT_MAP = {
     for spot in scene["hotspots"]
 }
 VALID_TIMELINE_IDS = {ev["id"] for ev in TIMELINE_EVENTS}
-VALID_CLUE_IDS = set(DOC_MAP.keys()) | set(HOTSPOT_MAP.keys()) | {"P0", "T1", "P1", "PY1", "PY2"}
+VALID_CLUE_IDS = set(DOC_MAP.keys()) | set(HOTSPOT_MAP.keys()) | {"P0", "T1", "P1", "PY1", "PY2", "C1", "A1"}
 VALID_BOARD_IDS = set(DOC_MAP.keys())
 VALID_SUSPECT_IDS = {suspect["id"] for suspect in SUSPECTS}
 ALLOWED_MODELS = {
@@ -119,6 +119,10 @@ def tfidf_answer(suspect_id, question, clues, presented_clue=""):
         query_tokens.extend(["0907", "334", "417", "80", "trieu", "mo", "tim", "tin", "nhan"])
     elif presented_clue == "T1":
         query_tokens.extend(["camera", "12", "phut", "dau", "ngo", "21", "46"])
+    elif presented_clue == "C1":
+        query_tokens.extend(["cua", "ham", "tang", "tret", "tranh", "sap", "do", "thien", "an"])
+    elif presented_clue == "A1":
+        query_tokens.extend(["ghi", "am", "21", "15", "loa", "bluetooth", "go", "kinh", "820"])
 
     q_vec = to_unit_vector(query_tokens)
     best_score = 0.0
@@ -136,8 +140,10 @@ def tfidf_answer(suspect_id, question, clues, presented_clue=""):
         clue_set.add("S4")
     if "PY2" in clue_set:
         clue_set.update({"S2", "S6", "P1"})
-    if "F1" in clue_set or "F3" in clue_set:
+    if "C1" in clue_set or "F1" in clue_set or "F3" in clue_set:
         clue_set.add("S1")
+    if "A1" in clue_set:
+        clue_set.update({"S1", "S5"})
     if "F2" in clue_set:
         clue_set.add("S2")
 
@@ -150,8 +156,10 @@ def tfidf_answer(suspect_id, question, clues, presented_clue=""):
         effective_present = "S4"
     elif presented_clue == "PY2":
         effective_present = "P1"
-    elif presented_clue in {"F1", "F3"}:
+    elif presented_clue in {"F1", "F3", "C1"}:
         effective_present = "S1"
+    elif presented_clue == "A1":
+        effective_present = "S5"
     elif presented_clue == "F2":
         effective_present = "S2"
 
@@ -660,18 +668,126 @@ def evaluate_verdict(executor, mastermind, proofs):
     return True, "Chính xác tuyệt đối! Bạn đã giải oan sau 7 năm mưa giông và khép lại Hồ sơ số 01.", EPILOGUE
 
 
+CAESAR_CIPHERTEXT = "FXD KDP WDQJ WUHW"
+CAESAR_TARGET_SHIFT = 3
+
+
+def decode_caesar_cipher(shift):
+    """Giải mã dòng chữ sáp đỏ sau khung tranh bằng mật mã Caesar (Tin học 10: ord/chr/% 26)."""
+    try:
+        k = int(shift)
+    except (TypeError, ValueError):
+        return {
+            "solved": False,
+            "shift": 0,
+            "ciphertext": CAESAR_CIPHERTEXT,
+            "decoded": CAESAR_CIPHERTEXT,
+            "message": "Độ dịch chuyển k phải là một số nguyên từ -13 đến +13.",
+        }
+
+    k_mod = k % 26
+    chars = []
+    for ch in CAESAR_CIPHERTEXT:
+        if "A" <= ch <= "Z":
+            chars.append(chr((ord(ch) - 65 - k_mod) % 26 + 65))
+        else:
+            chars.append(ch)
+    decoded = "".join(chars)
+    solved = decoded == "CUA HAM TANG TRET"
+    if solved:
+        msg = (
+            "Giải mã thành công bằng Python (k = 3): 'FXD KDP WDQJ WUHW' → 'CUA HAM TANG TRET' "
+            "(CỬA HẦM TẦNG TRỆT). Chính bé Thiên An đã khắc gợi ý này bằng sáp đỏ — khóa hầm kho tầng trệt chính là nơi 7 năm trước xảy ra biến cố!"
+        )
+    else:
+        msg = (
+            f"Với bước dịch k = {k}, công thức chr((ord(ch) - 65 - {k}) % 26 + 65) ra '{decoded}' (chưa có nghĩa). "
+            "Gợi ý: Đếm số tiếng gõ kính trong đêm mưa (3 tiếng) rồi xoay đúng k = 3!"
+        )
+    return {
+        "solved": solved,
+        "evidence_id": "C1" if solved else None,
+        "shift": k,
+        "ciphertext": CAESAR_CIPHERTEXT,
+        "decoded": decoded,
+        "formula": f"chr((ord(ch) - 65 - {k}) % 26 + 65)",
+        "message": msg,
+    }
+
+
+def verify_audio_filter(freq_hz, denoise):
+    """Lọc nhiễu số (Bandpass + SNR bằng math.exp/math.log10) trên băng ghi âm 21:15 của ông Phúc."""
+    try:
+        f = float(freq_hz)
+        d = float(denoise)
+    except (TypeError, ValueError):
+        return {
+            "solved": False,
+            "clarity": 0,
+            "snr_db": -12.0,
+            "message": "Tham số tần số (Hz) và độ khử nhiễu (%) không hợp lệ.",
+        }
+
+    target_f = 820.0
+    target_d = 75.0
+    # Mô hình suy hao Gaussian theo sai lệch tần số & ngưỡng khử nhiễu
+    freq_score = math.exp(-((f - target_f) ** 2) / (2.0 * (150.0 ** 2)))
+    denoise_score = math.exp(-((d - target_d) ** 2) / (2.0 * (16.0 ** 2)))
+    clarity = int(round(100.0 * (0.62 * freq_score + 0.38 * denoise_score)))
+    snr_db = round(-8.0 + 26.0 * (clarity / 100.0), 1)
+    solved = (760.0 <= f <= 880.0) and (68.0 <= d <= 84.0)
+
+    if solved:
+        transcript = [
+            {"time": "21:14:52", "src": "LOA BLUETOOTH (820Hz)", "text": "[Cốc... Cốc... Cốc...] — Tín hiệu lặp đều đặn 0.42 giây/nhịp, có tiếng rè màng loa nhựa phát từ dưới gầm giường, KHÔNG phải tiếng gõ cửa kính thật!"},
+            {"time": "21:15:08", "src": "ÔNG HỒ VĂN PHÚC", "text": "“…An ơi… ông mở cửa rồi đây… Lần này ông nghe thấy con gõ rồi… Ông không để con ở một mình trong bóng tối nữa đâu…”"},
+            {"time": "21:15:24", "src": "PHÂN TÍCH PHÁP Y", "text": "Tiếng hộp nhạc bé An khẽ vang lên rồi tắt lịm. Ông lão đã tắt thở trong tình thương cháu chứ không phải nỗi sợ hãi mà kẻ thủ ác dàn dựng."},
+        ]
+        msg = (
+            f"Lọc nhiễu thành công (Độ rõ {clarity}%, SNR +{snr_db} dB tại {int(round(f))}Hz)! "
+            "Bằng chứng âm thanh A1 xác nhận 3 tiếng gõ kính phát ra từ loa Bluetooth gầm giường — và ghi lại lời trăn trối xé lòng của ông Phúc."
+        )
+    else:
+        transcript = []
+        hints = []
+        if f < 760:
+            hints.append("tần số lọc đang quá trầm (lẫn ù mưa 50Hz — tăng lên vùng giọng nói ~800–850Hz)")
+        elif f > 880:
+            hints.append("tần số lọc đang quá chói (lẫn rít loa — giảm về vùng ~800–850Hz)")
+        if d < 68:
+            hints.append("khử nhiễu còn yếu (tăng lên khoảng 70–80%)")
+        elif d > 84:
+            hints.append("khử nhiễu quá mạnh làm méo giọng nói (hạ về khoảng 70–80%)")
+        msg = f"Độ rõ hiện tại: {clarity}% (SNR {snr_db:+.1f} dB) — chưa đủ tách giọng nói: " + "; ".join(hints) + "."
+
+    return {
+        "solved": solved,
+        "evidence_id": "A1" if solved else None,
+        "freq_hz": int(round(f)),
+        "denoise": int(round(d)),
+        "clarity": clarity,
+        "snr_db": snr_db,
+        "transcript": transcript,
+        "message": msg,
+    }
+
+
 def python_rule_hint(progress):
     """Trợ lý gợi ý thông minh bằng luật if/elif Python dựa trên tiến độ thật."""
     hotspots = set(progress.get("hotspots") or [])
+    caesar_ok = bool(progress.get("caesar_solved"))
     py_audit = bool(progress.get("python_audit"))
     py_decode = bool(progress.get("python_decode"))
     reconstructed = bool(progress.get("reconstructed"))
+    audio_ok = bool(progress.get("audio_tuned"))
     timeline_ok = bool(progress.get("timeline_solved"))
     pin_ok = bool(progress.get("pin_unlocked"))
     links = set(progress.get("links") or [])
 
     if len(hotspots) < 3:
         return "Bước tiếp theo: Vào Tab 01 · Soi Hiện Trường, rê kính lúp UV trên 2 ảnh pháp y để thu đủ 3 vật chứng (ngăn Chủ Nhật, mép hóa đơn và dấu vết rợn người dưới chân giường tầng 2)."
+    if not caesar_ok:
+        return "Bước tiếp theo: Ngay cuối Chặng 1 (Tab 01), xoay Vòng Mật Mã Caesar (ord/chr % 26) về bước dịch đúng bằng số tiếng gõ kính trong đêm (k = 3) để giải dòng sáp đỏ sau khung tranh bé An."
     if not py_audit:
         return "Bước tiếp theo: Vào Tab 02 · Biên Dịch Python, sửa & biên dịch điều kiện if (`gd['nguoi_nhan'] == 'Gia Hưng' and gd['co_phieu_nhap_kho'] == False`) để phanh phui 9 lệnh rút ruột 1,8 tỷ."
     if not py_decode:
@@ -679,12 +795,14 @@ def python_rule_hint(progress):
     if not timeline_ok:
         return "Bước tiếp theo: Ở cuối Tab 02, gắn cờ đúng 2 mốc Camera trái ngược với lời khai trong đêm mưa (Bà Lan 14:04 và xe Quốc Anh 21:46)."
     if not reconstructed:
-        return "Bước tiếp theo: Mở Tab 03 · Điện Thoại Simulacra, ghép lại 3 mảnh tin nhắn tống tiền bị vỡ bám theo lời cầu xin của Bà Lan lúc 20:17."
+        return "Bước tiếp theo: Mở Tab 03 · Điện Thoại Vỡ, ghép lại 3 mảnh tin nhắn tống tiền bị vỡ bám theo lời cầu xin của Bà Lan lúc 20:17."
     if not pin_ok:
-        return "Bước tiếp theo: Nhập mã PIN 4 chữ số vừa giải từ Python (cũng là ngày định mệnh của bé Thiên An trong Hộp thư thoại 18:20) vào tab Ghi chú PIN trên Điện thoại Simulacra."
+        return "Bước tiếp theo: Nhập mã PIN 4 chữ số vừa giải từ Python (cũng là ngày định mệnh của bé Thiên An trong Hộp thư thoại 18:20) vào tab Ghi chú PIN trên Điện thoại Vỡ."
+    if not audio_ok:
+        return "Bước tiếp theo: Mở tab 'Băng 21:15' trên Điện thoại Vỡ, kéo bộ lọc tần số về dải giọng nói ~820 Hz và khử nhiễu ~75% để trích xuất đoạn ghi âm cuối cùng của ông Phúc!"
     if len(links) < 3:
         return "Bước tiếp theo: Vào Tab 04 · Bảng Dây Đỏ để nối đủ 3 cặp tài liệu mâu thuẫn vạch trần màn kịch ma ám."
-    return "Bạn đã nắm đủ mọi chứng cứ thép! Vào Tab 05 · Hỏi Cung AI, đặt bằng chứng P1 hoặc PY2 lên bàn ép Nguyễn Thị Hạnh sụp đổ, rồi nộp Phiếu Kết Luận Phá Án."
+    return "Bạn đã nắm đủ mọi chứng cứ thép! Vào Tab 05 · Hỏi Cung AI, đặt bằng chứng P1, A1 hoặc PY2 lên bàn ép Nguyễn Thị Hạnh sụp đổ, rồi nộp Phiếu Kết Luận Phá Án."
 
 
 # ---------------------------------------------------------------------------
@@ -703,6 +821,10 @@ def build_gemini_prompt(suspect_id, clues, links, presented_clue=""):
         elif cid in HOTSPOT_MAP:
             sp = HOTSPOT_MAP[cid]
             clue_lines.append(f"- [{sp['id']}] {sp['title']}: {sp['detail']}")
+        elif cid == "C1":
+            clue_lines.append("- [C1] Giải mã mật mã Caesar (k=3) dòng sáp đỏ sau tranh bé An: 'CUA HAM TANG TRET' (Cửa hầm tầng trệt).")
+        elif cid == "A1":
+            clue_lines.append("- [A1] Lọc nhiễu băng ghi âm 21:15 tại 820Hz: 3 tiếng gõ kính phát ra từ loa Bluetooth gầm giường (đều 0.42s), kèm lời gọi cháu xé lòng của ông Phúc.")
         elif cid == "P0":
             clue_lines.append("- [P0] Tin nhắn khôi phục từ 0907 334 417 dọa rút 80 triệu mổ tim của bé Nhi để ép bà Lan đổi viên K8 và đặt loa gõ kính dưới gầm giường.")
         elif cid == "T1":
@@ -722,6 +844,14 @@ def build_gemini_prompt(suspect_id, clues, links, presented_clue=""):
         presented_text = (
             "ĐIỀU TRA VIÊN VỪA ĐẶT BẰNG CHỨNG THÉP LÊN BÀN: [P1] Tin nhắn mật ngày 02/04 của Hạnh gửi Quốc Anh "
             "thú nhận đã thấy TỜ TRANH SÁP ĐỎ của bé Thiên An, sợ lộ chuyện khóa cửa hầm kho tầng trệt 7 năm trước nên dàn dựng tiếng gõ kính & dấu chân bé An để giết ông Phúc."
+        )
+    elif presented_clue == "A1":
+        presented_text = (
+            "ĐIỀU TRA VIÊN VỪA PHÁT BĂNG GHI ÂM ĐÃ LỌC NHIỄU LÚC 21:15: [A1] Tần số 820Hz vạch trần 3 tiếng gõ kính phát ra từ chiếc loa Bluetooth dưới gầm giường, và ghi trọn lời ông Phúc gọi tên bé Thiên An trước khi trút hơi thở cuối."
+        )
+    elif presented_clue == "C1":
+        presented_text = (
+            "ĐIỀU TRA VIÊN VỪA ĐẶT BỨC TRANH SÁP ĐỎ ĐÃ GIẢI MÃ CAESAR LÊN BÀN: [C1] Dòng mật mã sáp đỏ giải ra 'CUA HAM TANG TRET' — chỉ thẳng vào hầm kho tầng trệt nơi bé Thiên An biến mất 7 năm trước."
         )
     elif presented_clue == "PY1":
         presented_text = (
@@ -870,11 +1000,13 @@ class Default(WorkerEntrypoint):
         routes = {
             "/api/case": "GET",
             "/api/inspect": "POST",
+            "/api/caesar": "POST",
             "/api/python-audit": "POST",
             "/api/python-decode": "POST",
             "/api/reconstruct": "POST",
             "/api/timeline": "POST",
             "/api/decrypt": "POST",
+            "/api/audio-tune": "POST",
             "/api/connect": "POST",
             "/api/hint": "POST",
             "/api/ask": "POST",
@@ -909,6 +1041,26 @@ class Default(WorkerEntrypoint):
                     "result": "FOUND" if ok else "MISS",
                 },
             })
+
+        # Câu đố 1B (Tin học 10): Mật mã Caesar ord()/chr()/% 26 sau khung tranh bé An
+        if path == "/api/caesar":
+            res = decode_caesar_cipher(data.get("shift", 0))
+            res["python_trace"] = {
+                "function": f"decode_caesar_cipher(k={res.get('shift', 0)})",
+                "concepts": "ord(), chr(), modulo (% 26), for loop",
+                "result": "C1 (CUA HAM TANG TRET)" if res["solved"] else f"SHIFT_{res.get('shift', 0)}",
+            }
+            return reply(res)
+
+        # Câu đố 3C (Xử lý tín hiệu số Python): Lọc tần số & khử nhiễu băng ghi âm 21:15
+        if path == "/api/audio-tune":
+            res = verify_audio_filter(data.get("freq_hz", 400), data.get("denoise", 20))
+            res["python_trace"] = {
+                "function": f"verify_audio_filter({res.get('freq_hz', 0)}Hz, {res.get('denoise', 0)}%)",
+                "concepts": "math.exp(), Gaussian DSP, SNR (dB)",
+                "result": f"A1 ({res.get('clarity', 0)}%)" if res["solved"] else f"CLARITY_{res.get('clarity', 0)}%",
+            }
+            return reply(res)
 
         # Câu đố Tin học 10-11 (A): Biên dịch AST biểu thức Python & chạy vòng lặp for trên 12 dòng SAO_KE
         if path == "/api/python-audit":
@@ -1121,7 +1273,7 @@ class Default(WorkerEntrypoint):
                         presented_clue=presented_clue,
                     )
                     if answer:
-                        pressure = "cracking" if presented_clue in {"S2", "S3", "S5", "S6", "P0", "T1", "P1", "F1", "F2", "F3", "PY1", "PY2"} else "tense"
+                        pressure = "cracking" if presented_clue in {"S2", "S3", "S5", "S6", "P0", "T1", "P1", "F1", "F2", "F3", "PY1", "PY2", "C1", "A1"} else "tense"
                         return reply({
                             "answer": answer,
                             "mode": "gemini",

@@ -525,16 +525,22 @@
       }, 17000);
     }
 
-    // Tiếng 3 nhịp gõ kính xa xăm bất chợt khi người chơi đang mải đọc hồ sơ trong đêm
+    // Tiếng 3 nhịp gõ kính & bước chân ướt 3D Stereo (trái → phải) bất chợt khi đọc hồ sơ đêm
+    var eerieBeat = 0;
     setInterval(function () {
       if (!jumpscareEnabled || scareActive || document.hidden) return;
       if ($('#introCurtain')) return;
-      if (window.NoirSound && window.NoirSound.glassKnocks) {
-        window.NoirSound.glassKnocks();
+      eerieBeat++;
+      if (window.NoirSound) {
+        if (eerieBeat % 2 === 1 && window.NoirSound.glassKnocks) {
+          window.NoirSound.glassKnocks();
+        } else if (window.NoirSound.footstepsSpatial) {
+          window.NoirSound.footstepsSpatial();
+        }
       }
       document.body.classList.add('lights-flicker');
       setTimeout(function () { document.body.classList.remove('lights-flicker'); }, 900);
-    }, 62000);
+    }, 56000);
   }
 
   global.NoirFX = {

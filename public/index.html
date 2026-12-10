@@ -169,9 +169,42 @@
 
           <div class="section-sep"></div>
 
+          <!-- MINIGAME 1B: VÒNG XOAY MẬT MÃ CAESAR (TIN HỌC 10 · ord / chr / % 26) -->
+          <section class="caesar-card" id="caesarSection" aria-label="Vòng xoay mật mã Caesar sau khung tranh bé An">
+            <div class="caesar-wheel-col">
+              <canvas id="caesarWheelCanvas" class="caesar-canvas" width="248" height="248" aria-label="Vòng xoay mật mã Caesar 26 chữ cái"></canvas>
+            </div>
+            <div class="caesar-ctrl-col">
+              <p class="kicker">CÂU ĐỐ 1B · TIN HỌC 10 · MẬT MÃ CAESAR (ord / chr / % 26)</p>
+              <h3>Giải dòng chữ sáp đỏ sau khung tranh bé Thiên An</h3>
+              <p class="py-desc">
+                Mặt sau tờ tranh sáp đỏ (<code>F3</code>) khắc dòng mã bí ẩn: <code class="cipher-raw">FXD KDP WDQJ WUHW</code>.
+                Xoay đĩa đồng để dịch ngược bảng chữ cái ASCII bằng công thức Python <code>chr((ord(ch) - 65 - k) % 26 + 65)</code> — gợi ý: bước dịch <code>k</code> đúng bằng số tiếng gõ kính trong đêm mưa!
+              </p>
+
+              <div class="caesar-preview-box">
+                <div>
+                  <span class="caesar-lbl">BẢN GIẢI MÃ TẠM THỜI (k = <b id="caesarShiftVal">0</b>)</span>
+                  <div id="caesarPreviewText" class="caesar-decoded">FXD KDP WDQJ WUHW</div>
+                </div>
+                <code id="caesarFormulaText" class="caesar-formula">chr((ord(ch) - 65 - 0) % 26 + 65)</code>
+              </div>
+
+              <div class="caesar-controls">
+                <button type="button" class="btn-chip" id="caesarDecBtn" aria-label="Giảm bước dịch">−1</button>
+                <input type="range" id="caesarRange" class="caesar-range" min="-13" max="13" value="0" aria-label="Bước dịch Caesar k">
+                <button type="button" class="btn-chip" id="caesarIncBtn" aria-label="Tăng bước dịch">+1</button>
+                <button type="button" class="btn btn-primary btn-sm" id="verifyCaesarBtn">Xác nhận bằng Python →</button>
+              </div>
+              <div id="caesarFeedback" class="py-output"><span class="muted">Xoay đĩa đồng rồi bấm xác nhận để máy chủ Python chạy thuật toán Caesar &amp; mở khóa Chặng 2!</span></div>
+            </div>
+          </section>
+
+          <div class="section-sep"></div>
+
           <div class="puzzle-head">
             <div>
-              <p class="kicker">KHO TÀI LIỆU LƯU TRỮ (6 BIÊN BẢN · ẢNH RIÊNG TỪNG TÀI LIỆU)</p>
+              <p class="kicker">KHO TÀI LIỆU LƯU TRỮ (6 BIÊN BẢN · MỞ NIÊM PHONG THEO CHẶNG)</p>
               <h3>Đọc hồ sơ gốc để đối chiếu thời gian, hóa đơn &amp; số điện thoại</h3>
             </div>
           </div>
@@ -343,19 +376,23 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
                 <button type="button" class="papp-btn active" data-papp="restore">Khôi phục</button>
                 <button type="button" class="papp-btn" data-papp="calls">Thoại &amp; Zalo</button>
                 <button type="button" class="papp-btn" data-papp="vault">Ghi chú PIN</button>
+                <button type="button" class="papp-btn" data-papp="tuner">Băng 21:15</button>
               </div>
               <div class="phone-screen" id="phoneScreen"></div>
             </div>
 
             <aside class="phone-brief">
-              <p class="kicker">CÂU ĐỐ 03 &amp; 04 · PHÁP Y KỸ THUẬT SỐ (SIMULACRA)</p>
-              <h3>Hai manh mối quyết định nằm trong bộ nhớ bị xóa</h3>
+              <p class="kicker">CÂU ĐỐ 03, 04 &amp; 05 · PHÁP Y KỸ THUẬT SỐ &amp; LỌC ÂM</p>
+              <h3>Ba manh mối quyết định nằm trong chiếc điện thoại rơi</h3>
               <ol class="brief-steps">
                 <li>
-                  <strong>Khôi phục tin nhắn vỡ (P0):</strong> Trong tab <em>Khôi phục</em>, bấm chọn lần lượt 3 mảnh dữ liệu bị xáo trộn để ghép lại đoạn chat giữa <code>0907 334 417</code> và Chị Lan theo đúng mạch câu hỏi cố định lúc <code>20:17</code>.
+                  <strong>Khôi phục tin nhắn vỡ (P0):</strong> Trong tab <em>Khôi phục</em>, bấm chọn lần lượt 3 mảnh dữ liệu bị xáo trộn để ghép lại đoạn chat tống tiền bám theo mốc cố định lúc <code>20:17</code>.
                 </li>
                 <li>
-                  <strong>Giải mã Ghi chú khóa PIN (P1):</strong> Mở tab <em>Thoại &amp; Zalo</em> đọc bản gỡ băng Hộp thư thoại của Luật sư Minh (<code>18:20</code>) hoặc xem <code>TL-04</code> để lấy ngày/tháng công chứng (<code>DDMM</code>), rồi nhập 4 chữ số vào tab <em>Ghi chú PIN</em>.
+                  <strong>Giải mã Ghi chú khóa PIN (P1):</strong> Nghe Hộp thư thoại <code>18:20</code> hoặc lấy mã PIN từ kết quả Python <code>PY2</code> rồi nhập 4 chữ số vào tab <em>Ghi chú PIN</em>.
+                </li>
+                <li>
+                  <strong>Lọc tần số Băng Ghi Âm 21:15 (A1):</strong> Mở tab <em>Băng 21:15</em>, kéo bộ lọc Bandpass &amp; Khử nhiễu trực tiếp trên máy đo sóng âm để tách giọng ông Phúc và chứng minh 3 tiếng gõ kính phát ra từ loa Bluetooth!
                 </li>
               </ol>
 
@@ -590,47 +627,99 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
         <button type="button" class="icon-close" data-close="infoModal" aria-label="Đóng">✕</button>
       </div>
 
+      <div class="arch-strip" aria-label="Kiến trúc hệ thống 3 tầng">
+        <div class="arch-node">
+          <span>TẦNG 1 · TRÌNH DUYỆT</span>
+          <strong>HTML5 · CSS3 · Canvas2D · Web Audio 3D</strong>
+          <small>Lưu tiến độ &amp; Gemini Key vào <code>localStorage</code></small>
+        </div>
+        <div class="arch-arrow" aria-hidden="true">⇄</div>
+        <div class="arch-node">
+          <span>TẦNG 2 · CLOUDFLARE PYTHON WORKER</span>
+          <strong><code>src/entry.py</code> + <code>src/case_data.py</code></strong>
+          <small>Biên dịch <code>ast.parse()</code> · Logic 10 minigame · Bảo mật đáp án</small>
+        </div>
+        <div class="arch-arrow" aria-hidden="true">⇄</div>
+        <div class="arch-node">
+          <span>TẦNG 3 · TRÍ TUỆ NHÂN TẠO (AI)</span>
+          <strong>Google Gemini API + Python TF-IDF Cosine</strong>
+          <small>System Prompt nhập vai + Trợ lý pháp y + Tự dự phòng 100%</small>
+        </div>
+      </div>
+
       <div class="viva-grid">
         <div class="viva-item">
           <h4>1. Tin học lớp 10–11 áp dụng ngay trong manh mối &amp; code ở đâu?</h4>
           <p>
-            Áp dụng trực tiếp vào manh mối (Tab 02) lẫn backend <code>src/entry.py</code>:
-            <strong>Kiểm toán sao kê</strong> bằng <code>for</code> + <code>if/and</code> &amp; truy vấn SQL lớp 11 (<code>run_ledger_audit</code>),
-            <strong>đổi nhị phân 8-bit → ASCII</strong> &amp; <strong>cắt/đảo xâu <code>[::-1]</code></strong> lớp 10 (<code>check_python_decode</code>),
+            Toàn bộ 10 minigame chạy bằng Python thật trong <code>src/entry.py</code>:
+            <strong>Mật mã Caesar</strong> <code>ord()/chr()/% 26</code> (<code>decode_caesar_cipher</code>),
+            <strong>Kiểm toán sao kê</strong> bằng <code>ast.parse()</code> + <code>for/if/and</code> &amp; SQL lớp 11 (<code>run_ledger_audit</code>),
+            <strong>Nhị phân 8-bit → ASCII</strong> &amp; <strong>slicing <code>[::-1]</code></strong> (<code>check_python_decode</code>),
+            <strong>Lọc nhiễu sóng âm DSP</strong> bằng <code>math.exp()</code> (<code>verify_audio_filter</code>),
             <code>list</code> Simulacra, <code>set</code> Camera, <code>frozenset</code> Dây Đỏ, và giao tập hợp <code>&amp;</code> phá án.
           </p>
         </div>
         <div class="viva-item">
-          <h4>2. Chatbot AI tích hợp như thế nào?</h4>
+          <h4>2. Chatbot AI tích hợp như thế nào &amp; an toàn ra sao?</h4>
           <p>
-            Hàm <code>build_gemini_prompt()</code> ghép hồ sơ tâm lý nghi phạm, chứng cứ đã tìm và quy tắc chống tiết lộ vào System Prompt rồi gọi Google Gemini REST API (<code>call_gemini_api</code>).
-            Ngoài ra còn có <strong>Trợ Lý Pháp Y AI</strong> (<code>/api/hint</code>) và dự phòng <strong>Python TF-IDF + Cosine</strong> (<code>tfidf_answer</code>).
+            <code>build_gemini_prompt()</code> ghép hồ sơ tâm lý 4 nhân vật, chứng cứ đã mở khóa và quy tắc chống tiết lộ vào System Prompt gửi lên Google Gemini REST API.
+            Nếu không có API Key, bộ <strong>Python TF-IDF + Cosine</strong> (<code>tfidf_answer</code>) tự động tiếp quản. Code người chơi chạy qua <code>ast.parse()</code> whitelist, tuyệt đối không dùng <code>eval()</code>.
           </p>
         </div>
         <div class="viva-item">
           <h4>3. Thông tin lưu vào nằm ở đâu?</h4>
           <p>
-            <strong>Cốt truyện, 5 câu đố &amp; đáp án mật</strong> lưu ở phía máy chủ Python tại <code>src/case_data.py</code> (trình duyệt không xem lén được mã PIN hay đáp án).
-            <strong>Tiến độ chơi &amp; Gemini API Key</strong> lưu cục bộ trên trình duyệt bằng <code>localStorage</code> (<code>hs01_progress_v3</code>, <code>hs01_gemini_v1</code>).
+            <strong>Cốt truyện, 10 câu đố &amp; đáp án mật (PIN 1404, thủ phạm)</strong> nằm ở phía máy chủ Python tại <code>src/case_data.py</code> (không lộ trên trình duyệt).
+            <strong>Tiến độ chơi, ghi chú Sổ tay &amp; Gemini API Key</strong> lưu cục bộ bằng <code>localStorage</code> (<code>hs01_progress_v3</code>, <code>hs01_gemini_v1</code>).
           </p>
         </div>
         <div class="viva-item">
           <h4>4. Muốn điều chỉnh trang web sửa tệp nào?</h4>
           <p>
-            Sửa nội dung vụ án/câu đố: <code>src/case_data.py</code>. Sửa luật Python &amp; Prompt AI: <code>src/entry.py</code>.
-            Sửa giao diện Dark Mode/font chữ: <code>public/style.css</code> &amp; <code>public/game.css</code>.
-            Sửa tranh vẽ cọ Canvas2D: <code>public/art.js</code>.
+            Sửa cốt truyện/dữ liệu: <code>src/case_data.py</code> · Sửa thuật toán Python &amp; Prompt AI: <code>src/entry.py</code> ·
+            Sửa giao diện/font chữ: <code>public/style.css</code> &amp; <code>public/game.css</code> ·
+            Sửa đồ họa Canvas2D: <code>public/art.js</code> · Sửa âm thanh Web Audio 3D: <code>public/sound.js</code>.
           </p>
+        </div>
+      </div>
+
+      <div class="rubric-wrap">
+        <div class="trace-head">
+          <strong>BẢNG ÁNH XẠ CHƯƠNG TRÌNH TIN HỌC LỚP 10–11 → MÃ NGUỒN THẬT</strong>
+          <span>(10 chủ đề chuẩn SGK)</span>
+        </div>
+        <div class="rubric-table-scroll">
+          <table class="rubric-table">
+            <thead>
+              <tr>
+                <th>Chủ đề Tin học 10–11 / AI</th>
+                <th>Minigame trên Web</th>
+                <th>Hàm Python trong <code>src/entry.py</code></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Kiểu từ điển (<code>dict</code>), tra cứu O(1)</td><td>Chặng 1A · Soi kính lúp UV</td><td><code>check_hotspot()</code></td></tr>
+              <tr><td>Bảng mã ASCII (<code>ord</code>, <code>chr</code>, <code>% 26</code>)</td><td>Chặng 1B · Vòng xoay Caesar</td><td><code>decode_caesar_cipher()</code></td></tr>
+              <tr><td>Cây cú pháp AST, <code>for</code>, <code>if/and</code> &amp; SQL <code>WHERE</code></td><td>Chặng 2A · Kiểm toán 12 sao kê</td><td><code>safe_compile_ast()</code> + <code>run_ledger_audit()</code></td></tr>
+              <tr><td>Hệ nhị phân 8-bit &amp; cắt đảo xâu <code>[::-1]</code></td><td>Chặng 2B · Giải mã log văn phòng</td><td><code>check_python_decode()</code></td></tr>
+              <tr><td>Tập hợp (<code>set</code>), phép so sánh &amp; hiệu tập hợp</td><td>Chặng 2C · Đối chiếu Camera</td><td><code>check_timeline_lies()</code></td></tr>
+              <tr><td>Danh sách (<code>list</code>) &amp; kiểm tra thứ tự phần tử</td><td>Chặng 3A · Khôi phục chat Simulacra</td><td><code>reconstruct_message()</code></td></tr>
+              <tr><td>Xử lý chuỗi &amp; biểu thức chính quy (<code>re.sub</code>)</td><td>Chặng 3B · Mở khóa PIN 4 số</td><td><code>decrypt_phone_note()</code></td></tr>
+              <tr><td>Toán học số hóa &amp; lọc tín hiệu (<code>math.exp</code>)</td><td>Chặng 3C · Máy lọc băng 21:15</td><td><code>verify_audio_filter()</code></td></tr>
+              <tr><td>Tập hợp bất biến (<code>frozenset</code>) &amp; giao <code>&amp;</code></td><td>Chặng 3D &amp; 3E · Dây đỏ &amp; Phá án</td><td><code>check_connection()</code> + <code>evaluate_verdict()</code></td></tr>
+              <tr><td>Trí tuệ nhân tạo AI (Prompt Engineering &amp; TF-IDF)</td><td>Chặng 3E · Hỏi cung &amp; Trợ lý AI</td><td><code>build_gemini_prompt()</code> + <code>tfidf_answer()</code></td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
       <div class="trace-box">
         <div class="trace-head">
           <strong>NHẬT KÝ HÀM PYTHON VỪA CHẠY TRỰC TIẾP TỪ MÁY CHỦ</strong>
-          <span>(Chứng minh trực quan khi cô kiểm tra)</span>
+          <button type="button" class="btn-chip btn-chip-teal" id="exportReportBtn">Tải Báo Cáo Bảo Vệ (.JSON) ↓</button>
         </div>
         <div id="pythonTraceLog" class="trace-log">
-          <div class="trace-empty">Hãy thử bấm soi hiện trường, biên dịch Python AST, nối dây đỏ, khôi phục tin nhắn hoặc hỏi cung — tên hàm Python &amp; cấu trúc dữ liệu vừa chạy sẽ hiện ngay tại đây.</div>
+          <div class="trace-empty">Hãy thử bấm soi hiện trường, xoay Caesar, biên dịch Python AST, lọc băng 21:15, nối dây đỏ hoặc hỏi cung — tên hàm Python &amp; cấu trúc dữ liệu vừa chạy sẽ hiện ngay tại đây.</div>
         </div>
       </div>
     </div>

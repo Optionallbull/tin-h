@@ -1521,6 +1521,176 @@
     }
   }
 
+  /* ------------------------------------------------------------------------
+     VÒNG XOAY MẬT MÃ CAESAR BẰNG ĐỒNG CỔ (TIN HỌC 10 · ord / chr / % 26)
+     ------------------------------------------------------------------------ */
+  function drawCipherWheel(canvas, shift, solved) {
+    if (!canvas) return;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    var w = canvas.width, h = canvas.height;
+    var cx = w * 0.5, cy = h * 0.5;
+    var R = Math.min(w, h) * 0.44;
+    var k = ((Number(shift) || 0) % 26 + 26) % 26;
+    var alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Nền đen obsidian + quầng sáng UV/đồng cổ
+    var bg = ctx.createRadialGradient(cx, cy, 12, cx, cy, R * 1.18);
+    bg.addColorStop(0, solved ? 'rgba(62, 207, 178, 0.20)' : 'rgba(210, 152, 72, 0.16)');
+    bg.addColorStop(1, 'rgba(6, 7, 10, 0.96)');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Vòng ngoài cố định (bản mã sáp đỏ)
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fillStyle = '#141114';
+    ctx.fill();
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = solved ? '#3ecfb2' : '#c9934c';
+    ctx.stroke();
+
+    // Vòng trong xoay (bản giải mã)
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.72, 0, Math.PI * 2);
+    ctx.fillStyle = '#0c0e13';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = solved ? 'rgba(62, 207, 178, 0.75)' : 'rgba(229, 77, 66, 0.65)';
+    ctx.stroke();
+
+    // Tâm chốt đồng
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.36, 0, Math.PI * 2);
+    ctx.fillStyle = '#181414';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(236, 224, 205, 0.28)';
+    ctx.stroke();
+
+    ctx.font = '700 12px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (var i = 0; i < 26; i++) {
+      var ang = (i / 26) * Math.PI * 2 - Math.PI / 2;
+      var chOut = alpha[i];
+      var isKey = (chOut === 'F' || chOut === 'X' || chOut === 'D');
+
+      // Vạch chia nhỏ
+      ctx.strokeStyle = isKey ? 'rgba(229, 77, 66, 0.75)' : 'rgba(236, 224, 205, 0.16)';
+      ctx.lineWidth = isKey ? 1.8 : 1;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(ang) * (R * 0.72), cy + Math.sin(ang) * (R * 0.72));
+      ctx.lineTo(cx + Math.cos(ang) * R, cy + Math.sin(ang) * R);
+      ctx.stroke();
+
+      // Chữ vòng ngoài (bản mã)
+      var ox = cx + Math.cos(ang) * (R * 0.86);
+      var oy = cy + Math.sin(ang) * (R * 0.86);
+      ctx.fillStyle = isKey ? '#ff6a5c' : '#e6dac8';
+      ctx.fillText(chOut, ox, oy);
+
+      // Chữ vòng trong (đã dịch ngược k bước)
+      var decIdx = (i - k + 26) % 26;
+      var ix = cx + Math.cos(ang) * (R * 0.56);
+      var iy = cy + Math.sin(ang) * (R * 0.56);
+      ctx.fillStyle = solved ? '#49e6c6' : (isKey ? '#f2ba68' : '#8ea4b5');
+      ctx.fillText(alpha[decIdx], ix, iy);
+    }
+
+    // Nhãn trung tâm hiển thị bước dịch k
+    ctx.fillStyle = solved ? '#49e6c6' : '#f2ba68';
+    ctx.font = '700 22px "IBM Plex Mono", monospace';
+    ctx.fillText('k = ' + (Number(shift) || 0), cx, cy - 7);
+    ctx.fillStyle = 'rgba(232, 223, 210, 0.72)';
+    ctx.font = '600 10px "IBM Plex Mono", monospace';
+    ctx.fillText(solved ? 'ĐÃ GIẢI MÃ' : 'MOD 26', cx, cy + 14);
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------------------
+     DAO ĐỘNG KÝ PHÁP Y BĂNG GHI ÂM 21:15 (OSCILLOSCOPE + FFT SPECTRUM)
+     ------------------------------------------------------------------------ */
+  function drawAudioSpectrum(canvas, freqHz, denoise, clarity, phase) {
+    if (!canvas) return;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    var w = canvas.width, h = canvas.height;
+    var cNorm = Math.max(0, Math.min(1, (Number(clarity) || 0) / 100));
+    var f = Number(freqHz) || 400;
+    var ph = Number(phase) || 0;
+
+    ctx.fillStyle = '#07090d';
+    ctx.fillRect(0, 0, w, h);
+
+    // Lưới máy đo tần số
+    ctx.strokeStyle = 'rgba(72, 212, 184, 0.10)';
+    ctx.lineWidth = 1;
+    for (var gx = 0; gx < w; gx += 32) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+    }
+    for (var gy = 0; gy < h; gy += 24) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+    }
+
+    // Vùng dải thông Bandpass màu xanh ngọc ứng với thanh trượt tần số (200..2000Hz)
+    var bandX = ((f - 200) / 1800) * w;
+    var bandW = Math.max(36, 110 * (1 - (Number(denoise) || 20) / 145));
+    ctx.fillStyle = cNorm >= 0.85 ? 'rgba(62, 207, 178, 0.16)' : 'rgba(229, 77, 66, 0.14)';
+    ctx.fillRect(bandX - bandW * 0.5, 0, bandW, h);
+    ctx.strokeStyle = cNorm >= 0.85 ? 'rgba(62, 207, 178, 0.65)' : 'rgba(242, 186, 104, 0.55)';
+    ctx.beginPath();
+    ctx.moveTo(bandX, 0); ctx.lineTo(bandX, h);
+    ctx.stroke();
+
+    // Cột phổ FFT phía dưới
+    var bars = 36;
+    var barW = w / bars;
+    for (var i = 0; i < bars; i++) {
+      var barFreq = 200 + (i / bars) * 1800;
+      var voicePeak = Math.exp(-Math.pow(barFreq - 820, 2) / (2 * 130 * 130));
+      var noiseAmt = (1 - cNorm * 0.85) * (0.25 + 0.65 * Math.abs(Math.sin(i * 3.7 + ph * 2.1)));
+      var amp = Math.min(1, voicePeak * (0.35 + cNorm * 0.65) + noiseAmt * 0.55);
+      var bh = amp * (h * 0.38);
+      ctx.fillStyle = Math.abs(barFreq - 820) < 120
+        ? 'rgba(62, 207, 178, 0.52)'
+        : 'rgba(229, 77, 66, 0.28)';
+      ctx.fillRect(i * barW + 2, h - bh, barW - 4, bh);
+    }
+
+    // Sóng âm thời gian thực (từ nhiễu đỏ hỗn loạn → sóng giọng nói xanh rõ nét)
+    ctx.beginPath();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = cNorm >= 0.85 ? '#49e6c6' : (cNorm >= 0.55 ? '#f2ba68' : '#ff5548');
+    var mid = h * 0.44;
+    for (var x = 0; x <= w; x += 3) {
+      var t = x / w;
+      var voiceWave = Math.sin(t * 28 + ph) * 16 * Math.sin(t * Math.PI) +
+                      Math.sin(t * 62 - ph * 1.4) * 7 * cNorm;
+      // 3 xung gõ kính đều đặn từ loa Bluetooth khi độ rõ cao
+      var knockPulse = (Math.abs(t - 0.25) < 0.025 || Math.abs(t - 0.5) < 0.025 || Math.abs(t - 0.75) < 0.025)
+        ? Math.sin(t * 240) * 24 * cNorm
+        : 0;
+      var staticJitter = (Math.sin(x * 1.9 + ph * 7.3) + Math.cos(x * 0.7 - ph * 4.1)) * 15 * (1 - cNorm * 0.9);
+      var y = mid + voiceWave + knockPulse + staticJitter;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Nhãn HUD góc
+    ctx.fillStyle = 'rgba(236, 228, 214, 0.82)';
+    ctx.font = '600 10px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('BANDPASS: ' + Math.round(f) + ' Hz  |  DENOISE: ' + Math.round(denoise) + '%', 8, 15);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = cNorm >= 0.85 ? '#49e6c6' : '#f2ba68';
+    ctx.fillText('CLARITY: ' + Math.round(clarity) + '%', w - 8, 15);
+  }
+
   global.DossierArt = {
     startHeroLoop: startHeroLoop,
     startHeroOverlay: startHeroOverlay,
@@ -1534,6 +1704,8 @@
     startPolygraph: startPolygraph,
     drawAstTree: drawAstTree,
     renderJumpscareFrame: renderJumpscareFrame,
+    drawCipherWheel: drawCipherWheel,
+    drawAudioSpectrum: drawAudioSpectrum,
     installBrushTextures: installBrushTextures,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

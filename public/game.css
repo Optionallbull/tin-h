@@ -2317,3 +2317,250 @@ body.lights-flicker {
   .chapter-bar { grid-template-columns: 1fr; }
   .settings-row { flex-direction: column; align-items: flex-start; }
 }
+
+/* ==========================================================================
+   MINIGAME 1B (VÒNG XOAY CAESAR), MINIGAME 3C (MÁY LỌC BĂNG 21:15) & RUBRIC GPA 10
+   ========================================================================== */
+.caesar-card {
+  display: grid;
+  grid-template-columns: 268px 1fr;
+  gap: 22px;
+  align-items: center;
+  padding: 20px 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: linear-gradient(155deg, rgba(16, 13, 15, 0.94), rgba(9, 11, 15, 0.96));
+  position: relative;
+}
+.caesar-wheel-col {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.caesar-canvas {
+  width: 248px;
+  height: 248px;
+  border-radius: 50%;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 28px rgba(201, 147, 76, 0.14);
+}
+.caesar-ctrl-col h3 {
+  margin: 4px 0 8px;
+  font-family: var(--f-display);
+  font-size: 24px;
+  font-weight: 600;
+}
+.cipher-raw {
+  color: #ff7e74;
+  letter-spacing: 0.1em;
+}
+.caesar-preview-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  margin: 12px 0;
+  border: 1px solid rgba(201, 147, 76, 0.35);
+  border-radius: 3px;
+  background: rgba(6, 7, 10, 0.84);
+}
+.caesar-lbl {
+  display: block;
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.caesar-decoded {
+  margin-top: 4px;
+  font-family: var(--f-mono);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #f4e6cf;
+}
+.caesar-decoded.is-solved {
+  color: #49e6c6;
+  text-shadow: 0 0 14px rgba(73, 230, 198, 0.45);
+}
+.caesar-formula {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--teal);
+  padding: 5px 8px;
+  border-radius: 3px;
+  background: rgba(73, 197, 182, 0.08);
+  border: 1px solid rgba(73, 197, 182, 0.25);
+}
+.caesar-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.caesar-range {
+  flex: 1;
+  min-width: 150px;
+  accent-color: #d89b48;
+  cursor: pointer;
+}
+
+/* Máy lọc tần số băng ghi âm 21:15 trong Điện Thoại Vỡ */
+.tuner-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tuner-canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+  border: 1px solid rgba(73, 197, 182, 0.34);
+  background: #07090d;
+  display: block;
+}
+.tuner-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: rgba(8, 10, 14, 0.78);
+}
+.tuner-slider-top {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: #d8e2e6;
+}
+.tuner-slider-row input[type="range"] {
+  width: 100%;
+  accent-color: #49c5b6;
+  cursor: pointer;
+}
+.tuner-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tuner-actions .btn { flex: 1; }
+.tuner-transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 4px;
+}
+.tuner-line {
+  padding: 8px 10px;
+  border-left: 3px solid var(--teal);
+  background: rgba(11, 20, 22, 0.85);
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #e3eceb;
+}
+.tuner-line.is-emotional {
+  border-left-color: #e5473d;
+  background: rgba(28, 11, 13, 0.88);
+  color: #ffe9e6;
+  font-style: italic;
+}
+.tuner-line strong {
+  display: block;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--teal);
+  font-style: normal;
+  margin-bottom: 3px;
+}
+.tuner-line.is-emotional strong { color: #ff8e86; }
+
+/* Kiến trúc 3 tầng & Bảng ánh xạ SGK Tin học 10–11 trong Modal Đề bài */
+.arch-strip {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.arch-node {
+  padding: 11px 12px;
+  border: 1px solid rgba(73, 197, 182, 0.32);
+  border-radius: 3px;
+  background: rgba(8, 12, 16, 0.86);
+}
+.arch-node span {
+  display: block;
+  font-family: var(--f-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: var(--teal);
+  margin-bottom: 4px;
+}
+.arch-node strong {
+  display: block;
+  font-size: 12.5px;
+  color: #f4f1ea;
+  margin-bottom: 3px;
+}
+.arch-node small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.arch-arrow {
+  font-family: var(--f-mono);
+  font-size: 16px;
+  color: var(--teal);
+  text-align: center;
+}
+.rubric-wrap {
+  margin-top: 14px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: rgba(7, 9, 12, 0.82);
+  padding: 12px 14px;
+}
+.rubric-table-scroll {
+  overflow-x: auto;
+  margin-top: 8px;
+}
+.rubric-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.rubric-table th,
+.rubric-table td {
+  padding: 7px 9px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.rubric-table th {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--teal);
+  background: rgba(73, 197, 182, 0.07);
+}
+.rubric-table td { color: #d6dce0; }
+.rubric-table td code {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: #ffd39b;
+}
+
+@media (max-width: 820px) {
+  .caesar-card { grid-template-columns: 1fr; }
+  .arch-strip { grid-template-columns: 1fr; }
+  .arch-arrow { transform: rotate(90deg); }
+}
+
