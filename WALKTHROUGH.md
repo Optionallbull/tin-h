@@ -56,20 +56,21 @@ Rê chuột (kính lúp phóng đại 1.85x + đèn UV) qua 2 bức ảnh phòng
 ## 3. Chặng 2 — Dữ Liệu & Camera (Tab 02)
 Mục tiêu Chặng 2: Hoàn thành **4/4** (`PY1`, `PY2`, `PY3`, `T1`) để mở khóa **Tab 03 (Điện Thoại Vỡ)**.
 
-### Bước 2A: Trình biên dịch Python AST lọc 12 dòng `SAO_KE` (`PY1` · Tin học 11: `for`, `if/and`, SQL `WHERE`)
-- Đoạn code mặc định đang sai (`"Thép Miền Nam"`, `or`, `True`).
-- Sửa dòng điều kiện `if` thành **đúng cú pháp Python** sau:
-  ```python
-  gd["nguoi_nhan"] == "Gia Hưng" and gd["co_phieu_nhap_kho"] == False
-  ```
-  *(Mẹo trình diễn cho cô xem: có thể bấm nút **`Chế độ: Từng dòng (Debug)`** để bước qua từng dòng `for` trong 12 bản ghi, và xem **Đồ thị cây cú pháp Python AST** vẽ trực tiếp từ `ast.parse()`!)*
-- Bấm **`Biên dịch & Chạy Python (AST) →`**:
-  - Kết quả: **9 giao dịch khớp · Tổng `1800` triệu (`1,8 tỷ`)**, kèm câu SQL tương đương:  
-    `SELECT SUM(so_tien) FROM SAO_KE WHERE nguoi_nhan = 'Gia Hưng' AND co_phieu_nhap_kho = FALSE;`
+### Bước 2A: Kiểm toán bảng sao kê 12 giao dịch `SAO_KE` (`PY1` · Tin học 11: `for`, `if/and`, SQL `WHERE`)
+- Ngay trong khung **PY1** có sẵn bảng **Sổ sao kê tháng 03–04 (12 lệnh)**. Quan sát bảng sẽ thấy **Gia Hưng** có tới 10 lệnh × 200tr, trong đó **9 lệnh Không phiếu** (= `1.800 triệu` = `1,8 tỷ`) và 1 lệnh `GD-09` hợp lệ (Có phiếu).
+- Ở **Bộ lọc trực quan (mặc định)**, chọn đúng 3 ô sau (thanh xem trước Python & SQL ở dưới sẽ tự cập nhật theo):
+  1. **Đối tác nhận (`nguoi_nhan`):** `Gia Hưng`
+  2. **Kết hợp điều kiện:** `VÀ — đồng thời (and)` *(để loại dòng hợp lệ `GD-09`)*
+  3. **Phiếu nhập kho:** `Không phiếu (False)`
+- *(Hoặc bấm **`</> Tự gõ code Python`** nếu muốn tự nhập biểu thức `gd["nguoi_nhan"] == "Gia Hưng" and gd["co_phieu_nhap_kho"] == False` trực tiếp cho máy chủ `ast.parse()`!)*
+- Bấm **`Quét sổ sao kê bằng Python →`** *(có thể bật `Chế độ: Từng dòng (Debug)` để quét chậm từng giao dịch)*:
+  - Thanh tiến độ chạy thẳng lên **`1.800 / 1.800 triệu`** (9/12 giao dịch khớp), kèm câu SQL tương đương:  
+    `SELECT ma_gd, so_tien FROM SAO_KE WHERE nguoi_nhan = 'Gia Hưng' AND co_phieu_nhap_kho = FALSE;`
   - Tự động mở niêm phong tài liệu **`TL-04`** (Di chúc mới) và **`TL-06`** (Email nội bộ 02/04).
 
 ### Bước 2B: Biên dịch 3 biểu thức Python giải mã nhị phân ASCII & Slicing (`PY2` · Tin học 10)
-- Biến sẵn trên server: `byte1 = "01001011"`, `byte2 = "00111000"`, `log_ma = "4041_HNAH_0141"`.
+- Biến sẵn trên server: `byte1 = "01001011"`, `byte2 = "00111000"`, `log_ma = "4041_HNAH_0141"` (xem thước cắt chỉ số ngay phía trên 3 ô nhập).
+- **Lưu ý:** Chỉ nhập **vế phải sau dấu `=`** (bấm nút **`✕`** cuối mỗi ô để xóa sạch trước khi nhập hoặc dán — nếu lỡ dán cả `tai_khoan = ...` hệ thống cũng tự nhận).
 - Nhập đúng 3 biểu thức Python:
   1. `ma_thuoc =` `chr(int(byte1, 2)) + chr(int(byte2, 2))` → **`"K8"`**
   2. `tai_khoan =` `log_ma[5:9][::-1]` → **`"HANH"`**

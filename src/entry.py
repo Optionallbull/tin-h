@@ -523,13 +523,18 @@ def check_python_decode(binary_drug="", sliced_account="", sliced_pin="", expr_d
     errors = []
 
     def eval_or_literal(expr, literal, label):
-        if str(expr or "").strip():
+        raw = str(expr or "").strip()
+        if raw:
+            # Nếu người chơi lỡ dán cả "tai_khoan = ..." hoặc "ma_thuoc = ..." thì tự bỏ vế trái
+            cleaned = re.sub(r"^\s*(?:ma_thuoc|tai_khoan|ma_pin|ngay_hen)\s*=\s*", "", raw)
             try:
-                tree, _ = safe_compile_ast(expr)
+                tree, _ = safe_compile_ast(cleaned)
                 val = _eval_ast_node(tree, env)
                 return str(val)
             except SyntaxError as exc:
-                errors.append(f"[{label}] SyntaxError: {exc.msg}.")
+                errors.append(
+                    f"[{label}] Sai cú pháp ({exc.msg}). Mẹo: bấm nút ✕ xóa sạch ô rồi nhập lại đúng biểu thức vế phải (kiểm tra đủ dấu ngoặc)."
+                )
                 return None
             except Exception as exc:
                 errors.append(f"[{label}] Lỗi chạy Python: {exc}")

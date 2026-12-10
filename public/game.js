@@ -184,7 +184,7 @@
     if (window.NoirFX && window.NoirFX.slamStamp) window.NoirFX.slamStamp(el, text, tone);
   }
 
-  var auditUseCode = true;
+  var auditUseCode = false;
   var auditStepMode = false;
   var stepState = { steps: [], idx: 0 };
   var vmState = { playing: false, progress: 0, timer: null };
@@ -1007,88 +1007,145 @@
   }
 
   var loopAnimTimer = null;
-  function paintLedgerStepRow(idx) {
+
+  function renderLedgerTable() {
+    var tbody = $('#ledgerTableBody');
+    if (!tbody || !state.caseData || !state.caseData.python_lab) return;
+    var rows = state.caseData.python_lab.ledger_preview || [];
+    tbody.innerHTML = rows.map(function (r, idx) {
+      var rcptBadge = r.co_phieu_nhap_kho
+        ? '<span class="rcpt-badge has">Có phiếu</span>'
+        : '<span class="rcpt-badge none">Không phiếu</span>';
+      return (
+        '<tr class="ledger-row" id="lrow-' + idx + '">' +
+          '<td class="mono"><strong>' + esc(r.ma_gd) + '</strong> <span class="muted">' + esc(r.ngay) + '</span></td>' +
+          '<td>' + esc(r.nguoi_nhan) + '</td>' +
+          '<td>' + rcptBadge + '</td>' +
+          '<td class="num mono">' + esc(r.so_tien) + 'tr</td>' +
+          '<td class="st"><span class="lrow-status" id="lstat-' + idx + '">—</span></td>' +
+        '</tr>'
+      );
+    }).join('');
+    updateLedgerTally(0, false);
+    var stepBar = $('#ledgerStepBar');
+    if (stepBar) stepBar.hidden = true;
+  }
+
+  function updateLedgerTally(amount, isExactTarget) {
+    var badge = $('#ledgerTallyBadge');
+    if (badge) {
+      badge.innerHTML = 'Đã lọc: <strong>' + amount.toLocaleString('vi-VN') + '</strong> / 1.800 triệu';
+      badge.className = 'ledger-tally' + (isExactTarget ? ' exact' : (amount > 1800 ? ' over' : ''));
+    }
+    var fill = $('#ledgerProgressFill');
+    if (fill) {
+      var pct = Math.min(100, Math.round((amount / 1800) * 100));
+      fill.style.width = pct + '%';
+      fill.className = 'ledger-progress-fill' + (isExactTarget ? ' exact' : (amount > 1800 ? ' over' : ''));
+    }
+  }
+
+  function updateAuditCodePreview() {
+    var recvEl = $('#pyRecv');
+    var opEl = $('#pyOp');
+    var rcptEl = $('#pyRcpt');
+    if (!recvEl || !opEl || !rcptEl) return;
+    var recv = recvEl.value;
+    var op = opEl.value;
+    var rcpt = rcptEl.value;
+    var expr = 'gd["nguoi_nhan"] == "' + recv + '" ' + op + ' gd["co_phieu_nhap_kho"] == ' + rcpt;
+    var sql = "SELECT ma_gd, so_tien FROM SAO_KE WHERE nguoi_nhan = '" + recv + "' " + op.toUpperCase() + ' co_phieu_nhap_kho = ' + rcpt.toUpperCase() + ';';
+    var livePy = $('#livePyExpr');
+    if (livePy) livePy.textContent = 'for gd in SAO_KE: if ' + expr + ':';
+    var liveSql = $('#liveSqlExpr');
+    if (liveSql) liveSql.textContent = sql;
+    var cCode = $('#pyCustomCode');
+    if (cCode && !auditUseCode) {
+      cCode.value = expr;
+      if (window.NoirFX && window.NoirFX.syncSyntaxMirrors) window.NoirFX.syncSyntaxMirrors();
+    }
+  }
+
+  function paintLedgerStepRow(idx, isSolvedFinal) {
     var st = stepState.steps[idx];
     if (!st) return;
     var row = $('#lrow-' + idx);
+    var stat = $('#lstat-' + idx);
     if (row) {
+      row.classList.remove('hit', 'skip');
       row.classList.add('scanning');
-      setTimeout(function (el, matched) {
+      setTimeout(function (el, stEl, matched) {
         el.classList.remove('scanning');
         el.classList.add(matched ? 'hit' : 'skip');
-      }, 110, row, st.matched);
+        if (stEl) {
+          stEl.textContent = matched ? '✓ Rút ruột' : 'Bỏ qua';
+          stEl.className = 'lrow-status ' + (matched ? 'hit' : 'skip');
+        }
+      }, 95, row, stat, st.matched);
     }
-    var cnt = $('#loopCounter');
-    if (cnt) cnt.textContent = 'tong_rut_ruot = ' + st.running_total + ' triệu';
+    var isFinal = idx === stepState.steps.length - 1;
+    updateLedgerTally(st.running_total, isFinal && isSolvedFinal);
     var insp = $('#loopInspectText');
     if (insp) {
       insp.textContent =
         'Dòng ' + (idx + 1) + '/' + stepState.steps.length + ': ' + st.ma_gd +
-        ' (' + st.nguoi_nhan + ', phiếu=' + (st.co_phieu_nhap_kho ? 'True' : 'False') +
-        ') → if = ' + (st.matched ? 'True (+' + st.so_tien + 'tr)' : 'False');
+        ' (' + st.nguoi_nhan + ', ' + (st.co_phieu_nhap_kho ? 'Có phiếu' : 'Không phiếu') +
+        ') → ' + (st.matched ? 'KHỚP (+' + st.so_tien + 'tr)' : 'Bỏ qua');
     }
   }
 
-  function animateLedgerSteps(steps) {
-    var box = $('#pyLoopVis');
-    if (!box || !steps || !steps.length) return;
+  function animateLedgerSteps(steps, isSolvedFinal) {
+    if (!steps || !steps.length) return;
     if (loopAnimTimer) { clearInterval(loopAnimTimer); loopAnimTimer = null; }
+    // Đảm bảo bảng đã có 12 dòng trước khi quét
+    if (!$('#lrow-0')) renderLedgerTable();
+    for (var i = 0; i < steps.length; i++) {
+      var r = $('#lrow-' + i);
+      var s = $('#lstat-' + i);
+      if (r) r.className = 'ledger-row';
+      if (s) { s.textContent = '—'; s.className = 'lrow-status'; }
+    }
+    updateLedgerTally(0, false);
     stepState = { steps: steps, idx: 0 };
-    box.hidden = false;
-    box.innerHTML =
-      (auditStepMode
-        ? '<div class="loop-step-bar">' +
-            '<span id="loopInspectText">Sẵn sàng chạy từng dòng (0/' + steps.length + ')</span>' +
-            '<button type="button" class="btn btn-primary btn-sm" id="nextStepBtn">Bước tiếp theo →</button>' +
-          '</div>'
-        : '') +
-      '<div class="loop-vis-head">' +
-        '<span>VÒNG LẶP: for gd in SAO_KE (' + steps.length + ' bản ghi)</span>' +
-        '<span id="loopCounter">tong_rut_ruot = 0 triệu</span>' +
-      '</div>' +
-      '<div class="loop-rows">' +
-        steps.map(function (st, idx) {
-          return (
-            '<div class="loop-row" id="lrow-' + idx + '">' +
-              '<span>' + esc(st.ma_gd) + ' · ' + esc(st.nguoi_nhan) + '</span>' +
-              '<span>' + (st.co_phieu_nhap_kho ? 'Có phiếu' : 'Không phiếu') + ' · ' + esc(st.so_tien) + 'tr</span>' +
-            '</div>'
-          );
-        }).join('') +
-      '</div>';
 
+    var stepBar = $('#ledgerStepBar');
     if (auditStepMode) {
+      if (stepBar) stepBar.hidden = false;
+      var insp = $('#loopInspectText');
+      if (insp) insp.textContent = 'Sẵn sàng quét từng dòng (0/' + steps.length + ')';
       var nextBtn = $('#nextStepBtn');
       if (nextBtn) {
-        nextBtn.addEventListener('click', function () {
+        nextBtn.disabled = false;
+        nextBtn.textContent = 'Quét dòng tiếp →';
+        nextBtn.onclick = function () {
           if (stepState.idx >= stepState.steps.length) return;
           sfx('typeTick');
-          paintLedgerStepRow(stepState.idx);
+          paintLedgerStepRow(stepState.idx, isSolvedFinal);
           stepState.idx++;
           if (stepState.idx >= stepState.steps.length) {
             nextBtn.textContent = '✓ Hoàn tất 12/12';
             nextBtn.disabled = true;
           }
-        });
+        };
       }
       return;
     }
 
+    if (stepBar) stepBar.hidden = true;
     loopAnimTimer = setInterval(function () {
       if (stepState.idx >= stepState.steps.length) {
         clearInterval(loopAnimTimer);
         loopAnimTimer = null;
         return;
       }
-      paintLedgerStepRow(stepState.idx);
+      paintLedgerStepRow(stepState.idx, isSolvedFinal);
       stepState.idx++;
-    }, 90);
+    }, 85);
   }
 
   async function submitPyAudit(ev) {
     ev.preventDefault();
     var out = $('#pyAuditOutput');
-    var graphWrap = $('#astGraphWrap');
     var payload = auditUseCode
       ? { code: $('#pyCustomCode').value }
       : { receiver: $('#pyRecv').value, operator: $('#pyOp').value, receipt_flag: $('#pyRcpt').value };
@@ -1099,26 +1156,20 @@
         sfx('compileErr');
         out.className = 'py-output err';
         out.innerHTML = '<strong>✕ Lỗi biên dịch Python (ast.parse):</strong><br><code>' + esc(res.syntax_error || res.message) + '</code>';
-        $('#pyLoopVis').hidden = true;
-        if (graphWrap) graphWrap.hidden = true;
         return;
       }
       sfx(res.solved ? 'compileOk' : 'compileErr');
       out.className = 'py-output ' + (res.solved ? 'ok' : 'err');
       out.innerHTML =
         '<strong>' + (res.solved ? '✓ ' : '✕ ') + esc(res.message) + '</strong>' +
-        '<code class="sql-line">AST đã biên dịch: ' + esc(res.ast_summary) + '  |  SQL: ' + esc(res.sql_equiv) + '</code>' +
-        '<div>Kết quả chạy vòng lặp: <strong>' + esc(res.count) + ' giao dịch khớp</strong> · Tổng: <strong>' + esc(res.total_million) + ' triệu</strong></div>';
-      if (graphWrap && res.ast_nodes && res.ast_nodes.length && window.DossierArt) {
-        graphWrap.hidden = false;
-        window.DossierArt.drawAstTree($('#astTreeCanvas'), res.ast_nodes);
-      }
-      animateLedgerSteps(res.steps || []);
+        '<div>Kết quả quét bảng: <strong>' + esc(res.count) + '/12 giao dịch khớp</strong> · Tổng tiền: <strong>' + Number(res.total_million || 0).toLocaleString('vi-VN') + ' triệu</strong></div>' +
+        '<code class="sql-line">SQL lớp 11 tương đương: ' + esc(res.sql_equiv) + '</code>';
+      animateLedgerSteps(res.steps || [], !!res.solved);
       if (res.solved) {
         state.progress.pythonAudit = true;
         persistProgress();
         renderDocSidebar();
-        stamp(out.closest('.py-card'), 'ĐÃ XÁC MINH · PY1', 'teal');
+        stamp(out.closest('.py-card'), 'ĐÃ KHOANH VÙNG · PY1', 'teal');
         if (isTabUnlocked('phone')) {
           toast('✓ Hoàn thành Chặng 2!', 'Đã mở niêm phong TL-04, TL-06 và mở khóa Tab 03: Điện Thoại Vỡ!', 'teal');
         } else {
@@ -2812,11 +2863,28 @@
       auditModeBtn.addEventListener('click', function () {
         sfx('pinKey');
         auditUseCode = !auditUseCode;
-        $('#auditCodeWrap').hidden = !auditUseCode;
-        $('#auditSelectWrap').hidden = auditUseCode;
-        auditModeBtn.textContent = auditUseCode ? 'Đổi sang chọn nhanh' : 'Đổi sang gõ code Python';
+        var codeWrap = $('#auditCodeWrap');
+        var selWrap = $('#auditSelectWrap');
+        var previewWrap = $('#auditLivePreview');
+        if (codeWrap) codeWrap.hidden = !auditUseCode;
+        if (selWrap) selWrap.hidden = auditUseCode;
+        if (previewWrap) previewWrap.hidden = auditUseCode;
+        auditModeBtn.textContent = auditUseCode ? '← Dùng bộ lọc trực quan' : '</> Tự gõ code Python';
+        if (auditUseCode && window.NoirFX && window.NoirFX.syncSyntaxMirrors) {
+          window.NoirFX.syncSyntaxMirrors();
+        }
       });
     }
+
+    ['#pyRecv', '#pyOp', '#pyRcpt'].forEach(function (sel) {
+      var el = $(sel);
+      if (el) {
+        el.addEventListener('change', function () {
+          sfx('pinKey');
+          updateAuditCodePreview();
+        });
+      }
+    });
 
     var stepModeBtn = $('#stepModeBtn');
     if (stepModeBtn) {
@@ -2824,7 +2892,7 @@
         sfx('pinKey');
         auditStepMode = !auditStepMode;
         stepModeBtn.setAttribute('aria-pressed', auditStepMode ? 'true' : 'false');
-        stepModeBtn.textContent = auditStepMode ? 'Chế độ: Từng dòng (Debug)' : 'Chế độ: Tự chạy';
+        stepModeBtn.textContent = auditStepMode ? 'Chế độ: Từng dòng (Debug)' : 'Chế độ: Tự quét';
       });
     }
 
@@ -2835,8 +2903,8 @@
         var out = $('#pyAuditOutput');
         out.className = 'py-output';
         out.innerHTML =
-          '<strong>Gợi ý cú pháp Python (Tin học 11):</strong> Dùng toán tử <code>and</code> để nối 2 điều kiện: đối tác phải là <code>"Gia Hưng"</code> và trạng thái phiếu nhập kho là <code>False</code> (viết hoa chữ F).<br>' +
-          '<code class="sql-line">Mẫu: gd["nguoi_nhan"] == "..." and gd["co_phieu_nhap_kho"] == False</code>';
+          '<strong>Gợi ý kiểm toán (Tin học 11):</strong> Quan sát bảng 12 giao dịch bên trên: công ty nào có tới 9 dòng <strong>Không phiếu</strong> × 200tr = 1.800tr? Lưu ý dòng <code>GD-09</code> của công ty đó <em>Có phiếu</em> hợp lệ — vì vậy phải kết hợp bằng <strong>VÀ (<code>and</code>)</strong> chứ không phải <code>or</code>!<br>' +
+          '<code class="sql-line">Mẫu code: gd["nguoi_nhan"] == "Gia Hưng" and gd["co_phieu_nhap_kho"] == False</code>';
       });
     }
 
@@ -2847,11 +2915,24 @@
         var out = $('#pyDecodeOutput');
         out.className = 'py-output';
         out.innerHTML =
-          '<strong>Gợi ý cú pháp Python (Tin học 10):</strong><br>' +
-          '<code class="sql-line">1) Ghép 2 byte nhị phân thành ASCII: chr(int(byte1, 2)) + chr(int(byte2, 2))</code>' +
-          '<code class="sql-line">2) Cắt xâu rồi đảo ngược bằng bước -1: log_ma[5:9][::-1]  và  log_ma[:4][::-1]</code>';
+          '<strong>Gợi ý cú pháp Python (Tin học 10) — Chỉ điền vế phải sau dấu <code>=</code>:</strong><br>' +
+          '<code class="sql-line">Ô 1 (ma_thuoc):  chr(int(byte1, 2)) + chr(int(byte2, 2))</code>' +
+          '<code class="sql-line">Ô 2 (tai_khoan): log_ma[5:9][::-1]</code>' +
+          '<code class="sql-line">Ô 3 (ma_pin):    log_ma[:4][::-1]</code>';
       });
     }
+
+    $$('.repl-clear-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        sfx('pinKey');
+        var target = document.getElementById(btn.dataset.clearTarget);
+        if (target) {
+          target.value = '';
+          target.focus();
+          if (window.NoirFX && window.NoirFX.syncSyntaxMirrors) window.NoirFX.syncSyntaxMirrors();
+        }
+      });
+    });
 
     var dlBtn = $('#downloadVictoryBtn');
     if (dlBtn) {
@@ -3016,6 +3097,7 @@
       if (sOut) { sOut.className = 'py-output'; sOut.innerHTML = '<span class="muted">Hoàn tất sắp xếp 5 mốc thời gian 14:04 → 21:46 để mở chứng cứ PY3.</span>'; }
       renderDocSidebar();
       openDocument('S1', true);
+      renderLedgerTable();
       renderSortList();
       renderTimeline();
       renderPhone();
@@ -3025,10 +3107,11 @@
       renderVerdictForm();
       var resBox = $('#verdictResult');
       if (resBox) resBox.hidden = true;
-      var loopVis = $('#pyLoopVis');
-      if (loopVis) loopVis.hidden = true;
-      var graphWrap = $('#astGraphWrap');
-      if (graphWrap) graphWrap.hidden = true;
+      var pyRecv = $('#pyRecv'), pyOp = $('#pyOp'), pyRcpt = $('#pyRcpt');
+      if (pyRecv) pyRecv.value = 'Thép Miền Nam';
+      if (pyOp) pyOp.value = 'or';
+      if (pyRcpt) pyRcpt.value = 'True';
+      updateAuditCodePreview();
       var cCode = $('#pyCustomCode');
       if (cCode) cCode.value = 'gd["nguoi_nhan"] == "Thép Miền Nam" or gd["co_phieu_nhap_kho"] == True';
       var eDrug = $('#exprDrug'), eAcc = $('#exprAcc'), ePin = $('#exprPin');
@@ -3037,7 +3120,7 @@
       if (ePin) ePin.value = 'log_ma[:4]';
       if (window.NoirFX) window.NoirFX.syncSyntaxMirrors();
       var pyOut1 = $('#pyAuditOutput');
-      if (pyOut1) { pyOut1.className = 'py-output'; pyOut1.innerHTML = '<span class="muted">Kết quả biên dịch AST, đồ thị cây AST, bộ đếm vòng lặp <code>for</code> từng dòng &amp; câu SQL lớp 11 sẽ hiện tại đây.</span>'; }
+      if (pyOut1) { pyOut1.className = 'py-output'; pyOut1.innerHTML = '<span class="muted">Chọn bộ lọc rồi bấm <strong>Quét sổ sao kê bằng Python</strong> — máy chủ sẽ biên dịch điều kiện bằng <code>ast.parse()</code> và tô sáng từng giao dịch khớp trực tiếp trên bảng!</span>'; }
       var pyOut2 = $('#pyDecodeOutput');
       if (pyOut2) { pyOut2.className = 'py-output'; pyOut2.innerHTML = '<span class="muted">Python trên server sẽ biên dịch bằng <code>ast.parse()</code> và in kết quả thật (<code>&gt;&gt;&gt;</code>) của từng biểu thức — mã PIN xuất ra dùng để mở Điện thoại Simulacra!</span>'; }
     });
@@ -3052,6 +3135,8 @@
       renderForensicScenes();
       renderCaesarWheel(state.progress.caesarSolved ? 3 : 0);
       openDocument(state.activeDocId, true);
+      renderLedgerTable();
+      updateAuditCodePreview();
       renderSortList();
       renderTimeline();
       renderPhone();

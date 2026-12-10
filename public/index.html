@@ -223,73 +223,109 @@
         <!-- TAB 02: TRÌNH BIÊN DỊCH PYTHON AST 10-11 & ĐỐI CHIẾU CAMERA -->
         <div class="tab-panel" id="panel-timeline" role="tabpanel" hidden>
           <div class="py-lab-grid">
-            <!-- BÀI PYTHON A: BIÊN DỊCH CODE PYTHON AST LỌC 12 DÒNG SAO_KE + VÒNG LẶP ĐỘNG -->
-            <section class="py-card" aria-label="Trình biên dịch Python lọc sao kê">
+            <!-- BÀI PYTHON A: BẢNG SAO KÊ PHÁP Y 12 GIAO DỊCH + BỘ LỌC PYTHON (IF / AND) & SQL LỚP 11 -->
+            <section class="py-card py-card-ledger" aria-label="Kiểm toán sổ sách bằng bộ lọc Python">
               <div class="py-card-head">
                 <div class="py-head-row">
-                  <p class="kicker">TRÌNH BIÊN DỊCH PYTHON (AST) · FOR, IF &amp; SQL LỚP 11</p>
-                  <button type="button" class="mode-toggle" id="auditModeToggle">Đổi sang chọn nhanh</button>
+                  <p class="kicker">KIỂM TOÁN SỔ SÁCH · PYTHON FOR / IF &amp; SQL LỚP 11</p>
+                  <button type="button" class="mode-toggle" id="auditModeToggle">&lt;/&gt; Tự gõ code Python</button>
                 </div>
-                <h3>Sửa lỗi &amp; biên dịch điều kiện <code>if</code> lọc 9 lệnh rút ruột 1,8 tỷ</h3>
+                <h3>Khoanh vùng 1,8 tỷ bị rút ruột trong bảng sao kê <code>SAO_KE</code></h3>
               </div>
               <p class="py-desc">
-                Đoạn code bên dưới đang viết sai đối tác và toán tử logic. Hãy sửa lại điều kiện Python để lọc đúng các giao dịch sang <code>"Gia Hưng"</code> <strong>và</strong> <code>co_phieu_nhap_kho == False</code>, rồi bấm chạy — máy chủ Python sẽ biên dịch bằng <code>ast.parse()</code> và chạy từng dòng!
+                Kế toán báo đại lý bị rút ruột đúng <strong>1.800 triệu (1,8 tỷ)</strong> qua các lệnh chuyển tiền <strong>không có phiếu nhập kho</strong> cho một công ty ma. Hãy quan sát bảng 12 giao dịch bên dưới để phát hiện đối tác khả nghi, rồi thiết lập bộ lọc Python <code>if</code> để quét đúng khoản tiền thất thoát!
               </p>
 
+              <!-- BẢNG SAO KÊ 12 GIAO DỊCH HIỂN THỊ TRỰC QUAN NGAY TỪ ĐẦU -->
+              <div class="ledger-panel" id="ledgerPanel">
+                <div class="ledger-panel-head">
+                  <span class="ledger-title">SỔ SAO KÊ THÁNG 03–04 (12 LỆNH)</span>
+                  <span class="ledger-tally" id="ledgerTallyBadge">Đã lọc: <strong>0</strong> / 1.800 triệu</span>
+                </div>
+                <div class="ledger-progress" aria-hidden="true">
+                  <div class="ledger-progress-fill" id="ledgerProgressFill"></div>
+                </div>
+                <div id="ledgerStepBar" class="loop-step-bar" hidden>
+                  <span id="loopInspectText">Sẵn sàng quét từng dòng (0/12)</span>
+                  <button type="button" class="btn btn-primary btn-sm" id="nextStepBtn">Quét dòng tiếp →</button>
+                </div>
+                <div class="ledger-table-wrap">
+                  <table class="ledger-table" aria-label="Bảng sao kê 12 giao dịch SAO_KE">
+                    <thead>
+                      <tr>
+                        <th>Mã · Ngày</th>
+                        <th>Đối tác nhận</th>
+                        <th>Phiếu kho</th>
+                        <th class="num">Số tiền</th>
+                        <th class="st">Kết quả</th>
+                      </tr>
+                    </thead>
+                    <tbody id="ledgerTableBody">
+                      <tr><td colspan="5" class="muted">Đang tải 12 giao dịch từ máy chủ Python...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
               <form id="pyAuditForm" class="code-workbench">
-                <pre class="code-line">tong_rut_ruot = 0
+                <!-- CHẾ ĐỘ BỘ LỌC TRỰC QUAN (MẶC ĐỊNH — DỄ HIỂU NGAY) -->
+                <div id="auditSelectWrap" class="filter-builder">
+                  <label class="filter-chip">
+                    <span class="filter-label">1. Đối tác nhận (<code>nguoi_nhan</code>)</span>
+                    <select id="pyRecv" aria-label="Chọn đối tác nhận">
+                      <option value="Thép Miền Nam">Thép Miền Nam</option>
+                      <option value="Gia Hưng">Gia Hưng</option>
+                      <option value="Xi Măng Hà Tiên">Xi Măng Hà Tiên</option>
+                    </select>
+                  </label>
+                  <label class="filter-chip">
+                    <span class="filter-label">2. Kết hợp điều kiện</span>
+                    <select id="pyOp" aria-label="Chọn toán tử logic">
+                      <option value="or">HOẶC (or)</option>
+                      <option value="and">VÀ — đồng thời (and)</option>
+                    </select>
+                  </label>
+                  <label class="filter-chip">
+                    <span class="filter-label">3. Phiếu nhập kho</span>
+                    <select id="pyRcpt" aria-label="Chọn trạng thái phiếu nhập kho">
+                      <option value="True">Có phiếu (True)</option>
+                      <option value="False">Không phiếu (False)</option>
+                    </select>
+                  </label>
+                </div>
+
+                <!-- BẢN XEM TRƯỚC CODE PYTHON + SQL TỰ ĐỘNG CẬP NHẬT -->
+                <div id="auditLivePreview" class="live-code-preview">
+                  <div><span class="lcp-tag">Python</span> <code id="livePyExpr">for gd in SAO_KE: if gd["nguoi_nhan"] == "Thép Miền Nam" or gd["co_phieu_nhap_kho"] == True:</code></div>
+                  <div><span class="lcp-tag sql">SQL 11</span> <code id="liveSqlExpr">SELECT ma_gd, so_tien FROM SAO_KE WHERE nguoi_nhan = 'Thép Miền Nam' OR co_phieu_nhap_kho = TRUE;</code></div>
+                </div>
+
+                <!-- CHẾ ĐỘ TỰ GÕ CODE PYTHON NÂNG CAO (TÙY CHỌN) -->
+                <div id="auditCodeWrap" class="code-editor-box" hidden>
+                  <pre class="code-line">tong_rut_ruot = 0
 for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
-
-                <!-- CHẾ ĐỘ GÕ CODE THẬT (MẶC ĐỊNH · TÔ MÀU CÚ PHÁP LIVE) -->
-                <div id="auditCodeWrap" class="code-editor-row">
-                  <code>    if </code>
-                  <div class="py-code-wrap">
-                    <div class="py-code-mirror" aria-hidden="true"></div>
-                    <input id="pyCustomCode" type="text" class="code-input" spellcheck="false" autocomplete="off"
-                      value='gd["nguoi_nhan"] == "Thép Miền Nam" or gd["co_phieu_nhap_kho"] == True'>
+                  <div class="code-editor-row">
+                    <code>    if </code>
+                    <div class="py-code-wrap">
+                      <div class="py-code-mirror" aria-hidden="true"></div>
+                      <input id="pyCustomCode" type="text" class="code-input" spellcheck="false" autocomplete="off"
+                        value='gd["nguoi_nhan"] == "Thép Miền Nam" or gd["co_phieu_nhap_kho"] == True'>
+                    </div>
+                    <code>:</code>
                   </div>
-                  <code>:</code>
+                  <pre class="code-line">        tong_rut_ruot += gd["so_tien"]</pre>
                 </div>
 
-                <!-- CHẾ ĐỘ CHỌN NHANH (TÙY CHỌN) -->
-                <div id="auditSelectWrap" class="code-if-row" hidden>
-                  <code>    if gd["nguoi_nhan"] ==</code>
-                  <select id="pyRecv" aria-label="Chọn người nhận">
-                    <option value="Thép Miền Nam">"Thép Miền Nam"</option>
-                    <option value="Gia Hưng">"Gia Hưng"</option>
-                    <option value="Xi Măng Hà Tiên">"Xi Măng Hà Tiên"</option>
-                  </select>
-                  <select id="pyOp" aria-label="Chọn toán tử logic">
-                    <option value="or">or</option>
-                    <option value="and">and</option>
-                  </select>
-                  <code>gd["co_phieu_nhap_kho"] ==</code>
-                  <select id="pyRcpt" aria-label="Chọn trạng thái phiếu nhập kho">
-                    <option value="True">True</option>
-                    <option value="False">False</option>
-                  </select>
-                  <code>:</code>
-                </div>
-
-                <pre class="code-line">        tong_rut_ruot += gd["so_tien"]</pre>
                 <div class="workbench-actions">
-                  <button type="submit" class="btn btn-primary btn-sm">Biên dịch &amp; Chạy Python (AST) →</button>
-                  <button type="button" class="mode-toggle" id="stepModeBtn" aria-pressed="false">Chế độ: Tự chạy</button>
-                  <button type="button" class="btn-text" id="fillAuditHintBtn">Gợi ý cú pháp</button>
+                  <button type="submit" class="btn btn-primary btn-sm">Quét sổ sao kê bằng Python →</button>
+                  <button type="button" class="mode-toggle" id="stepModeBtn" aria-pressed="false">Chế độ: Tự quét</button>
+                  <button type="button" class="btn-text" id="fillAuditHintBtn">Gợi ý logic</button>
                 </div>
               </form>
 
               <div id="pyAuditOutput" class="py-output">
-                <span class="muted">Kết quả biên dịch AST, đồ thị cây AST, bộ đếm vòng lặp <code>for</code> từng dòng &amp; câu SQL lớp 11 sẽ hiện tại đây.</span>
+                <span class="muted">Chọn bộ lọc rồi bấm <strong>Quét sổ sao kê bằng Python</strong> — máy chủ sẽ biên dịch điều kiện bằng <code>ast.parse()</code> và tô sáng từng giao dịch khớp trực tiếp trên bảng!</span>
               </div>
-              <div id="astGraphWrap" class="ast-graph-wrap" hidden>
-                <div class="ast-graph-head">
-                  <span>ĐỒ THỊ CÂY CÚ PHÁP PYTHON AST (THẬT TỪ <code>ast.parse()</code>)</span>
-                  <span class="ast-legend"><i>đỏ: toán tử</i> · <i>xanh: so sánh</i> · <i>vàng: truy cập []</i></span>
-                </div>
-                <canvas id="astTreeCanvas" class="ast-canvas" width="620" height="170"></canvas>
-              </div>
-              <div id="pyLoopVis" class="loop-vis" hidden></div>
             </section>
 
             <!-- BÀI PYTHON B: BIÊN DỊCH BIỂU THỨC PYTHON GIẢI MÃ NHỊ PHÂN ASCII & CẮT ĐẢO XÂU -->
@@ -302,8 +338,17 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
                 <h3>Viết &amp; biên dịch 3 biểu thức Python giải mã dấu vết văn phòng</h3>
               </div>
               <p class="py-desc">
-                Biến có sẵn trong bộ nhớ máy chủ Python: <code>byte1 = "01001011"</code>, <code>byte2 = "00111000"</code> và <code>log_ma = "4041_HNAH_0141"</code>. Sửa 3 biểu thức đang thiếu dưới đây rồi bấm biên dịch!
+                Biến có sẵn trên máy chủ Python: <code>byte1 = "01001011"</code>, <code>byte2 = "00111000"</code> và <code>log_ma = "4041_HNAH_0141"</code>. Chỉ cần nhập <strong>vế phải sau dấu =</strong> (có thể bấm nút <code>✕</code> để xóa sạch ô trước khi nhập hoặc dán).
               </p>
+
+              <!-- THƯỚC CHỈ SỐ CẮT XÂU TRỰC QUAN -->
+              <div class="slice-ruler" aria-label="Minh họa chỉ số chuỗi log_ma">
+                <span class="sr-seg"><em>log_ma[:4]</em><b>4041</b><small>đảo → mã PIN</small></span>
+                <span class="sr-sep">_</span>
+                <span class="sr-seg"><em>log_ma[5:9]</em><b>HNAH</b><small>đảo → tài khoản</small></span>
+                <span class="sr-sep">_</span>
+                <span class="sr-seg"><em>log_ma[10:]</em><b>0141</b><small>đảo → 14:10</small></span>
+              </div>
 
               <div class="ascii-strip">
                 <span>Hàm cho phép:</span>
@@ -314,30 +359,33 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
               </div>
 
               <form id="pyDecodeForm" class="code-workbench">
-                <label class="repl-row">
-                  <code>ma_thuoc =</code>
+                <div class="repl-row">
+                  <label for="exprDrug"><code>ma_thuoc =</code></label>
                   <div class="py-code-wrap">
                     <div class="py-code-mirror" aria-hidden="true"></div>
                     <input id="exprDrug" type="text" class="code-input" spellcheck="false" autocomplete="off"
-                      value="chr(int(byte1, 2))">
+                      value="chr(int(byte1, 2))" placeholder="chr(int(byte1, 2)) + chr(int(byte2, 2))">
                   </div>
-                </label>
-                <label class="repl-row">
-                  <code>tai_khoan =</code>
+                  <button type="button" class="repl-clear-btn" data-clear-target="exprDrug" title="Xóa sạch ô này" aria-label="Xóa ô ma_thuoc">✕</button>
+                </div>
+                <div class="repl-row">
+                  <label for="exprAcc"><code>tai_khoan =</code></label>
                   <div class="py-code-wrap">
                     <div class="py-code-mirror" aria-hidden="true"></div>
                     <input id="exprAcc" type="text" class="code-input" spellcheck="false" autocomplete="off"
-                      value="log_ma[5:9]">
+                      value="log_ma[5:9]" placeholder="log_ma[5:9][::-1]">
                   </div>
-                </label>
-                <label class="repl-row">
-                  <code>ma_pin =</code>
+                  <button type="button" class="repl-clear-btn" data-clear-target="exprAcc" title="Xóa sạch ô này" aria-label="Xóa ô tai_khoan">✕</button>
+                </div>
+                <div class="repl-row">
+                  <label for="exprPin"><code>ma_pin =</code></label>
                   <div class="py-code-wrap">
                     <div class="py-code-mirror" aria-hidden="true"></div>
                     <input id="exprPin" type="text" class="code-input" spellcheck="false" autocomplete="off"
-                      value="log_ma[:4]">
+                      value="log_ma[:4]" placeholder="log_ma[:4][::-1]">
                   </div>
-                </label>
+                  <button type="button" class="repl-clear-btn" data-clear-target="exprPin" title="Xóa sạch ô này" aria-label="Xóa ô ma_pin">✕</button>
+                </div>
                 <button type="submit" class="btn btn-primary btn-sm">Biên dịch &amp; Chạy 3 lệnh Python →</button>
               </form>
 
