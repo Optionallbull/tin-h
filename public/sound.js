@@ -702,5 +702,33 @@
       });
       global.__hsTuner = null;
     },
+    objectionSlam: function () {
+      // Cú đập bàn thẩm vấn kiểu Ace Attorney Noir + hợp âm đồng sắc lẹm
+      tone(110, 0.28, 'sine', 0.52, 34);
+      noiseBurst(0.14, 'bandpass', 620, 140, 0.36);
+      setTimeout(function () {
+        tone(587.33, 0.24, 'sawtooth', 0.14, 560);
+        tone(880.0, 0.28, 'triangle', 0.16);
+      }, 45);
+      setTimeout(function () {
+        tone(2093, 0.22, 'sine', 0.12);
+      }, 120);
+    },
+    cellarDrip: function () {
+      // Giọt nước nhỏ vang trong hầm kho tối ẩm
+      tone(1320, 0.085, 'sine', 0.09, 640);
+      setTimeout(function () { tone(880, 0.06, 'sine', 0.04, 520); }, 95);
+    },
+    sortTone: function (idx) {
+      var scale = [329.63, 392.0, 440.0, 523.25, 659.25, 783.99];
+      var f = scale[Math.abs(Number(idx) || 0) % scale.length];
+      tone(f, 0.075, 'triangle', 0.13);
+    },
+    dawnChime: function () {
+      // Chuông bình minh 05:30 dịu ấm khi khép lại vụ án
+      [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+        setTimeout(function () { tone(f, 0.9, 'sine', 0.09); }, i * 190);
+      });
+    },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

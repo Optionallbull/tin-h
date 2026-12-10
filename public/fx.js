@@ -543,6 +543,19 @@
     }, 56000);
   }
 
+  function triggerObjectionFlash(label) {
+    var existing = $('#objectionBanner');
+    if (existing) existing.remove();
+    var el = document.createElement('div');
+    el.id = 'objectionBanner';
+    el.className = 'objection-banner';
+    el.innerHTML = '<span>⚡ ' + String(label || 'PHẢN BÁC!!') + '</span>';
+    document.body.appendChild(el);
+    document.body.classList.add('micro-shake');
+    setTimeout(function () { document.body.classList.remove('micro-shake'); }, 280);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 880);
+  }
+
   global.NoirFX = {
     init: function (opts) {
       opts = opts || {};
@@ -571,5 +584,6 @@
     },
     triggerJumpscare: triggerJumpscare,
     triggerSubliminalFlash: triggerSubliminalFlash,
+    triggerObjectionFlash: triggerObjectionFlash,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

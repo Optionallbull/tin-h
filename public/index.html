@@ -55,6 +55,7 @@
       </a>
 
       <div class="topbar-actions">
+        <span class="shift-clock-pill" id="shiftClock" title="Đồng hồ ca trực đêm 14/04 (03:14 → 05:30 bình minh)">03:14</span>
         <span class="stage-pill" id="headerStagePill">CHẶNG 1 / 3</span>
         <button type="button" class="btn-chip" id="openNotebookBtn" title="Sổ Tay Thám Tử (phím N)">
           Sổ tay <b id="notebookCount" class="nb-count">0</b>
@@ -348,6 +349,27 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
 
           <div class="section-sep"></div>
 
+          <!-- MINIGAME 2D: THUẬT TOÁN SẮP XẾP NỔI BỌT BUBBLE SORT O(n^2) (TIN HỌC 11 · PY3) -->
+          <section class="sort-card" id="sortSection" aria-label="Thuật toán sắp xếp nổi bọt Bubble Sort Tin học 11">
+            <div class="puzzle-head" style="margin-bottom:10px">
+              <div>
+                <p class="kicker">TIN HỌC 11 · THUẬT TOÁN SẮP XẾP NỔI BỌT (BUBBLE SORT · O(n²))</p>
+                <h3>Sắp xếp lại 5 mốc nhật ký đêm 13/04 bị xáo trộn theo thứ tự tăng dần</h3>
+              </div>
+              <div class="sort-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="verifyManualSortBtn">Kiểm tra tay</button>
+                <button type="button" class="btn btn-primary btn-sm" id="runBubbleSortBtn">▶ Chạy Bubble Sort (Python) →</button>
+              </div>
+            </div>
+            <p class="py-desc">
+              Bấm nút <code>⇄</code> giữa 2 thẻ kề nhau để tự hoán đổi (<code>arr[j], arr[j+1] = arr[j+1], arr[j]</code>), hoặc bấm <strong>Chạy Bubble Sort (Python)</strong> để máy chủ thực thi thuật toán và minh họa trực tiếp từng phép so sánh &amp; hoán đổi!
+            </p>
+            <div id="sortList" class="sort-list"></div>
+            <div id="sortOutput" class="py-output"><span class="muted">Hoàn tất sắp xếp 5 mốc thời gian 14:04 → 21:46 để mở chứng cứ PY3.</span></div>
+          </section>
+
+          <div class="section-sep"></div>
+
           <div class="puzzle-head">
             <div>
               <p class="kicker">TIN HỌC 10–11 · TẬP HỢP (SET) ĐỐI CHIẾU CAMERA &amp; LỜI KHAI</p>
@@ -420,6 +442,29 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
             <h3 class="sub-heading">Suy luận đã xác nhận (<span id="linkCountText">0/3</span>)</h3>
             <div id="deductionList" class="deduction-grid"></div>
           </div>
+
+          <div class="section-sep"></div>
+
+          <!-- CẢNH TƯƠNG TÁC HẦM KHO TẦNG TRỆT (CHÙM ĐÈN PIN CẮT BÓNG TỐI · CL1-CL3) -->
+          <section class="cellar-section" id="cellarSection" aria-label="Soi đèn pin xuống hầm kho tầng trệt">
+            <div class="puzzle-head" style="margin-bottom:12px">
+              <div>
+                <p class="kicker">CHẶNG 3E · HẦM KHO TẦNG TRỆT · CHÙM ĐÈN PIN CẮT BÓNG TỐI</p>
+                <h3>Bước xuống hầm kho 7 năm trước và chiếu đèn pin tìm 3 dấu vết của bé Thiên An</h3>
+              </div>
+              <div class="status-pill" id="cellarStatus">Đã soi thấy 0/3 dấu vết hầm kho</div>
+            </div>
+            <div id="cellarLockNotice" class="py-output" style="margin-bottom:12px">
+              <span class="muted">🔒 Nối đủ 3/3 cặp Dây Đỏ phía trên để phá ổ khóa hầm kho tầng trệt!</span>
+            </div>
+            <div class="cellar-stage" id="cellarStage" hidden>
+              <canvas id="cellarCanvas" class="cellar-canvas" width="960" height="420" aria-label="Hầm kho tầng trệt tối đen, di chuột hoặc kéo tay để chiếu đèn pin"></canvas>
+              <button type="button" class="cellar-spot" data-cspot="CL1" style="left:22%;top:62%" aria-label="Soi cánh cửa gỗ hầm">HẦM-01</button>
+              <button type="button" class="cellar-spot" data-cspot="CL2" style="left:54%;top:68%" aria-label="Soi kệ gỗ hộp sáp đỏ">HẦM-02</button>
+              <button type="button" class="cellar-spot" data-cspot="CL3" style="left:81%;top:52%" aria-label="Soi khe tường giả mẩu giấy">HẦM-03</button>
+            </div>
+            <div id="cellarFindings" class="findings-row"></div>
+          </section>
         </div>
 
         <!-- TAB 05: HỎI CUNG AI GEMINI & PHIẾU PHÁ ÁN -->
@@ -439,9 +484,15 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
                     <span id="polygraphBpm" class="polygraph-bpm">72 BPM</span>
                   </div>
                   <div class="chat-badges">
+                    <button type="button" class="btn-chip btn-xray" id="aiXrayToggleBtn" aria-pressed="false" title="Xem trực quan hóa AI: từ khóa tokenize_vi, điểm Cosine Similarity hoặc System Prompt">🔍 AI X-Ray</button>
                     <span class="mode-badge" id="chatModeBadge">Sẵn sàng</span>
                     <span class="pressure-badge" id="pressureBadge">Bình tĩnh</span>
                   </div>
+                </div>
+
+                <!-- NGĂN KÍNH HIỂN VI AI X-RAY (TRỰC QUAN HÓA NLP TF-IDF / GEMINI PROMPT) -->
+                <div id="aiXrayBox" class="ai-xray-box" hidden aria-live="polite">
+                  <span class="muted">Hãy đặt một câu hỏi bất kỳ — hệ thống sẽ hiển thị chính xác bộ từ khóa tiếng Việt đã tách (<code>tokenize_vi</code>), điểm tương đồng vector <strong>Cosine Similarity</strong> hoặc cấu trúc <strong>System Prompt Gemini</strong> tại đây!</span>
                 </div>
 
                 <div class="present-bar">
@@ -450,6 +501,16 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
                 </div>
 
                 <div id="chatLog" class="chat-log" aria-live="polite"></div>
+
+                <!-- THANH PHẢN BÁC KIỂU ACE ATTORNEY NOIR KHI NGHI PHẠM NÓI DỐI -->
+                <div id="objectionBar" class="objection-bar" hidden>
+                  <div class="objection-text">
+                    <strong>⚡ PHÁT HIỆN MÂU THUẪN TRONG LỜI KHAI!</strong>
+                    <span id="objectionDesc">Nghi phạm vừa nói dối — đập ngay bằng chứng lên bàn để bẻ gãy phòng tuyến!</span>
+                  </div>
+                  <button type="button" class="btn btn-objection btn-sm" id="triggerObjectionBtn">⚡ PHẢN BÁC!</button>
+                </div>
+
                 <div id="suggestionChips" class="suggestion-chips"></div>
 
                 <form id="askForm" class="ask-form">
@@ -702,12 +763,13 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
               <tr><td>Bảng mã ASCII (<code>ord</code>, <code>chr</code>, <code>% 26</code>)</td><td>Chặng 1B · Vòng xoay Caesar</td><td><code>decode_caesar_cipher()</code></td></tr>
               <tr><td>Cây cú pháp AST, <code>for</code>, <code>if/and</code> &amp; SQL <code>WHERE</code></td><td>Chặng 2A · Kiểm toán 12 sao kê</td><td><code>safe_compile_ast()</code> + <code>run_ledger_audit()</code></td></tr>
               <tr><td>Hệ nhị phân 8-bit &amp; cắt đảo xâu <code>[::-1]</code></td><td>Chặng 2B · Giải mã log văn phòng</td><td><code>check_python_decode()</code></td></tr>
-              <tr><td>Tập hợp (<code>set</code>), phép so sánh &amp; hiệu tập hợp</td><td>Chặng 2C · Đối chiếu Camera</td><td><code>check_timeline_lies()</code></td></tr>
+              <tr><td>Thuật toán Sắp xếp nổi bọt (<code>Bubble Sort O(n²)</code>)</td><td>Chặng 2C · Sắp xếp 5 mốc đêm 13/04</td><td><code>bubble_sort_logs()</code></td></tr>
+              <tr><td>Tập hợp (<code>set</code>), phép so sánh &amp; hiệu tập hợp</td><td>Chặng 2D · Đối chiếu Camera</td><td><code>check_timeline_lies()</code></td></tr>
               <tr><td>Danh sách (<code>list</code>) &amp; kiểm tra thứ tự phần tử</td><td>Chặng 3A · Khôi phục chat Simulacra</td><td><code>reconstruct_message()</code></td></tr>
               <tr><td>Xử lý chuỗi &amp; biểu thức chính quy (<code>re.sub</code>)</td><td>Chặng 3B · Mở khóa PIN 4 số</td><td><code>decrypt_phone_note()</code></td></tr>
               <tr><td>Toán học số hóa &amp; lọc tín hiệu (<code>math.exp</code>)</td><td>Chặng 3C · Máy lọc băng 21:15</td><td><code>verify_audio_filter()</code></td></tr>
-              <tr><td>Tập hợp bất biến (<code>frozenset</code>) &amp; giao <code>&amp;</code></td><td>Chặng 3D &amp; 3E · Dây đỏ &amp; Phá án</td><td><code>check_connection()</code> + <code>evaluate_verdict()</code></td></tr>
-              <tr><td>Trí tuệ nhân tạo AI (Prompt Engineering &amp; TF-IDF)</td><td>Chặng 3E · Hỏi cung &amp; Trợ lý AI</td><td><code>build_gemini_prompt()</code> + <code>tfidf_answer()</code></td></tr>
+              <tr><td>Tập hợp bất biến (<code>frozenset</code>), <code>dict</code> &amp; giao <code>&amp;</code></td><td>Chặng 3D–3E · Dây đỏ, Hầm kho &amp; Phá án</td><td><code>check_connection()</code> + <code>check_cellar_spot()</code> + <code>evaluate_verdict()</code></td></tr>
+              <tr><td>Trí tuệ nhân tạo AI (Prompt, TF-IDF &amp; AI X-Ray)</td><td>Chặng Cuối · Hỏi cung, Phản bác &amp; X-Ray</td><td><code>build_gemini_prompt()</code> + <code>tfidf_answer_with_xray()</code></td></tr>
             </tbody>
           </table>
         </div>
@@ -719,25 +781,26 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
           <button type="button" class="btn-chip btn-chip-teal" id="exportReportBtn">Tải Báo Cáo Bảo Vệ (.JSON) ↓</button>
         </div>
         <div id="pythonTraceLog" class="trace-log">
-          <div class="trace-empty">Hãy thử bấm soi hiện trường, xoay Caesar, biên dịch Python AST, lọc băng 21:15, nối dây đỏ hoặc hỏi cung — tên hàm Python &amp; cấu trúc dữ liệu vừa chạy sẽ hiện ngay tại đây.</div>
+          <div class="trace-empty">Hãy thử bấm soi hiện trường, xoay Caesar, biên dịch Python AST, chạy Bubble Sort, lọc băng 21:15, soi hầm kho hoặc hỏi cung — tên hàm Python &amp; cấu trúc dữ liệu vừa chạy sẽ hiện ngay tại đây.</div>
         </div>
       </div>
     </div>
   </dialog>
 
-  <!-- MODAL 3: HỒ SƠ ĐÃ KHÉP (CASE CLOSED VICTORY SCREEN + TẢI THẺ PNG) -->
+  <!-- MODAL 3: HỒ SƠ ĐÃ KHÉP (BÌNH MINH 05:30 CINEMATIC EPILOGUE + TẢI THẺ PNG) -->
   <dialog id="victoryModal" class="modal modal-xl">
     <div class="modal-card victory-card">
       <div class="modal-head">
         <div>
-          <p class="kicker">HỒ SƠ ĐÃ KHÉP // CASE CLOSED</p>
+          <p class="kicker">HỒ SƠ ĐÃ KHÉP // BÌNH MINH 05:30 TÂN AN HÒA</p>
           <h3>Phá Án Thành Công · <span id="victoryRankLabel" class="rank-badge">HẠNG S</span></h3>
         </div>
         <button type="button" class="icon-close" data-close="victoryModal" aria-label="Đóng">✕</button>
       </div>
 
-      <canvas id="victoryCardCanvas" class="victory-canvas" width="1200" height="630" aria-label="Thẻ chứng nhận phá án vẽ bằng Canvas2D"></canvas>
+      <canvas id="dawnCanvas" class="dawn-canvas" width="960" height="170" aria-label="Cảnh bình minh 03:14 chuyển sang 05:30 trên sân nhà Tân An Hòa"></canvas>
       <div id="victoryEpilogue" class="victory-epilogue"></div>
+      <canvas id="victoryCardCanvas" class="victory-canvas" width="1200" height="630" aria-label="Thẻ chứng nhận phá án vẽ bằng Canvas2D"></canvas>
 
       <div class="modal-actions">
         <button type="button" class="btn btn-primary btn-sm" id="downloadVictoryBtn">Tải Thẻ Phá Án (PNG) ↓</button>

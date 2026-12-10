@@ -54,7 +54,7 @@ Rê chuột (kính lúp phóng đại 1.85x + đèn UV) qua 2 bức ảnh phòng
 ---
 
 ## 3. Chặng 2 — Dữ Liệu & Camera (Tab 02)
-Mục tiêu Chặng 2: Hoàn thành **3/3** (`PY1`, `PY2`, `T1`) để mở khóa **Tab 03 (Điện Thoại Vỡ)**.
+Mục tiêu Chặng 2: Hoàn thành **4/4** (`PY1`, `PY2`, `PY3`, `T1`) để mở khóa **Tab 03 (Điện Thoại Vỡ)**.
 
 ### Bước 2A: Trình biên dịch Python AST lọc 12 dòng `SAO_KE` (`PY1` · Tin học 11: `for`, `if/and`, SQL `WHERE`)
 - Đoạn code mặc định đang sai (`"Thép Miền Nam"`, `or`, `True`).
@@ -71,91 +71,75 @@ Mục tiêu Chặng 2: Hoàn thành **3/3** (`PY1`, `PY2`, `T1`) để mở khó
 ### Bước 2B: Biên dịch 3 biểu thức Python giải mã nhị phân ASCII & Slicing (`PY2` · Tin học 10)
 - Biến sẵn trên server: `byte1 = "01001011"`, `byte2 = "00111000"`, `log_ma = "4041_HNAH_0141"`.
 - Nhập đúng 3 biểu thức Python:
-  1. `ma_thuoc =`
-     ```python
-     chr(int(byte1, 2)) + chr(int(byte2, 2))
-     ```
-     *(Kết quả: **`"K8"`**)*
-  2. `tai_khoan =`
-     ```python
-     log_ma[5:9][::-1]
-     ```
-     *(Kết quả: **`"HANH"`**)*
-  3. `ma_pin =`
-     ```python
-     log_ma[:4][::-1]
-     ```
-     *(Kết quả: **`"1404"`** — ngày định mệnh 14/04 của bé Thiên An!)*
+  1. `ma_thuoc =` `chr(int(byte1, 2)) + chr(int(byte2, 2))` → **`"K8"`**
+  2. `tai_khoan =` `log_ma[5:9][::-1]` → **`"HANH"`**
+  3. `ma_pin =` `log_ma[:4][::-1]` → **`"1404"`** *(ngày định mệnh 14/04 của bé Thiên An!)*
 - Bấm **`Biên dịch & Chạy 3 lệnh Python →`**. *(Cảnh báo: kích hoạt **Jumpscare #2** — tiếng gõ cửa tầng hầm!)*
 
-### Bước 2C: Đối chiếu Camera vs Lời khai (`T1` · Python `set`)
-- Ở nửa dưới Tab 02, xem 4 khung hình camera và bấm **`○ Gắn cờ lời khai dối`** cho đúng **2 mốc sau**:
+### Bước 2C: Thuật toán Sắp xếp nổi bọt Bubble Sort `O(n²)` (`PY3` · Tin học 11)
+- Ngay bên dưới khung giải mã là 5 mốc nhật ký đêm 13/04 bị xáo trộn (`21:46`, `14:04`, `20:17`, `18:20`, `21:15`).
+- Bạn có thể tự bấm các nút `⇄` để đổi chỗ từng cặp kề nhau cho đến thứ tự chuẩn **`14:04 → 18:20 → 20:17 → 21:15 → 21:46`** rồi bấm **`Kiểm tra tay`**, **HOẶC** bấm thẳng **`▶ Chạy Bubble Sort (Python) →`** để xem máy chủ Python thực thi từng bước so sánh & hoán đổi kèm âm thanh cao độ tăng dần!
+
+### Bước 2D: Đối chiếu Camera vs Lời khai (`T1` · Python `set`)
+- Ở cuối Tab 02, xem 4 khung hình camera và bấm **`○ Gắn cờ lời khai dối`** cho đúng **2 mốc sau**:
   1. **`14:04 · CAM-02 · Trương Thị Lan`** *(Camera ghi ở phòng **12 phút 08 giây** rồi quỳ sụp khóc, trái ngược lời khai chỉ vào 2–3 phút).*
   2. **`21:46 · CAM-04 · Hồ Quốc Anh`** *(Camera ghi xe vẫn đậu đầu ngõ lúc 21:46, trái ngược tin nhắn đã về tới Quận 7).*
-- **KHÔNG** gắn cờ 2 mốc còn lại (`18:30` bác sĩ/luật sư hoặc mốc hợp lệ).
-- Bấm **`Đối chiếu bằng Python →`** → mở niêm phong **`TL-05`** (Biên bản lời khai & SĐT `0907 334 417`) và mở khóa **Tab 03 (Điện Thoại Vỡ)**!
+- **KHÔNG** gắn cờ 2 mốc còn lại.
+- Bấm **`Đối chiếu bằng Python →`** → mở niêm phong **`TL-05`** và mở khóa **Tab 03 (Điện Thoại Vỡ)**!
 
 ---
 
 ## 4. Chặng 3A–3C — Điện Thoại Vỡ (Tab 03)
-Mục tiêu Tab 03: Hoàn thành **3/3** (`P0`, `P1`, `A1`) để mở khóa **Tab 04 (Bảng Dây Đỏ)**.
+Mục tiêu Tab 03: Hoàn thành **3/3** (`P0`, `P1`, `A1`) để mở khóa **Tab 04 (Bảng Dây Đỏ & Hầm Kho)**.
 
 ### Bước 3A: Tab `Khôi phục` — Ghép tin nhắn vỡ Simulacra (`P0` · Python `list`)
-- Bấm chọn lần lượt 3 mảnh dữ liệu bị vỡ theo đúng thứ tự:
-  1. **Ô #1 → `Mảnh A`**
-  2. **Ô #2 → `Mảnh B`**
-  3. **Ô #3 → `Mảnh C`**
-- Bấm **`Khôi phục bằng Python`** → phanh phui số **`0907 334 417`** (của Nguyễn Thị Hạnh trong `TL-05`) đã đe dọa rút 80 triệu mổ tim của bé Nhi để ép bà Lan đổi viên K8 và đặt chiếc loa gõ kính dưới gầm giường. *(Có **Jumpscare #3**).*
+- Bấm chọn lần lượt 3 mảnh dữ liệu bị vỡ theo đúng thứ tự: **`Mảnh A` → `Mảnh B` → `Mảnh C`**, rồi bấm **`Khôi phục bằng Python`**. *(Có **Jumpscare #3**).*
 
-### Bước 3B: Tab `Thoại & Zalo` (tùy chọn nghe) & Tab `Ghi chú PIN` (`P1` · Python Regex/String)
-- Trong tab **`Thoại & Zalo`**, bạn có thể bấm **`▶ Phát`** để nghe sóng âm hộp thư thoại của Luật sư Trần Minh (nhắc ngày công chứng `14/04` — có đoạn nhiễu sóng kinh dị giữa băng!).
-- Chuyển sang tab **`Ghi chú PIN`**, bấm bàn phím DTMF nhập đúng 4 chữ số đã giải từ `PY2`:
-  ```text
-  1 4 0 4
-  ```
-- Tệp mật **`P1`** mở khóa: tin nhắn ngày `02/04` giữa Hạnh và Quốc Anh thú nhận đã thấy **bức tranh sáp đỏ** của bé Thiên An, sợ lộ tội ác khóa nhốt bé dưới hầm kho tầng trệt 7 năm trước nên dàn dựng màn kịch "ma ám" để trừ khử ông Phúc.
+### Bước 3B: Tab `Thoại & Zalo` & Tab `Ghi chú PIN` (`P1` · Python Regex/String)
+- Trong tab **`Thoại & Zalo`**, bấm **`▶ Phát`** để nghe sóng âm hộp thư thoại 18:20 (có nhiễu kinh dị ở giữa!).
+- Chuyển sang tab **`Ghi chú PIN`**, bấm bàn phím DTMF nhập **`1 4 0 4`** → mở khóa tin nhắn mật ngày `02/04` (`P1`).
 
 ### Bước 3C: Tab `Băng 21:15` — Máy Lọc Tần Số Băng Ghi Âm (`A1` · Python DSP `math.exp()` + Web Audio thời gian thực)
 - Bấm **`▶ Nghe nhiễu trực tiếp`** để nghe tiếng mưa ù 50Hz và rè loa biến đổi trực tiếp theo tay bạn!
-- Kéo 2 thanh trượt về đúng vùng cộng hưởng giọng nói (sóng trên dao động ký chuyển sang **xanh ngọc**):
-  - **Tần số lọc Bandpass:** **`820 Hz`** *(chấp nhận từ `760 Hz` đến `880 Hz`)*
-  - **Ngưỡng khử nhiễu (Denoise):** **`75%`** *(chấp nhận từ `68%` đến `84%`)*
-- Bấm **`Lọc bằng Python →`**:
-  - Máy chủ tính SNR (dB) và giải mã đoạn băng cuối lúc **21:15**: chứng minh 3 tiếng gõ kính phát ra từ **loa Bluetooth 820Hz** dưới gầm giường, đồng thời hé lộ lời thì thầm đứt ruột của ông Phúc gọi tên bé Thiên An!
-  - Tiếng hộp nhạc bé An & **bước chân ướt 3D stereo (trái → phải)** vang lên, mở khóa **Tab 04 (Bảng Dây Đỏ)**!
+- Kéo 2 thanh trượt về đúng vùng giọng nói:
+  - **Tần số lọc Bandpass:** **`820 Hz`** *(chấp nhận `760–880 Hz`)*
+  - **Ngưỡng khử nhiễu (Denoise):** **`75%`** *(chấp nhận `68–84%`)*
+- Bấm **`Lọc bằng Python →`** → giải mã băng 21:15 (`A1`), tiếng hộp nhạc bé An & **bước chân ướt 3D stereo (trái → phải)** vang lên, mở khóa **Tab 04**!
 
 ---
 
-## 5. Chặng 3D — Bảng Dây Đỏ Obsidian (Tab 04)
-Mục tiêu Tab 04: Nối đủ **3/3** cặp tài liệu bác bỏ lẫn nhau (`frozenset`, không phân biệt thứ tự bấm thẻ trước/sau) để mở khóa **Tab 05 (Phòng Thẩm Vấn AI)**.
+## 5. Chặng 3D & 3E — Bảng Dây Đỏ & Hầm Kho Tầng Trệt (Tab 04)
+Mục tiêu Tab 04: Hoàn thành **6/6** (`3 dây đỏ` + `3 dấu vết đèn pin dưới hầm kho`) để mở khóa **Tab 05 (Phòng Thẩm Vấn AI)**.
 *(Lưu ý: Lần đầu bước vào Tab 04 có hiệu ứng **chớp hành lang chớp nhoáng 170ms**!)*
 
-Bấm lần lượt 2 thẻ (dây đỏ đàn hồi sẽ kéo bám theo chuột) để ghim đúng **3 cặp sau**:
-1. **`TL-02` ↔ `TL-06`** *(Hóa đơn Công ty Gia Hưng trùng khớp email/sao kê rút ruột 1,8 tỷ không phiếu nhập kho).*
-2. **`TL-03` ↔ `TL-05`** *(Camera CAM-02 ghi bà Lan ở phòng 12p08s bác bỏ lời khai 2–3 phút; CAM-04 ghi xe Quốc Anh đầu ngõ 21:46).*
-3. **`TL-04` ↔ `TL-06`** *(Di chúc mới truất quyền thừa kế + 200 triệu cứu bé Nhi là động cơ khiến Hạnh ra tay ngay trước sáng 14/04).*
+### Bước 5A: Nối đủ 3/3 cặp Dây Đỏ (`frozenset`)
+Bấm lần lượt 2 thẻ (dây đỏ đàn hồi bám theo chuột) để ghim đúng **3 cặp**:
+1. **`TL-02` ↔ `TL-06`** *(Hóa đơn Công ty Gia Hưng ↔ sao kê rút ruột 1,8 tỷ không phiếu nhập kho).*
+2. **`TL-03` ↔ `TL-05`** *(Camera CAM-02 12p08s bác bỏ lời khai 2–3p; CAM-04 xe Quốc Anh 21:46).*
+3. **`TL-04` ↔ `TL-06`** *(Di chúc mới truất quyền thừa kế + 200 triệu cứu bé Nhi ↔ động cơ ra tay trước sáng 14/04).*
 
-Đủ 3/3 dây đỏ → **Tab 05 (Phòng Thẩm Vấn AI & Phiếu Phá Án)** mở khóa!
+### Bước 5B: Chiếu đèn pin xuống Hầm Kho Tầng Trệt (`CL1`, `CL2`, `CL3`)
+Ngay sau khi nối xong 3/3 dây đỏ, ổ khóa **Hầm Kho Tầng Trệt** bên dưới tự bật mở trong bóng tối đặc quánh (kèm tiếng giọt nước hầm kho nhỏ vang):
+- Rê chuột (hoặc kéo ngón tay trên điện thoại — chùm đèn tự dịch lên phía trên ngón tay để không bị che) và bấm thu giữ đủ **3 dấu vết cuối cùng của bé Thiên An**:
+  1. **`HẦM-01` (góc trái, 22% / 62%):** 7 vết móng tay nhỏ cào sát dưới ổ khóa cánh cửa gỗ hầm.
+  2. **`HẦM-02` (giữa, 54% / 68%):** Hộp bút sáp đỏ đã mòn cụt đầu dưới kệ gỗ ẩm.
+  3. **`HẦM-03` (góc phải, 81% / 52%):** Mẩu giấy gấp trong khe tường giả — *"Ông nội ơi đừng khóc, An ngủ ngoan rồi."*
+- Đủ 3/3 dấu vết hầm kho → **Tab 05 (Phòng Thẩm Vấn AI & Phiếu Phá Án)** mở khóa!
 
 ---
 
-## 6. Chặng Cuối — Phòng Thẩm Vấn AI & Phiếu Phá Án (Tab 05)
+## 6. Chặng Cuối — Phòng Thẩm Vấn AI, `🔍 AI X-Ray`, `⚡ PHẢN BÁC!` & Bình Minh `05:30` (Tab 05)
 
-### Bước 6A: Đối chất nghi phạm (Gemini AI / Python TF-IDF + Máy đo nhịp tim Polygraph)
-- Chọn nhân vật **Trương Thị Lan**, bấm chọn thẻ bằng chứng **`P0`** hoặc **`A1`**, hỏi: *"Tại sao bà lại đổi viên thuốc K8?"* → nhịp tim vọt lên **136 BPM**, tiếng chuông máy đánh chữ vang lên, bà Lan sụp đổ khóc ngất khi biết chính ông Phúc đã ký sẵn **200 triệu** cứu bé Nhi!
-- Chọn nhân vật **Nguyễn Thị Hạnh**, đặt thẻ **`P1`** hoặc **`PY2`** lên bàn, hỏi: *"7 năm trước bà đã làm gì dưới hầm kho tầng trệt?"* → Hạnh hoảng loạn rạn nứt (kích hoạt Jumpscare kính nứt phòng thẩm vấn).
+### Bước 6A: Đối chất nghi phạm, `🔍 AI X-Ray` & `⚡ PHẢN BÁC!`
+- Bấm nút **`🔍 AI X-Ray`** ở góc trên khung chat để theo dõi trực tiếp các từ khóa tiếng Việt vừa tách (`tokenize_vi`), thanh điểm **Cosine Similarity** (chế độ TF-IDF) hoặc cấu trúc **System Prompt** (chế độ Gemini AI)!
+- Hỏi thử **Bà Lan**, **Nguyễn Thị Hạnh** hoặc **Hồ Quốc Anh** khi chưa đặt bằng chứng → thanh **`⚡ PHÁT HIỆN MÂU THUẪN!`** bật sáng đỏ ngay phía trên ô nhập. Bấm **`⚡ PHẢN BÁC!`** để đập hồ sơ lên bàn kiểu *Ace Attorney Noir*, kích hoạt flash cắt cảnh, tiếng đập bàn + chuông máy đánh chữ và ép nhịp tim polygraph vọt lên **136 BPM**!
 
 ### Bước 6B: Nộp Phiếu Kết Luận Phá Án (Cột bên phải Tab 05)
 Điền chính xác 3 mục sau:
 1. **Người trực tiếp đổi viên thuốc K8:** **`Trương Thị Lan (Người giúp việc)`** (`lan`)
 2. **Kẻ CHỦ MƯU đứng sau kế hoạch:** **`Nguyễn Thị Hạnh (Con dâu trưởng)`** (`hanh`)
-3. **Chọn đúng 2 chứng cứ buộc tội chủ mưu** *(chọn bất kỳ 2 trong 4 chứng cứ thép sau)*:
-   - `TL-02` (Hóa đơn Gia Hưng)
-   - `TL-05` (SĐT `0907 334 417`)
-   - `TL-06` (Email mật 02/04)
-   - `DT-01 / P1` (Tin nhắn mật tầng hầm đã giải mã PIN `1404`)  
-   *(Khuyên chọn: **`TL-06`** và **`DT-01 / P1`**).*
-4. Bấm **`Nộp Kết Luận Phá Án`** → Hợp âm piano bi kịch & hộp nhạc bé An vang lên, hiện **Đoạn kết ghi âm 21:15**, đạt **HẠNG S** và cho phép **Tải Thẻ Chứng Nhận Phá Án (PNG)**!
+3. **Chọn đúng 2 chứng cứ buộc tội chủ mưu** *(bất kỳ 2 trong 4: `TL-02`, `TL-05`, `TL-06`, `DT-01 / P1` — khuyên chọn **`TL-06`** và **`DT-01 / P1`**).*
+4. Bấm **`Nộp Kết Luận Phá Án`** → Đồng hồ ca trực chuyển sang **`05:30 · BÌNH MINH`**, bầu trời Canvas2D chuyển dần từ đêm mưa sang ánh nắng sáng sớm trên mái ngói Tân An Hòa, đoạn kết chạy chữ đồng bộ cùng chuông bình minh + hợp âm piano + hộp nhạc bé An, đạt **HẠNG S+** và tải được **Thẻ Chứng Nhận Phá Án (PNG)** có in thời gian phá án!
 
 ---
 

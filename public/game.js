@@ -41,6 +41,7 @@
       caesarSolved: false,   // C1 (ord/chr % 26)
       pythonAudit: false,    // PY1
       pythonDecode: false,   // PY2
+      pythonSorted: false,   // PY3 (Bubble Sort O(n^2))
       reconstructed: false,  // P0
       timelineFlagged: [],   // ['T_LAN', 'T_ANH_2']
       timelineSolved: false, // T1
@@ -48,13 +49,23 @@
       audioTuned: false,     // A1 (21:15 forensic audio filter)
       audioTranscript: [],
       links: [],             // 3 red-string links
+      cellarSpots: [],       // ['CL1', 'CL2', 'CL3']
       highlights: [],        // [{ id, docCode, text, color }]
       chats: {},
+      elapsedSec: 0,
       solved: false,
       epilogue: '',
       unlockAll: false,
     };
   }
+
+  var INITIAL_SORT_LOGS = [
+    { id: 'L5', time: '21:46', mins: 1306, label: 'CAM-04 · Xe Quốc Anh còn đậu đầu ngõ' },
+    { id: 'L1', time: '14:04', mins: 844, label: 'CAM-02 · Bà Lan vào phòng tầng 2 (12p08s)' },
+    { id: 'L3', time: '20:17', mins: 1217, label: 'SIMULACRA · Tin nhắn tống tiền bé Nhi' },
+    { id: 'L2', time: '18:20', mins: 1100, label: 'VOICEMAIL · Luật sư hẹn 09:00 ngày 14/04' },
+    { id: 'L4', time: '21:15', mins: 1275, label: 'AUDIO · Loa 820Hz & lời gọi bé An' },
+  ];
 
   var state = {
     caseData: null,
@@ -62,6 +73,8 @@
     activeDocId: 'S1',
     activePhoneApp: 'restore',
     caesarShift: 0,
+    sortOrder: INITIAL_SORT_LOGS.map(function (x) { return x.id; }),
+    sortAnimating: false,
     tunerFreq: 420,
     tunerDenoise: 25,
     tunerListening: false,
@@ -69,10 +82,15 @@
     pinBuffer: '',
     selectedBoardId: null,
     boardHoverPt: null,
+    cellarMouse: { x: 480, y: 220 },
+    cellarFoundDetails: {},
     activeSuspectId: 'lan',
     suspectPressure: 'calm',
     suspectBpm: 72,
     presentedClue: '',
+    aiXrayOpen: false,
+    lastAiXray: null,
+    activeContradiction: null,
     busyAsk: false,
     traces: [],
     progress: Object.assign(freshProgress(), loadJson(STORAGE_PROGRESS, {})),
@@ -80,6 +98,8 @@
   };
   if (!Array.isArray(state.progress.highlights)) state.progress.highlights = [];
   if (!Array.isArray(state.progress.audioTranscript)) state.progress.audioTranscript = [];
+  if (!Array.isArray(state.progress.cellarSpots)) state.progress.cellarSpots = [];
+  if (state.progress.pythonSorted) state.sortOrder = ['L1', 'L2', 'L3', 'L4', 'L5'];
 
   function persistProgress() {
     saveJson(STORAGE_PROGRESS, state.progress);
@@ -101,7 +121,7 @@
       concepts: trace.concepts || 'Python',
       result: trace.result || 'OK',
     });
-    if (state.traces.length > 30) state.traces.pop();
+    if (state.traces.length > 36) state.traces.pop();
     renderTraceLog();
   }
 
@@ -109,7 +129,7 @@
     var box = $('#pythonTraceLog');
     if (!box) return;
     if (state.traces.length === 0) {
-      box.innerHTML = '<div class="trace-empty">Hãy thử bấm soi hiện trường, xoay Caesar, biên dịch Python AST, lọc băng 21:15, nối dây đỏ hoặc hỏi cung — tên hàm Python &amp; cấu trúc dữ liệu vừa chạy sẽ hiện ngay tại đây.</div>';
+      box.innerHTML = '<div class="trace-empty">Hãy thử bấm soi hiện trường, xoay Caesar, biên dịch Python AST, chạy Bubble Sort, lọc băng 21:15, soi hầm kho hoặc hỏi cung — tên hàm Python &amp; cấu trúc dữ liệu vừa chạy sẽ hiện ngay tại đây.</div>';
       return;
     }
     box.innerHTML = state.traces.map(function (t) {
@@ -130,10 +150,14 @@
     if (state.progress.caesarSolved && list.indexOf('C1') === -1) list.push('C1');
     if (state.progress.pythonAudit && list.indexOf('PY1') === -1) list.push('PY1');
     if (state.progress.pythonDecode && list.indexOf('PY2') === -1) list.push('PY2');
+    if (state.progress.pythonSorted && list.indexOf('PY3') === -1) list.push('PY3');
     if (state.progress.reconstructed && list.indexOf('P0') === -1) list.push('P0');
     if (state.progress.timelineSolved && list.indexOf('T1') === -1) list.push('T1');
     if (state.progress.unlockedNote && list.indexOf('P1') === -1) list.push('P1');
     if (state.progress.audioTuned && list.indexOf('A1') === -1) list.push('A1');
+    (state.progress.cellarSpots || []).forEach(function (c) {
+      if (list.indexOf(c) === -1) list.push(c);
+    });
     return list;
   }
 
@@ -255,17 +279,17 @@
     if (p.unlockAll || p.solved) return true;
     if (tabName === 'scene') return true;
     if (tabName === 'timeline') return p.hotspots.length >= 3 && p.caesarSolved;
-    if (tabName === 'phone') return isTabUnlocked('timeline') && p.pythonAudit && p.pythonDecode && p.timelineSolved;
+    if (tabName === 'phone') return isTabUnlocked('timeline') && p.pythonAudit && p.pythonDecode && p.pythonSorted && p.timelineSolved;
     if (tabName === 'board') return isTabUnlocked('phone') && p.reconstructed && Boolean(p.unlockedNote) && p.audioTuned;
-    if (tabName === 'interrogate') return isTabUnlocked('board') && p.links.length >= 3;
+    if (tabName === 'interrogate') return isTabUnlocked('board') && p.links.length >= 3 && (p.cellarSpots || []).length >= 3;
     return false;
   }
 
   function getTabLockReason(tabName) {
     if (tabName === 'timeline') return 'Hoàn thành Chặng 1 (thu đủ 3/3 vật chứng UV & xoay Mật mã Caesar C1) để mở khóa Chặng 2!';
-    if (tabName === 'phone') return 'Hoàn thành Chặng 2 (Biên dịch Python PY1 + PY2 & Đối chiếu Camera T1) để mở Điện Thoại Vỡ!';
+    if (tabName === 'phone') return 'Hoàn thành Chặng 2 (Python AST PY1, Giải mã PY2, Bubble Sort PY3 & Camera T1) để mở Điện Thoại Vỡ!';
     if (tabName === 'board') return 'Hoàn thành Điện Thoại Vỡ (khôi phục P0, mở PIN P1 & lọc Băng 21:15 A1) để mở Bảng Dây Đỏ!';
-    if (tabName === 'interrogate') return 'Nối đủ 3/3 cặp Dây Đỏ mâu thuẫn trên Bảng Obsidian để mở Phòng Thẩm Vấn AI!';
+    if (tabName === 'interrogate') return 'Nối đủ 3/3 cặp Dây Đỏ và soi đèn pin tìm đủ 3/3 dấu vết Hầm Kho Tầng Trệt để mở Phòng Thẩm Vấn AI!';
     return 'Hoàn thành chặng hiện tại để mở niêm phong khu vực này.';
   }
 
@@ -288,6 +312,44 @@
     return 'Tài liệu đang bị niêm phong. Hãy hoàn thành chặng hiện tại!';
   }
 
+  var shiftClockTimer = null;
+  function formatElapsed(sec) {
+    var s = Math.max(0, Math.floor(Number(sec) || 0));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+  }
+
+  function updateShiftClockUI() {
+    var el = $('#shiftClock');
+    if (!el) return;
+    if (state.progress.solved) {
+      el.textContent = '05:30 · BÌNH MINH';
+      el.classList.add('is-dawn');
+      return;
+    }
+    el.classList.remove('is-dawn');
+    var baseMin = 3 * 60 + 14;
+    var addMin = Math.min(135, Math.floor((state.progress.elapsedSec || 0) / 15));
+    var total = baseMin + addMin;
+    var hh = String(Math.floor(total / 60)).padStart(2, '0');
+    var mm = String(total % 60).padStart(2, '0');
+    el.textContent = hh + ':' + mm;
+  }
+
+  function startShiftClock() {
+    if (shiftClockTimer) clearInterval(shiftClockTimer);
+    updateShiftClockUI();
+    shiftClockTimer = setInterval(function () {
+      if (document.hidden || state.progress.solved) return;
+      state.progress.elapsedSec = (state.progress.elapsedSec || 0) + 1;
+      if (state.progress.elapsedSec % 15 === 0) {
+        saveJson(STORAGE_PROGRESS, state.progress);
+        updateShiftClockUI();
+      }
+    }, 1000);
+  }
+
   function updateMissionBar() {
     var p = state.progress;
     var txt = $('#missionText');
@@ -297,7 +359,7 @@
     if (!txt || !btn) return;
 
     var ch1Done = p.hotspots.length >= 3 && p.caesarSolved;
-    var ch2Done = ch1Done && p.pythonAudit && p.pythonDecode && p.timelineSolved;
+    var ch2Done = ch1Done && p.pythonAudit && p.pythonDecode && p.pythonSorted && p.timelineSolved;
     var ch3Done = p.solved;
 
     var s1 = $('#chapStep1'), s2 = $('#chapStep2'), s3 = $('#chapStep3');
@@ -306,9 +368,9 @@
     if (s3) { s3.className = 'chapter-step ' + (ch3Done ? 'done' : (ch2Done || p.unlockAll ? 'active' : 'locked')); }
 
     if (p.solved) {
-      if (tag) tag.textContent = 'HỒ SƠ ĐÃ KHÉP · HOÀN THÀNH 3/3 CHẶNG';
+      if (tag) tag.textContent = 'HỒ SƠ ĐÃ KHÉP · BÌNH MINH 05:30 TÂN AN HÒA';
       if (hdr) hdr.textContent = 'ĐÃ PHÁ ÁN';
-      txt.textContent = 'Bình minh 14/04 đã lên trên Tân An Hòa. Bấm để xem lại Thẻ Chứng Nhận Phá Án.';
+      txt.textContent = 'Bình minh 14/04 đã lên trên Tân An Hòa (' + formatElapsed(p.elapsedSec) + '). Bấm để xem lại Đoạn kết & Thẻ Chứng Nhận.';
       btn.textContent = 'Xem Chứng Nhận →';
       missionTargetTab = 'victory';
       return;
@@ -329,8 +391,10 @@
         txt.textContent = 'Chặng 2A · Sửa lỗi & biên dịch điều kiện Python (ast.parse) trong kho sao kê để mở niêm phong hồ sơ tài chính.';
       } else if (!p.pythonDecode) {
         txt.textContent = 'Chặng 2B · Biên dịch 3 biểu thức Python (nhị phân ASCII & đảo xâu) để giải mã nhật ký văn phòng và tìm mã khóa.';
+      } else if (!p.pythonSorted) {
+        txt.textContent = 'Chặng 2C · Chạy thuật toán Sắp xếp nổi bọt Bubble Sort (Tin học 11) để khôi phục thứ tự 5 mốc đêm 13/04!';
       } else {
-        txt.textContent = 'Chặng 2C · Đối chiếu các khung hình Camera đêm mưa để gắn cờ đúng 2 mốc bất thường.';
+        txt.textContent = 'Chặng 2D · Đối chiếu các khung hình Camera đêm mưa để gắn cờ đúng 2 mốc bất thường.';
       }
       btn.textContent = 'Tới Chặng 2 →';
       missionTargetTab = 'timeline';
@@ -346,16 +410,18 @@
       }
       btn.textContent = 'Mở Điện Thoại →';
       missionTargetTab = 'phone';
-    } else if (p.links.length < 3) {
-      if (tag) tag.textContent = 'LỆNH GIAO · CHẶNG 3 / 3 · BẢNG DÂY ĐỎ';
+    } else if (p.links.length < 3 || (p.cellarSpots || []).length < 3) {
+      if (tag) tag.textContent = 'LỆNH GIAO · CHẶNG 3 / 3 · DÂY ĐỎ & HẦM KHO';
       if (hdr) hdr.textContent = 'CHẶNG 3 / 3';
-      txt.textContent = 'Chặng 3D · Kéo dây đỏ nối đủ 3 cặp hồ sơ bác bỏ lẫn nhau (' + p.links.length + '/3) để mở Phòng Thẩm Vấn.';
-      btn.textContent = 'Tới Bảng Dây Đỏ →';
+      txt.textContent = p.links.length < 3
+        ? 'Chặng 3D · Kéo dây đỏ nối đủ 3 cặp hồ sơ bác bỏ lẫn nhau (' + p.links.length + '/3) để mở khóa hầm kho tầng trệt.'
+        : 'Chặng 3E · Chiếu đèn pin xuống Hầm Kho Tầng Trệt ngay dưới bảng dây đỏ tìm đủ 3 dấu vết cuối của bé Thiên An (' + (p.cellarSpots || []).length + '/3)!';
+      btn.textContent = 'Tới Bảng & Hầm Kho →';
       missionTargetTab = 'board';
     } else {
       if (tag) tag.textContent = 'LỆNH GIAO · CHẶNG CUỐI · PHÒNG THẨM VẤN';
       if (hdr) hdr.textContent = 'CHẶNG CUỐI';
-      txt.textContent = 'Đặt chứng cứ lên bàn đối chất 4 con người trong căn nhà, nghe lời thú tội và nộp Phiếu Kết Luận Phá Án!';
+      txt.textContent = 'Đặt chứng cứ lên bàn đối chất, bấm ⚡ PHẢN BÁC khi nghi phạm nói dối và nộp Phiếu Kết Luận Phá Án!';
       btn.textContent = 'Vào Thẩm Vấn →';
       missionTargetTab = 'interrogate';
     }
@@ -367,16 +433,17 @@
   function updateStatsUI() {
     var spots = state.progress.hotspots.length;
     var ch1Count = spots + (state.progress.caesarSolved ? 1 : 0);
-    var pyDone = (state.progress.pythonAudit ? 1 : 0) + (state.progress.pythonDecode ? 1 : 0) + (state.progress.timelineSolved ? 1 : 0);
+    var pyDone = (state.progress.pythonAudit ? 1 : 0) + (state.progress.pythonDecode ? 1 : 0) + (state.progress.pythonSorted ? 1 : 0) + (state.progress.timelineSolved ? 1 : 0);
     var sim = (state.progress.reconstructed ? 1 : 0) + (state.progress.unlockedNote ? 1 : 0) + (state.progress.audioTuned ? 1 : 0);
     var links = state.progress.links.length;
+    var cellarCnt = (state.progress.cellarSpots || []).length;
     var totalLinks = state.caseData ? state.caseData.total_links : 3;
 
     var tabMap = {
       scene: { el: $('#tabBadgeScene'), val: ch1Count + '/4' },
-      timeline: { el: $('#tabBadgeTime'), val: pyDone + '/3' },
+      timeline: { el: $('#tabBadgeTime'), val: pyDone + '/4' },
       phone: { el: $('#tabBadgePhone'), val: sim + '/3' },
-      board: { el: $('#tabBadgeBoard'), val: links + '/' + totalLinks },
+      board: { el: $('#tabBadgeBoard'), val: (links + cellarCnt) + '/' + (totalLinks + 3) },
       interrogate: { el: $('#tabBadgeAsk'), val: state.progress.solved ? '✓' : 'MỞ' },
     };
 
@@ -391,6 +458,12 @@
 
     var lc = $('#linkCountText');
     if (lc) lc.textContent = links + '/' + totalLinks;
+    var cs = $('#cellarStatus');
+    if (cs) {
+      cs.textContent = cellarCnt === 3
+        ? '✓ Đã soi đủ 3/3 dấu vết hầm kho — Đã mở Phòng Thẩm Vấn!'
+        : 'Đã soi thấy ' + cellarCnt + '/3 dấu vết hầm kho';
+    }
     var nbCnt = $('#notebookCount');
     if (nbCnt) nbCnt.textContent = String((state.progress.highlights || []).length);
     var hs = $('#hotspotStatus');
@@ -399,6 +472,7 @@
         ? (state.progress.caesarSolved ? '✓ Hoàn tất Chặng 1 (3/3 UV + Caesar C1) — Chặng 2 đã mở!' : '✓ Đủ 3/3 vật chứng UV — Xoay Mật mã Caesar bên dưới!')
         : 'Đã thu giữ ' + spots + '/3 vật chứng phòng tầng 2';
     }
+    updateShiftClockUI();
     updateMissionBar();
   }
 
@@ -440,6 +514,7 @@
       return false;
     }
     if (tabName !== 'phone') stopAudioTuner();
+    if (tabName !== 'board') stopCellarLoop();
     state.activeTab = tabName;
     $$('.tab-btn').forEach(function (btn) {
       var on = btn.dataset.tab === tabName;
@@ -457,12 +532,15 @@
     }
     if (tabName === 'board') {
       renderBoard();
+      renderCellar();
       if (!boardFlashSeen && window.NoirFX && window.NoirFX.triggerSubliminalFlash) {
         boardFlashSeen = true;
         setTimeout(function () { window.NoirFX.triggerSubliminalFlash('ĐỪNG ĐÓNG KÍN CỬA...'); }, 420);
       }
-    } else if (tabName === 'timeline') renderTimeline();
-    else if (tabName === 'phone') renderPhone();
+    } else if (tabName === 'timeline') {
+      renderSortList();
+      renderTimeline();
+    } else if (tabName === 'phone') renderPhone();
     else if (tabName === 'interrogate') {
       renderPresentPills();
       renderChat();
@@ -502,14 +580,15 @@
       );
     }).join('');
 
-    // Đèn soi UV + kính lúp phóng đại quang học 1.85x bám theo con trỏ chuột
+    // Đèn soi UV + kính lúp phóng đại quang học 1.85x bám theo chuột / dịch lên trên ngón tay khi chạm màn hình cảm ứng
     $$('.forensic-stage', grid).forEach(function (stage) {
       var mag = $('.uv-magnifier', stage);
       stage.addEventListener('pointermove', function (ev) {
         var r = stage.getBoundingClientRect();
         if (!r.width || !r.height) return;
+        var yOffset = ev.pointerType === 'touch' ? -56 : 0;
         var lx = Math.max(0, Math.min(100, ((ev.clientX - r.left) / r.width) * 100));
-        var ly = Math.max(0, Math.min(100, ((ev.clientY - r.top) / r.height) * 100));
+        var ly = Math.max(0, Math.min(100, ((ev.clientY + yOffset - r.top) / r.height) * 100));
         stage.style.setProperty('--lx', lx.toFixed(1) + '%');
         stage.style.setProperty('--ly', ly.toFixed(1) + '%');
         if (mag) {
@@ -1090,6 +1169,130 @@
       sfx('compileErr');
       out.className = 'py-output err';
       out.textContent = err.message;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     MINIGAME 2D: THUẬT TOÁN SẮP XẾP NỔI BỌT BUBBLE SORT O(n^2) (PY3)
+     ------------------------------------------------------------------------ */
+  var sortLogMap = {};
+  INITIAL_SORT_LOGS.forEach(function (item) { sortLogMap[item.id] = item; });
+
+  function renderSortList(highlightIdx, swapped) {
+    var box = $('#sortList');
+    if (!box) return;
+    box.innerHTML = state.sortOrder.map(function (id, idx) {
+      var item = sortLogMap[id] || INITIAL_SORT_LOGS[0];
+      var pct = Math.max(18, Math.min(100, Math.round(((item.mins - 800) / 540) * 100)));
+      var cls = state.progress.pythonSorted
+        ? ' is-sorted'
+        : ((highlightIdx === idx || highlightIdx === idx - 1) ? (swapped ? ' is-swapped' : ' is-comparing') : '');
+      var swapBtn = (!state.progress.pythonSorted && !state.sortAnimating && idx < state.sortOrder.length - 1)
+        ? '<button type="button" class="sort-swap-btn" data-swap-idx="' + idx + '">⇄ Hoán đổi dòng ' + (idx + 1) + ' &amp; ' + (idx + 2) + '</button>'
+        : '';
+      return (
+        '<div class="sort-row-wrap">' +
+          '<div class="sort-item' + cls + '">' +
+            '<span class="sort-time">' + esc(item.time) + '</span>' +
+            '<span class="sort-label">' + esc(item.label) + '</span>' +
+            '<div class="sort-bar-track"><div class="sort-bar-fill" style="width:' + pct + '%"></div></div>' +
+          '</div>' +
+          swapBtn +
+        '</div>'
+      );
+    }).join('');
+
+    $$('.sort-swap-btn', box).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var i = Number(btn.dataset.swapIdx);
+        var tmp = state.sortOrder[i];
+        state.sortOrder[i] = state.sortOrder[i + 1];
+        state.sortOrder[i + 1] = tmp;
+        sfx('sortTone', i);
+        renderSortList(i, true);
+      });
+    });
+
+    if (state.progress.pythonSorted) {
+      var out = $('#sortOutput');
+      if (out && !out.classList.contains('ok')) {
+        out.className = 'py-output ok';
+        out.innerHTML = '<strong>✓ Đã sắp xếp chuẩn PY3 (Bubble Sort O(n²)):</strong> 14:04 → 18:20 → 20:17 → 21:15 → 21:46.';
+      }
+    }
+  }
+
+  async function verifyManualSort() {
+    var out = $('#sortOutput');
+    try {
+      var res = await apiRequest('/api/python-sort', 'POST', { order: state.sortOrder });
+      if (res.solved) {
+        sfx('compileOk');
+        state.progress.pythonSorted = true;
+        persistProgress();
+        renderSortList();
+        if (out) { out.className = 'py-output ok'; out.innerHTML = '<strong>✓ ' + esc(res.message) + '</strong>'; }
+        stamp($('#sortSection'), 'ĐÃ SẮP XẾP · PY3', 'teal');
+        if (isTabUnlocked('phone')) {
+          sfx('doorCreak');
+          toast('✓ Hoàn thành Chặng 2!', 'Đã mở khóa Tab 03: Điện Thoại Vỡ!', 'teal');
+        } else {
+          toast('Đã mở khóa PY3 (Bubble Sort)!', 'Hoàn tất các bài còn lại trong Chặng 2 để mở Điện Thoại Vỡ.', 'teal');
+        }
+      } else {
+        sfx('compileErr');
+        if (out) { out.className = 'py-output err'; out.textContent = '✕ ' + res.message; }
+      }
+    } catch (err) {
+      if (out) { out.className = 'py-output err'; out.textContent = err.message; }
+    }
+  }
+
+  async function runBubbleSort() {
+    if (state.sortAnimating) return;
+    var out = $('#sortOutput');
+    state.sortAnimating = true;
+    state.sortOrder = INITIAL_SORT_LOGS.map(function (x) { return x.id; });
+    renderSortList();
+    try {
+      var res = await apiRequest('/api/python-sort', 'POST', {});
+      var steps = res.steps || [];
+      var idx = 0;
+      var timer = setInterval(function () {
+        if (idx >= steps.length) {
+          clearInterval(timer);
+          state.sortAnimating = false;
+          state.progress.pythonSorted = true;
+          state.sortOrder = ['L1', 'L2', 'L3', 'L4', 'L5'];
+          persistProgress();
+          renderSortList();
+          sfx('compileOk');
+          if (out) {
+            out.className = 'py-output ok';
+            out.innerHTML = '<strong>✓ ' + esc(res.message) + '</strong><code class="sql-line">Python: for i in range(n-1): for j in range(n-1-i): if arr[j] &gt; arr[j+1]: swap</code>';
+          }
+          stamp($('#sortSection'), 'BUBBLE SORT · PY3', 'teal');
+          if (isTabUnlocked('phone')) {
+            sfx('doorCreak');
+            toast('✓ Hoàn thành Chặng 2!', 'Đã mở khóa Tab 03: Điện Thoại Vỡ!', 'teal');
+          } else {
+            toast('Bubble Sort PY3 hoàn tất!', res.comparisons + ' phép so sánh · ' + res.swaps + ' lần hoán đổi.', 'teal');
+          }
+          return;
+        }
+        var st = steps[idx];
+        state.sortOrder = st.order;
+        sfx('sortTone', st.swapped ? st.j + 2 : st.j);
+        renderSortList(st.j, st.swapped);
+        if (out) {
+          out.className = 'py-output';
+          out.innerHTML = '<code>' + esc(st.note) + '</code>';
+        }
+        idx++;
+      }, 240);
+    } catch (err) {
+      state.sortAnimating = false;
+      if (out) { out.className = 'py-output err'; out.textContent = err.message; }
     }
   }
 
@@ -1713,7 +1916,12 @@
           state.progress.links.push(res.link);
           persistProgress();
           if (state.progress.links.length >= 3) {
-            toast('✓ Đủ 3/3 Dây Đỏ — Đã mở Phòng Thẩm Vấn!', 'Vào Tab 05 đối chất 4 con người trong căn nhà và khép lại Hồ sơ 01!', 'teal');
+            sfx('doorCreak');
+            if ((state.progress.cellarSpots || []).length >= 3) {
+              toast('✓ Hoàn tất Tab 04 — Đã mở Phòng Thẩm Vấn!', 'Vào Tab 05 đối chất 4 con người trong căn nhà và khép lại Hồ sơ 01!', 'teal');
+            } else {
+              toast('✓ Đủ 3/3 Dây Đỏ — Đã phá khóa Hầm Kho Tầng Trệt!', 'Cuộn xuống bên dưới, chiếu đèn pin tìm đủ 3 dấu vết của bé Thiên An!', 'crimson');
+            }
           } else {
             toast('Đã nối dây đỏ: ' + res.link.pair.join(' ↔ '), res.link.title, 'crimson');
           }
@@ -1731,6 +1939,93 @@
       fb.textContent = err.message;
     }
     renderBoard();
+    renderCellar();
+  }
+
+  /* ------------------------------------------------------------------------
+     CHẶNG 3E: SOI ĐÈN PIN XUỐNG HẦM KHO TẦNG TRỆT (CL1, CL2, CL3)
+     ------------------------------------------------------------------------ */
+  var cellarLoopTimer = null;
+  var cellarPulse = 0;
+
+  function stopCellarLoop() {
+    if (cellarLoopTimer) { clearInterval(cellarLoopTimer); cellarLoopTimer = null; }
+  }
+
+  function renderCellarFindings() {
+    var box = $('#cellarFindings');
+    if (!box) return;
+    var ids = state.progress.cellarSpots || [];
+    if (ids.length === 0) { box.innerHTML = ''; return; }
+    var fallbackMeta = {
+      CL1: { code: 'HẦM-01', title: '7 vết cào nhỏ sau cánh cửa gỗ hầm', detail: '7 vết móng tay cỡ trẻ 9 tuổi hằn sát dưới ổ khóa ngoài cửa hầm đêm 14/04/2019.' },
+      CL2: { code: 'HẦM-02', title: 'Hộp bút sáp đỏ đã mòn cụt đầu', detail: 'Hộp sáp đỏ 12 màu bé An dùng vẽ bức tranh và dòng mật mã Caesar.' },
+      CL3: { code: 'HẦM-03', title: 'Mẩu giấy gấp trong khe tường giả', detail: '“Ông nội ơi đừng khóc, An ngủ ngoan rồi.” — dòng chữ cuối cùng của bé Thiên An.' },
+    };
+    box.innerHTML = ids.map(function (id) {
+      var sp = state.cellarFoundDetails[id] || fallbackMeta[id];
+      if (!sp) return '';
+      return (
+        '<div class="finding-card">' +
+          '<span>' + esc(sp.code) + ' · HẦM KHO TẦNG TRỆT</span>' +
+          '<strong>' + esc(sp.title) + '</strong>' +
+          '<p>' + esc(sp.detail) + '</p>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  function renderCellar() {
+    var notice = $('#cellarLockNotice');
+    var stage = $('#cellarStage');
+    if (!stage) return;
+    var unlocked = state.progress.unlockAll || state.progress.solved || state.progress.links.length >= 3;
+    if (notice) notice.hidden = unlocked;
+    stage.hidden = !unlocked;
+    renderCellarFindings();
+    if (!unlocked) {
+      stopCellarLoop();
+      return;
+    }
+
+    var found = state.progress.cellarSpots || [];
+    $$('.cellar-spot', stage).forEach(function (btn) {
+      btn.classList.toggle('is-found', found.indexOf(btn.dataset.cspot) !== -1);
+    });
+
+    var cv = $('#cellarCanvas');
+    if (!cellarLoopTimer && cv) {
+      cellarLoopTimer = setInterval(function () {
+        if (state.activeTab !== 'board') return;
+        cellarPulse += 0.08;
+        if (window.DossierArt && window.DossierArt.renderCellarFlashlight) {
+          window.DossierArt.renderCellarFlashlight(cv, state.cellarMouse.x, state.cellarMouse.y, state.progress.cellarSpots || [], cellarPulse);
+        }
+        if (Math.random() < 0.018) sfx('cellarDrip');
+      }, 60);
+    }
+  }
+
+  async function inspectCellarSpot(spotId) {
+    try {
+      var res = await apiRequest('/api/cellar', 'POST', { spot_id: spotId });
+      if (res.found) {
+        if (res.spot) state.cellarFoundDetails[spotId] = res.spot;
+        if ((state.progress.cellarSpots || []).indexOf(spotId) === -1) {
+          state.progress.cellarSpots.push(spotId);
+          persistProgress();
+          sfx(spotId === 'CL3' ? 'playMusicBox' : 'shutter', true);
+          toast('Đã soi thấy ' + (res.spot ? res.spot.code : spotId), res.spot ? res.spot.title : 'Vật chứng hầm kho đã lưu.', 'crimson');
+          if (state.progress.cellarSpots.length >= 3) {
+            setTimeout(function () {
+              sfx('doorCreak');
+              toast('✓ Đã mở Phòng Thẩm Vấn AI (Tab 05)!', 'Bạn đã tìm thấy toàn bộ sự thật dưới hầm kho — hãy bước vào đối chất!', 'teal');
+            }, 650);
+          }
+        }
+        renderCellar();
+      }
+    } catch (err) {}
   }
 
   /* ------------------------------------------------------------------------
@@ -1784,12 +2079,75 @@
       btn.addEventListener('click', function () {
         sfx('paperRustle');
         state.activeSuspectId = btn.dataset.suspect;
+        state.activeContradiction = null;
+        renderObjectionBar();
         setSuspectPressure('calm');
         renderSuspectStrip();
         renderChat();
       });
     });
     if (window.NoirFX) window.NoirFX.attachTilt();
+  }
+
+  function renderAiXray() {
+    var box = $('#aiXrayBox');
+    if (!box) return;
+    box.hidden = !state.aiXrayOpen;
+    if (!state.aiXrayOpen) return;
+    var xr = state.lastAiXray;
+    if (!xr) {
+      box.innerHTML = '<span class="muted">Hãy đặt một câu hỏi bất kỳ — hệ thống sẽ hiển thị bộ từ khóa tiếng Việt đã tách (<code>tokenize_vi</code>), điểm <strong>Cosine Similarity</strong> hoặc cấu trúc <strong>System Prompt Gemini</strong> tại đây!</span>';
+      return;
+    }
+    var toks = (xr.tokens || []).length ? xr.tokens.map(function (t) { return '<code>' + esc(t) + '</code>'; }).join(' ') : '<em>(chưa có từ khóa)</em>';
+    if (xr.engine === 'gemini') {
+      box.innerHTML =
+        '<div><strong>🔍 AI X-RAY · GOOGLE GEMINI (' + esc(xr.model) + ')</strong></div>' +
+        '<div class="xray-grid">' +
+          '<div class="xray-cell"><strong>TOKENIZE_VI()</strong>' + toks + '</div>' +
+          '<div class="xray-cell"><strong>SYSTEM PROMPT</strong>' + esc(xr.prompt_chars) + ' ký tự · ' + esc((xr.clues_injected || []).length) + ' chứng cứ nạp vào</div>' +
+          '<div class="xray-cell"><strong>GUARDRAILS</strong>' + esc(xr.guardrails || '') + '</div>' +
+        '</div>';
+    } else {
+      var pct = Math.round(Math.max(0, Math.min(1, Number(xr.top_score) || 0)) * 100);
+      box.innerHTML =
+        '<div><strong>🔍 AI X-RAY · PYTHON NLP TF-IDF + COSINE SIMILARITY</strong> · <code>' + esc(xr.formula || '') + '</code></div>' +
+        '<div class="xray-grid">' +
+          '<div class="xray-cell"><strong>TOKENIZE_VI()</strong>' + toks + '</div>' +
+          '<div class="xray-cell"><strong>COSINE SCORE (' + esc(xr.top_score) + ')</strong><div class="xray-score-bar"><i style="width:' + pct + '%"></i></div></div>' +
+          '<div class="xray-cell"><strong>KHÔNG GIAN VECTOR</strong>' + esc(xr.vector_dims) + ' chiều IDF · Khớp mã: <code>' + esc(xr.matched_clue || 'none') + '</code></div>' +
+        '</div>';
+    }
+  }
+
+  function renderObjectionBar() {
+    var bar = $('#objectionBar');
+    if (!bar) return;
+    var c = state.activeContradiction;
+    if (!c) {
+      bar.hidden = true;
+      return;
+    }
+    var desc = $('#objectionDesc');
+    if (desc) desc.textContent = (c.label || 'Nghi phạm vừa nói dối!') + ' — Đập bằng chứng ' + c.clue + ' lên bàn!';
+    bar.hidden = false;
+  }
+
+  function triggerObjection() {
+    var c = state.activeContradiction;
+    if (!c || state.busyAsk) return;
+    state.activeContradiction = null;
+    renderObjectionBar();
+    state.presentedClue = c.clue;
+    renderPresentPills();
+    sfx('objectionSlam');
+    if (window.NoirFX && window.NoirFX.triggerObjectionFlash) {
+      window.NoirFX.triggerObjectionFlash('PHẢN BÁC!!');
+    }
+    var inp = $('#questionInput');
+    if (inp) inp.value = c.question;
+    var form = $('#askForm');
+    if (form) form.dispatchEvent(new Event('submit', { cancelable: true }));
   }
 
   function renderPresentPills() {
@@ -1802,10 +2160,14 @@
       C1: 'C1 · Mật mã CỬA HẦM (Caesar)',
       PY1: 'PY1 · Kiểm toán 1,8 tỷ',
       PY2: 'PY2 · Giải mã K8 & HANH',
+      PY3: 'PY3 · Bubble Sort 5 mốc giờ',
       P0: 'P0 · Tin nhắn 0907 334 417',
       T1: 'T1 · 2 Mốc Camera dối',
       P1: 'P1 · Tin nhắn mật 02/04',
       A1: 'A1 · Băng 21:15 (Loa 820Hz)',
+      CL1: 'HẦM-01 · 7 vết cào cửa hầm',
+      CL2: 'HẦM-02 · Hộp sáp đỏ bé An',
+      CL3: 'HẦM-03 · Mẩu giấy tường giả',
     };
     var clues = getCollectedClues();
     box.innerHTML =
@@ -1935,6 +2297,10 @@
       if (res.notice) hist.push({ role: 'notice', text: res.notice });
       hist.push({ role: 'model', text: res.answer, mode: res.mode });
       state.progress.chats[sid] = hist;
+      state.lastAiXray = res.ai_xray || null;
+      state.activeContradiction = res.contradiction || null;
+      renderAiXray();
+      renderObjectionBar();
       persistProgress();
       gotReply = true;
 
@@ -1985,11 +2351,13 @@
           caesar_solved: state.progress.caesarSolved,
           python_audit: state.progress.pythonAudit,
           python_decode: state.progress.pythonDecode,
+          python_sorted: state.progress.pythonSorted,
           reconstructed: state.progress.reconstructed,
           timeline_solved: state.progress.timelineSolved,
           pin_unlocked: Boolean(state.progress.unlockedNote),
           audio_tuned: state.progress.audioTuned,
           links: state.progress.links.map(function (l) { return l.id; }),
+          cellar_spots: state.progress.cellarSpots || [],
         },
       }, headers);
       tag.textContent = res.mode === 'gemini' ? 'TRỢ LÝ PHÁP Y · GEMINI AI' : 'TRỢ LÝ PHÁP Y · PYTHON RULES';
@@ -2042,32 +2410,58 @@
       resBox.className = 'verdict-result win';
       resBox.innerHTML =
         '<div>' + esc(state.progress.epilogue) + '</div>' +
-        '<button type="button" class="btn btn-primary btn-sm" id="reopenVictoryBtn" style="margin-top:10px">Mở Thẻ Chứng Nhận Phá Án (PNG) →</button>';
+        '<button type="button" class="btn btn-primary btn-sm" id="reopenVictoryBtn" style="margin-top:10px">Mở Bình Minh 05:30 &amp; Thẻ Chứng Nhận (PNG) →</button>';
       var btn = $('#reopenVictoryBtn');
       if (btn) btn.addEventListener('click', openVictoryModal);
     }
   }
 
+  var stopDawnAnim = null;
+  var epilogueTypeTimer = null;
   function openVictoryModal() {
     var p = state.progress;
     var ch1 = p.hotspots.length + (p.caesarSolved ? 1 : 0);
-    var pyDone = (p.pythonAudit ? 1 : 0) + (p.pythonDecode ? 1 : 0) + (p.timelineSolved ? 1 : 0);
+    var pyDone = (p.pythonAudit ? 1 : 0) + (p.pythonDecode ? 1 : 0) + (p.pythonSorted ? 1 : 0) + (p.timelineSolved ? 1 : 0);
     var simDone = (p.reconstructed ? 1 : 0) + (p.unlockedNote ? 1 : 0) + (p.audioTuned ? 1 : 0);
-    var score = ch1 + pyDone + simDone + p.links.length;
-    var rank = score >= 12 ? 'S' : (score >= 8 ? 'A' : 'B');
-    var stats = 'Chặng 1: ' + ch1 + '/4 · Python: ' + pyDone + '/3 · Điện thoại: ' + simDone + '/3 · Dây đỏ: ' + p.links.length + '/3';
+    var cellarCnt = (p.cellarSpots || []).length;
+    var score = ch1 + pyDone + simDone + p.links.length + cellarCnt;
+    var rank = score >= 16 ? 'S+' : (score >= 12 ? 'S' : (score >= 8 ? 'A' : 'B'));
+    var stats = 'Chặng 1: ' + ch1 + '/4 · Python: ' + pyDone + '/4 · Điện thoại: ' + simDone + '/3 · Hầm & Dây: ' + (p.links.length + cellarCnt) + '/6 · Thời gian: ' + formatElapsed(p.elapsedSec);
 
     var badge = $('#victoryRankLabel');
     if (badge) badge.textContent = 'HẠNG ' + rank;
-    var ep = $('#victoryEpilogue');
-    if (ep) ep.textContent = p.epilogue || 'Hồ sơ 01 đã được khép lại. Toàn bộ chuỗi bằng chứng khớp hoàn toàn.';
     var cv = $('#victoryCardCanvas');
     if (cv && window.DossierArt) window.DossierArt.renderVictoryCard(cv, rank, stats);
 
     var dlg = $('#victoryModal');
     if (dlg && !dlg.open) dlg.showModal();
-    sfx('epilogueChord');
-    setTimeout(function () { sfx('playMusicBox', true); }, 600);
+
+    if (stopDawnAnim) { stopDawnAnim(); stopDawnAnim = null; }
+    var dawnCv = $('#dawnCanvas');
+    if (dawnCv && window.DossierArt && window.DossierArt.startDawnEpilogue) {
+      stopDawnAnim = window.DossierArt.startDawnEpilogue(dawnCv);
+    }
+
+    // Chạy chữ đoạn kết điện ảnh từng nhịp đồng bộ với nhạc bình minh & hộp nhạc bé An
+    var ep = $('#victoryEpilogue');
+    if (epilogueTypeTimer) { clearInterval(epilogueTypeTimer); epilogueTypeTimer = null; }
+    if (ep) {
+      var fullText = p.epilogue || 'Hồ sơ 01 đã được khép lại. Toàn bộ chuỗi bằng chứng khớp hoàn toàn.';
+      ep.textContent = '';
+      var pos = 0;
+      epilogueTypeTimer = setInterval(function () {
+        pos = Math.min(fullText.length, pos + 6);
+        ep.textContent = fullText.slice(0, pos);
+        if (pos >= fullText.length) {
+          clearInterval(epilogueTypeTimer);
+          epilogueTypeTimer = null;
+        }
+      }, 24);
+    }
+
+    sfx('dawnChime');
+    setTimeout(function () { sfx('epilogueChord'); }, 350);
+    setTimeout(function () { sfx('playMusicBox', true); }, 1100);
   }
 
   async function submitVerdict(ev) {
@@ -2155,10 +2549,11 @@
         renderDocSidebar();
         openDocument(state.activeDocId, true);
         renderPhone();
+        renderCellar();
         renderVerdictForm();
         closeSettings();
         sfx('compileOk');
-        toast('Chế độ Giáo viên đã bật', 'Đã mở khóa toàn bộ 3 chặng, 10 minigame và cả 6 tài liệu niêm phong!', 'teal');
+        toast('Chế độ Giáo viên đã bật', 'Đã mở khóa toàn bộ 3 chặng, 12 minigame và cả 6 tài liệu niêm phong!', 'teal');
       });
     }
 
@@ -2169,17 +2564,20 @@
         var report = {
           project: 'Hồ Sơ 01 · Mâm Cơm Cho Người Chưa Đi (Tin học 10-11 & AI)',
           exported_at: new Date().toISOString(),
+          elapsed_time: formatElapsed(state.progress.elapsedSec),
           collected_clues: getCollectedClues(),
           progress_summary: {
             uv_hotspots: state.progress.hotspots,
             caesar_c1: state.progress.caesarSolved,
             python_ast_py1: state.progress.pythonAudit,
             python_decode_py2: state.progress.pythonDecode,
+            python_sort_py3: state.progress.pythonSorted,
             camera_set_t1: state.progress.timelineSolved,
             simulacra_p0: state.progress.reconstructed,
             pin_vault_p1: Boolean(state.progress.unlockedNote),
             audio_dsp_a1: state.progress.audioTuned,
             red_strings: state.progress.links.map(function (l) { return l.id; }),
+            cellar_spots: state.progress.cellarSpots || [],
             case_solved: state.progress.solved,
           },
           notebook_highlights: state.progress.highlights,
@@ -2534,6 +2932,49 @@
     var cVerify = $('#verifyCaesarBtn');
     if (cVerify) cVerify.addEventListener('click', submitCaesar);
 
+    var manSortBtn = $('#verifyManualSortBtn');
+    if (manSortBtn) manSortBtn.addEventListener('click', verifyManualSort);
+    var runSortBtn = $('#runBubbleSortBtn');
+    if (runSortBtn) runSortBtn.addEventListener('click', runBubbleSort);
+
+    var xrayBtn = $('#aiXrayToggleBtn');
+    if (xrayBtn) {
+      xrayBtn.addEventListener('click', function () {
+        sfx('pinKey');
+        state.aiXrayOpen = !state.aiXrayOpen;
+        xrayBtn.setAttribute('aria-pressed', state.aiXrayOpen ? 'true' : 'false');
+        renderAiXray();
+      });
+    }
+    var objBtn = $('#triggerObjectionBtn');
+    if (objBtn) objBtn.addEventListener('click', triggerObjection);
+
+    var cellarStage = $('#cellarStage');
+    if (cellarStage) {
+      cellarStage.addEventListener('pointermove', function (ev) {
+        var cv = $('#cellarCanvas');
+        if (!cv) return;
+        var r = cv.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        var yOffset = ev.pointerType === 'touch' ? -56 : 0;
+        state.cellarMouse = {
+          x: Math.max(0, Math.min(cv.width, ((ev.clientX - r.left) / r.width) * cv.width)),
+          y: Math.max(0, Math.min(cv.height, ((ev.clientY + yOffset - r.top) / r.height) * cv.height)),
+        };
+      });
+      $$('.cellar-spot', cellarStage).forEach(function (btn) {
+        btn.addEventListener('click', function () { inspectCellarSpot(btn.dataset.cspot); });
+      });
+    }
+
+    var vModal = $('#victoryModal');
+    if (vModal) {
+      vModal.addEventListener('close', function () {
+        if (stopDawnAnim) { stopDawnAnim(); stopDawnAnim = null; }
+        if (epilogueTypeTimer) { clearInterval(epilogueTypeTimer); epilogueTypeTimer = null; }
+      });
+    }
+
     $('#pyAuditForm').addEventListener('submit', submitPyAudit);
     $('#pyDecodeForm').addEventListener('submit', submitPyDecode);
     $('#verifyTimelineBtn').addEventListener('click', verifyTimeline);
@@ -2548,14 +2989,21 @@
       var sModal = $('#settingsModal');
       if (sModal && sModal.open) sModal.close();
       stopAudioTuner();
+      stopCellarLoop();
       state.progress = freshProgress();
       state.caesarShift = 0;
+      state.sortOrder = INITIAL_SORT_LOGS.map(function (x) { return x.id; });
+      state.sortAnimating = false;
       state.tunerFreq = 420;
       state.tunerDenoise = 25;
       state.shardSlots = [null, null, null];
       state.selectedBoardId = null;
       state.boardHoverPt = null;
       state.presentedClue = '';
+      state.lastAiXray = null;
+      state.activeContradiction = null;
+      renderAiXray();
+      renderObjectionBar();
       setSuspectPressure('calm');
       persistProgress();
       switchTab('scene');
@@ -2564,11 +3012,15 @@
       renderCaesarWheel(0);
       var cFb = $('#caesarFeedback');
       if (cFb) { cFb.className = 'py-output'; cFb.innerHTML = '<span class="muted">Xoay đĩa đồng rồi bấm xác nhận để máy chủ Python chạy thuật toán Caesar &amp; mở khóa Chặng 2!</span>'; }
+      var sOut = $('#sortOutput');
+      if (sOut) { sOut.className = 'py-output'; sOut.innerHTML = '<span class="muted">Hoàn tất sắp xếp 5 mốc thời gian 14:04 → 21:46 để mở chứng cứ PY3.</span>'; }
       renderDocSidebar();
       openDocument('S1', true);
+      renderSortList();
       renderTimeline();
       renderPhone();
       renderBoard();
+      renderCellar();
       renderChat();
       renderVerdictForm();
       var resBox = $('#verdictResult');
@@ -2590,6 +3042,8 @@
       if (pyOut2) { pyOut2.className = 'py-output'; pyOut2.innerHTML = '<span class="muted">Python trên server sẽ biên dịch bằng <code>ast.parse()</code> và in kết quả thật (<code>&gt;&gt;&gt;</code>) của từng biểu thức — mã PIN xuất ra dùng để mở Điện thoại Simulacra!</span>'; }
     });
 
+    startShiftClock();
+
     try {
       state.caseData = await apiRequest('/api/case', 'GET');
       updateStatsUI();
@@ -2598,9 +3052,11 @@
       renderForensicScenes();
       renderCaesarWheel(state.progress.caesarSolved ? 3 : 0);
       openDocument(state.activeDocId, true);
+      renderSortList();
       renderTimeline();
       renderPhone();
       renderBoard();
+      renderCellar();
       renderSuspectStrip();
       renderPresentPills();
       renderChat();

@@ -1691,6 +1691,230 @@
     ctx.fillText('CLARITY: ' + Math.round(clarity) + '%', w - 8, 15);
   }
 
+  /* ------------------------------------------------------------------------
+     CẢNH HẦM KHO TẦNG TRỆT (CHÙM ĐÈN PIN CẮT BÓNG TỐI — CL1, CL2, CL3)
+     ------------------------------------------------------------------------ */
+  function renderCellarFlashlight(canvas, mx, my, foundIds, pulse) {
+    if (!canvas) return;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    var w = canvas.width, h = canvas.height;
+    var fx = (mx == null ? w * 0.5 : mx);
+    var fy = (my == null ? h * 0.52 : my);
+    var found = foundIds || [];
+    var t = Number(pulse) || 0;
+
+    // 1. Nền tường hầm gạch ẩm mốc + sàn xi măng ngập nước
+    var wallGrad = ctx.createLinearGradient(0, 0, 0, h);
+    wallGrad.addColorStop(0, '#17191f');
+    wallGrad.addColorStop(0.68, '#231f1d');
+    wallGrad.addColorStop(1, '#12151a');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Mạch gạch tường hầm cũ
+    ctx.strokeStyle = 'rgba(10, 8, 8, 0.55)';
+    ctx.lineWidth = 1.5;
+    for (var row = 0; row < 10; row++) {
+      var ry = row * 34;
+      ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(w, ry); ctx.stroke();
+      var off = (row % 2) * 38;
+      for (var col = off; col < w; col += 76) {
+        ctx.beginPath(); ctx.moveTo(col, ry); ctx.lineTo(col, ry + 34); ctx.stroke();
+      }
+    }
+
+    // Sàn hầm ướt phản chiếu mờ
+    ctx.fillStyle = '#14191e';
+    ctx.fillRect(0, h * 0.76, w, h * 0.24);
+    ctx.strokeStyle = 'rgba(110, 150, 165, 0.16)';
+    ctx.beginPath(); ctx.moveTo(0, h * 0.76); ctx.lineTo(w, h * 0.76); ctx.stroke();
+
+    // 2. Cánh cửa gỗ hầm kho (trái: 22%, 62% -> CL1: 7 vết cào nhỏ sát ổ khóa)
+    ctx.fillStyle = '#2b2019';
+    ctx.fillRect(w * 0.08, h * 0.14, w * 0.26, h * 0.63);
+    ctx.strokeStyle = '#120d0a';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(w * 0.08, h * 0.14, w * 0.26, h * 0.63);
+    // Ổ khóa đồng gỉ
+    ctx.fillStyle = '#73593a';
+    ctx.fillRect(w * 0.27, h * 0.50, 26, 14);
+    // 7 vết cào móng tay nhỏ cỡ trẻ 9 tuổi
+    ctx.strokeStyle = '#d9b89c';
+    ctx.lineWidth = 1.4;
+    for (var sc = 0; sc < 7; sc++) {
+      var sx = w * 0.19 + sc * 6;
+      var sy = h * 0.56 + (sc % 2) * 5;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx - 4, sy + 26 + (sc % 3) * 5);
+      ctx.stroke();
+    }
+
+    // 3. Kệ gỗ ẩm & hộp bút sáp đỏ đã mòn (giữa: 54%, 68% -> CL2)
+    ctx.fillStyle = '#33251c';
+    ctx.fillRect(w * 0.42, h * 0.59, w * 0.24, 14);
+    ctx.fillRect(w * 0.44, h * 0.60, 10, h * 0.17);
+    ctx.fillRect(w * 0.62, h * 0.60, 10, h * 0.17);
+    // Hộp sáp đỏ
+    ctx.fillStyle = '#a82722';
+    ctx.fillRect(w * 0.50, h * 0.64, 52, 22);
+    ctx.strokeStyle = '#f2c179';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(w * 0.50, h * 0.64, 52, 22);
+    // Bút sáp đỏ lăn bên cạnh
+    ctx.fillStyle = '#e53e36';
+    ctx.fillRect(w * 0.57, h * 0.72, 26, 7);
+
+    // 4. Bức tường giả nứt gạch & mẩu giấy học sinh gấp tư (phải: 81%, 52% -> CL3)
+    ctx.strokeStyle = '#09090b';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.76, h * 0.22);
+    ctx.lineTo(w * 0.79, h * 0.44);
+    ctx.lineTo(w * 0.83, h * 0.56);
+    ctx.lineTo(w * 0.80, h * 0.72);
+    ctx.stroke();
+    // Mẩu giấy ố vàng nhét trong khe tường
+    ctx.save();
+    ctx.translate(w * 0.81, h * 0.52);
+    ctx.rotate(-0.14);
+    ctx.fillStyle = '#e7d7b4';
+    ctx.fillRect(-18, -13, 36, 26);
+    ctx.strokeStyle = '#8b6f47';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-18, -13, 36, 26);
+    ctx.strokeStyle = '#8e2420';
+    ctx.beginPath(); ctx.moveTo(-11, -3); ctx.lineTo(11, -3); ctx.moveTo(-11, 4); ctx.lineTo(7, 4); ctx.stroke();
+    ctx.restore();
+
+    // Hạt bụi bay lơ lửng trong tia sáng
+    ctx.fillStyle = 'rgba(248, 232, 198, 0.25)';
+    for (var d = 0; d < 22; d++) {
+      var dx = (d * 97 + Math.sin(t * 0.6 + d) * 18) % w;
+      var dy = (d * 53 + Math.cos(t * 0.4 + d) * 14) % h;
+      ctx.beginPath();
+      ctx.arc(dx, dy, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 5. Lớp bóng tối hầm kho đặc quánh, chỉ khoét sáng trong chùm đèn pin
+    var flicker = 1 + Math.sin(t * 9.3) * 0.018;
+    var beamR = Math.min(w, h) * 0.34 * flicker;
+    var darkGrad = ctx.createRadialGradient(fx, fy, beamR * 0.14, fx, fy, beamR * 1.15);
+    darkGrad.addColorStop(0, 'rgba(255, 240, 200, 0.05)');
+    darkGrad.addColorStop(0.58, 'rgba(5, 6, 9, 0.72)');
+    darkGrad.addColorStop(1, 'rgba(2, 3, 5, 0.975)');
+    ctx.fillStyle = darkGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Điểm sáng nhẹ quanh các vật chứng ĐÃ TÌM THẤY
+    var spots = [
+      { id: 'CL1', x: w * 0.22, y: h * 0.62, code: 'HẦM-01' },
+      { id: 'CL2', x: w * 0.54, y: h * 0.68, code: 'HẦM-02' },
+      { id: 'CL3', x: w * 0.81, y: h * 0.52, code: 'HẦM-03' },
+    ];
+    spots.forEach(function (sp) {
+      var isFound = found.indexOf(sp.id) !== -1;
+      var dist = Math.hypot(sp.x - fx, sp.y - fy);
+      if (isFound || dist < beamR * 0.85) {
+        ctx.save();
+        ctx.strokeStyle = isFound ? '#49e6c6' : 'rgba(242, 186, 104, 0.85)';
+        ctx.lineWidth = isFound ? 2 : 1.5;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, isFound ? 18 : 14 + Math.sin(t * 4) * 2.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = isFound ? '#49e6c6' : '#f2ba68';
+        ctx.font = '700 10px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(isFound ? ('✓ ' + sp.code) : 'BẤM SOI', sp.x, sp.y - 24);
+        ctx.restore();
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     BÌNH MINH TÂN AN HÒA 03:14 → 05:30 (CANVAS2D CINEMATIC DAWN EPILOGUE)
+     ------------------------------------------------------------------------ */
+  function startDawnEpilogue(canvas) {
+    if (!canvas || !canvas.getContext) return function () {};
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width, h = canvas.height;
+    var progress = 0;
+    var rafId = 0;
+    var drops = [];
+    for (var i = 0; i < 42; i++) {
+      drops.push({ x: Math.random() * w, y: Math.random() * h, spd: 3 + Math.random() * 4, len: 8 + Math.random() * 10 });
+    }
+
+    function lerp(a, b, p) { return Math.round(a + (b - a) * p); }
+    function tick() {
+      rafId = requestAnimationFrame(tick);
+      progress = Math.min(1, progress + 0.0028);
+
+      // Bầu trời chuyển dần từ đêm 03:14 đen tím sang bình minh vàng ấm 05:30
+      var g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, 'rgb(' + lerp(8, 34, progress) + ',' + lerp(10, 48, progress) + ',' + lerp(18, 86, progress) + ')');
+      g.addColorStop(0.58, 'rgb(' + lerp(18, 178, progress) + ',' + lerp(14, 108, progress) + ',' + lerp(26, 82, progress) + ')');
+      g.addColorStop(1, 'rgb(' + lerp(10, 244, progress) + ',' + lerp(12, 198, progress) + ',' + lerp(16, 132, progress) + ')');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      // Mặt trời hửng nắng phía chân trời
+      var sunY = h * (1.05 - progress * 0.34);
+      var sunG = ctx.createRadialGradient(w * 0.5, sunY, 6, w * 0.5, sunY, w * 0.42);
+      sunG.addColorStop(0, 'rgba(255, 240, 195, ' + (progress * 0.85).toFixed(2) + ')');
+      sunG.addColorStop(0.45, 'rgba(242, 176, 98, ' + (progress * 0.35).toFixed(2) + ')');
+      sunG.addColorStop(1, 'rgba(242, 176, 98, 0)');
+      ctx.fillStyle = sunG;
+      ctx.fillRect(0, 0, w, h);
+
+      // Mái ngói căn nhà Tân An Hòa bóng tối phía dưới
+      ctx.fillStyle = 'rgba(10, 11, 16, 0.88)';
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      ctx.lineTo(0, h * 0.78);
+      ctx.lineTo(w * 0.22, h * 0.74);
+      ctx.lineTo(w * 0.34, h * 0.62);
+      ctx.lineTo(w * 0.48, h * 0.74);
+      ctx.lineTo(w * 0.72, h * 0.72);
+      ctx.lineTo(w * 0.86, h * 0.65);
+      ctx.lineTo(w, h * 0.76);
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ánh đèn cửa sổ tầng 2 ấm áp
+      ctx.fillStyle = 'rgba(255, 224, 152, ' + (0.45 + progress * 0.4).toFixed(2) + ')';
+      ctx.fillRect(w * 0.33, h * 0.70, 14, 18);
+
+      // Mưa tạnh dần theo tiến độ bình minh
+      var rainAlpha = Math.max(0, (1 - progress) * 0.45);
+      if (rainAlpha > 0.02) {
+        ctx.strokeStyle = 'rgba(200, 220, 235, ' + rainAlpha.toFixed(2) + ')';
+        ctx.lineWidth = 1;
+        drops.forEach(function (d) {
+          d.y += d.spd;
+          d.x -= 0.7;
+          if (d.y > h) { d.y = -10; d.x = Math.random() * w; }
+          ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 2, d.y + d.len); ctx.stroke();
+        });
+      }
+
+      // Đồng hồ bình minh 03:14 → 05:30
+      var mins = Math.round(3 * 60 + 14 + progress * (2 * 60 + 16));
+      var hh = String(Math.floor(mins / 60)).padStart(2, '0');
+      var mm = String(mins % 60).padStart(2, '0');
+      ctx.fillStyle = 'rgba(255, 248, 234, 0.9)';
+      ctx.font = '700 13px "IBM Plex Mono", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('14/04 · ' + hh + ':' + mm + (progress >= 0.99 ? ' · BÌNH MINH TÂN AN HÒA' : ''), w - 14, 24);
+    }
+
+    rafId = requestAnimationFrame(tick);
+    return function stop() { cancelAnimationFrame(rafId); };
+  }
+
   global.DossierArt = {
     startHeroLoop: startHeroLoop,
     startHeroOverlay: startHeroOverlay,
@@ -1706,6 +1930,8 @@
     renderJumpscareFrame: renderJumpscareFrame,
     drawCipherWheel: drawCipherWheel,
     drawAudioSpectrum: drawAudioSpectrum,
+    renderCellarFlashlight: renderCellarFlashlight,
+    startDawnEpilogue: startDawnEpilogue,
     installBrushTextures: installBrushTextures,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

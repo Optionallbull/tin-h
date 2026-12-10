@@ -49,7 +49,7 @@ HOTSPOT_MAP = {
     for spot in scene["hotspots"]
 }
 VALID_TIMELINE_IDS = {ev["id"] for ev in TIMELINE_EVENTS}
-VALID_CLUE_IDS = set(DOC_MAP.keys()) | set(HOTSPOT_MAP.keys()) | {"P0", "T1", "P1", "PY1", "PY2", "C1", "A1"}
+VALID_CLUE_IDS = set(DOC_MAP.keys()) | set(HOTSPOT_MAP.keys()) | {"P0", "T1", "P1", "PY1", "PY2", "PY3", "C1", "A1", "CL1", "CL2", "CL3"}
 VALID_BOARD_IDS = set(DOC_MAP.keys())
 VALID_SUSPECT_IDS = {suspect["id"] for suspect in SUSPECTS}
 ALLOWED_MODELS = {
@@ -108,8 +108,8 @@ TFIDF_INDEX = {
 }
 
 
-def tfidf_answer(suspect_id, question, clues, presented_clue=""):
-    """Trả lời dự phòng bằng Python TF-IDF khi chưa nhập Gemini API Key."""
+def tfidf_answer_with_xray(suspect_id, question, clues, presented_clue=""):
+    """Trả lời dự phòng bằng Python TF-IDF kèm dữ liệu AI X-Ray (tokens, cosine score)."""
     query_tokens = tokenize_vi(question)
     if presented_clue and presented_clue in DOC_MAP:
         query_tokens.extend(tokenize_vi(DOC_MAP[presented_clue]["title"]))
@@ -156,10 +156,12 @@ def tfidf_answer(suspect_id, question, clues, presented_clue=""):
         effective_present = "S4"
     elif presented_clue == "PY2":
         effective_present = "P1"
-    elif presented_clue in {"F1", "F3", "C1"}:
+    elif presented_clue in {"F1", "F3", "C1", "CL1", "CL2", "CL3"}:
         effective_present = "S1"
     elif presented_clue == "A1":
         effective_present = "S5"
+    elif presented_clue == "PY3":
+        effective_present = "S3"
     elif presented_clue == "F2":
         effective_present = "S2"
 
@@ -171,12 +173,27 @@ def tfidf_answer(suspect_id, question, clues, presented_clue=""):
             best_score = score
             best_entry = entry
 
+    xray = {
+        "engine": "python-tfidf",
+        "tokens": query_tokens[:12],
+        "vector_dims": len(IDF),
+        "top_score": round(min(1.0, best_score), 3),
+        "matched_clue": best_entry.get("clue") if best_entry else None,
+        "formula": "cos(q, d) = sum(w_q[t] * w_d[t])",
+    }
+
     if best_entry is None or best_score < 0.24:
-        return FALLBACK_REPLY[suspect_id], "calm"
+        return FALLBACK_REPLY[suspect_id], "calm", xray
 
     if best_entry.get("clue") in clue_set:
-        return best_entry["revealed"], "cracking"
-    return best_entry["answer"], "defensive"
+        return best_entry["revealed"], "cracking", xray
+    return best_entry["answer"], "defensive", xray
+
+
+def tfidf_answer(suspect_id, question, clues, presented_clue=""):
+    """Giữ tương thích chữ ký cũ (ans, pressure) đồng thời tách X-Ray qua tfidf_answer_with_xray."""
+    ans, pressure, _ = tfidf_answer_with_xray(suspect_id, question, clues, presented_clue)
+    return ans, pressure
 
 
 # ---------------------------------------------------------------------------
@@ -772,17 +789,147 @@ def verify_audio_filter(freq_hz, denoise):
     }
 
 
+CELLAR_SPOTS = {
+    "CL1": {
+        "id": "CL1",
+        "code": "HẦM-01",
+        "title": "7 vết cào nhỏ sau cánh cửa gỗ hầm",
+        "detail": "Sát dưới ổ khóa ngoài của cửa hầm kho tầng trệt hằn sâu 7 vết móng tay nhỏ (bề ngang cỡ bàn tay trẻ 9 tuổi), trầy cả lớp sơn xanh cũ — bằng chứng bé Thiên An đã cố gõ và cào cửa trong đêm mưa 14/04/2019.",
+    },
+    "CL2": {
+        "id": "CL2",
+        "code": "HẦM-02",
+        "title": "Hộp bút sáp đỏ đã mòn cụt đầu",
+        "detail": "Nằm lăn lóc dưới kệ gỗ ẩm mốc là hộp sáp đỏ 12 màu của bé An — đúng loại sáp đỏ đã vẽ bức tranh cửa hầm và dòng mật mã Caesar FXD KDP WDQJ WUHW.",
+    },
+    "CL3": {
+        "id": "CL3",
+        "code": "HẦM-03",
+        "title": "Mẩu giấy gấp trong khe tường giả",
+        "detail": "Mẩu giấy học sinh ố vàng gấp làm tư nhét sát khe gạch: “Ông nội ơi đừng khóc, An ngủ ngoan rồi.” — dòng chữ cuối cùng của cô bé 9 tuổi trước khi bức tường giả bị kẻ thủ ác xây kín.",
+    },
+}
+
+
+def check_cellar_spot(spot_id):
+    """Kiểm tra vật chứng soi đèn pin trong hầm kho tầng trệt (dict lookup O(1))."""
+    spot = CELLAR_SPOTS.get(str(spot_id or "").strip())
+    if not spot:
+        return False, None, "Chưa phát hiện dấu vết nào tại góc hầm này."
+    return True, spot, f"Đã soi thấy vật chứng {spot['code']}: {spot['title']}"
+
+
+SCRAMBLED_LOGS = [
+    {"id": "L5", "time": "21:46", "mins": 21 * 60 + 46, "label": "CAM-04 · Xe Quốc Anh còn đậu đầu ngõ"},
+    {"id": "L1", "time": "14:04", "mins": 14 * 60 + 4, "label": "CAM-02 · Bà Lan vào phòng tầng 2 (12p08s)"},
+    {"id": "L3", "time": "20:17", "mins": 20 * 60 + 17, "label": "SIMULACRA · Tin nhắn tống tiền bé Nhi"},
+    {"id": "L2", "time": "18:20", "mins": 18 * 60 + 20, "label": "VOICEMAIL · Luật sư hẹn 09:00 ngày 14/04"},
+    {"id": "L4", "time": "21:15", "mins": 21 * 60 + 15, "label": "AUDIO · Loa 820Hz & lời gọi bé An"},
+]
+
+
+def bubble_sort_logs(user_ids=None):
+    """Thuật toán Sắp xếp nổi bọt Bubble Sort O(n^2) (Tin học 11) sắp xếp lại 5 mốc đêm 13/04."""
+    expected_ids = ["L1", "L2", "L3", "L4", "L5"]
+    if isinstance(user_ids, list) and len(user_ids) == len(expected_ids):
+        if user_ids == expected_ids:
+            return {
+                "solved": True,
+                "evidence_id": "PY3",
+                "mode": "manual",
+                "sorted_logs": sorted(SCRAMBLED_LOGS, key=lambda x: x["mins"]),
+                "steps": [],
+                "comparisons": 10,
+                "swaps": 0,
+                "message": "Chính xác! Bạn đã tự sắp xếp đúng 5 mốc thời gian tăng dần 14:04 → 18:20 → 20:17 → 21:15 → 21:46 (chứng cứ PY3).",
+            }
+        return {
+            "solved": False,
+            "evidence_id": None,
+            "mode": "manual",
+            "message": "Thứ tự mốc giờ chưa tăng dần tuyệt đối! Hãy đổi chỗ các thẻ kề nhau (hoặc bấm Chạy Bubble Sort Python để xem từng bước hoán đổi).",
+        }
+
+    # Chạy thuật toán Bubble Sort chuẩn SGK Tin học 11 & ghi lại từng bước so sánh / hoán đổi
+    arr = [dict(item) for item in SCRAMBLED_LOGS]
+    n = len(arr)
+    steps = []
+    comparisons = 0
+    swaps = 0
+    for i in range(n - 1):
+        for j in range(n - 1 - i):
+            comparisons += 1
+            did_swap = False
+            if arr[j]["mins"] > arr[j + 1]["mins"]:
+                arr[j], arr[j + 1] = arr[j + 1], arr[j]
+                swaps += 1
+                did_swap = True
+            steps.append({
+                "pass": i + 1,
+                "j": j,
+                "swapped": did_swap,
+                "order": [x["id"] for x in arr],
+                "note": (
+                    f"Lượt {i + 1}: so sánh {arr[j + 1]['time']} > {arr[j]['time']} → HOÁN ĐỔI (swap #{swaps})"
+                    if did_swap
+                    else f"Lượt {i + 1}: {arr[j]['time']} ≤ {arr[j + 1]['time']} → giữ nguyên"
+                ),
+            })
+
+    return {
+        "solved": True,
+        "evidence_id": "PY3",
+        "mode": "python-bubble-sort",
+        "sorted_logs": arr,
+        "steps": steps,
+        "comparisons": comparisons,
+        "swaps": swaps,
+        "message": (
+            f"Bubble Sort hoàn tất sau {comparisons} phép so sánh & {swaps} lần hoán đổi (O(n²))! "
+            "Chuỗi thời gian chuẩn 14:04 → 18:20 → 20:17 → 21:15 → 21:46 (PY3) đã khớp khít toàn bộ vụ án."
+        ),
+    }
+
+
+def detect_contradiction(suspect_id, pressure, clues, presented_clue=""):
+    """Phát hiện cơ hội '⚡ PHẢN BÁC!' (Ace Attorney Noir) khi nghi phạm đang nói dối/chối tội."""
+    if pressure == "cracking":
+        return None
+    clue_set = set(clues or [])
+    if suspect_id == "lan" and ({"P0", "T1", "A1", "S3"} & clue_set):
+        return {
+            "clue": "P0" if "P0" in clue_set else ("A1" if "A1" in clue_set else "T1"),
+            "label": "Bác bỏ lời khai 2–3 phút của Bà Lan",
+            "question": "Bà nói dối! Camera ghi bà ở phòng 12 phút 08 giây, tin nhắn 0907 334 417 và băng ghi âm 820Hz đã chứng minh bà bị ép đổi viên K8 và đặt loa dưới gầm giường!",
+        }
+    if suspect_id == "hanh" and ({"P1", "PY1", "PY2", "CL3"} & clue_set):
+        return {
+            "clue": "P1" if "P1" in clue_set else ("PY2" if "PY2" in clue_set else "PY1"),
+            "label": "Vạch trần bí mật tầng hầm & 1,8 tỷ của Hạnh",
+            "question": "Dừng giả vờ lại bà Hạnh! Nhật ký tài khoản HANH, 1,8 tỷ rút ruột sang Gia Hưng và tin nhắn mật 02/04 đã vạch trần chính bà khóa cửa hầm tầng trệt 7 năm trước!",
+        }
+    if suspect_id == "quoc_anh" and ({"T1", "P1", "PY3"} & clue_set):
+        return {
+            "clue": "T1" if "T1" in clue_set else "P1",
+            "label": "Bác bỏ ngoại phạm Quận 7 lúc 21:46",
+            "question": "Anh không hề về Quận 7! Camera CAM-04 ghi rõ xe anh vẫn đậu đầu ngõ lúc 21:46 nghe tiếng gõ kính, và anh đã nhận tin nhắn mật của chị Hạnh từ 02/04!",
+        }
+    return None
+
+
 def python_rule_hint(progress):
     """Trợ lý gợi ý thông minh bằng luật if/elif Python dựa trên tiến độ thật."""
     hotspots = set(progress.get("hotspots") or [])
     caesar_ok = bool(progress.get("caesar_solved"))
     py_audit = bool(progress.get("python_audit"))
     py_decode = bool(progress.get("python_decode"))
+    py_sort = bool(progress.get("python_sorted"))
     reconstructed = bool(progress.get("reconstructed"))
     audio_ok = bool(progress.get("audio_tuned"))
     timeline_ok = bool(progress.get("timeline_solved"))
     pin_ok = bool(progress.get("pin_unlocked"))
     links = set(progress.get("links") or [])
+    cellar = set(progress.get("cellar_spots") or [])
 
     if len(hotspots) < 3:
         return "Bước tiếp theo: Vào Tab 01 · Soi Hiện Trường, rê kính lúp UV trên 2 ảnh pháp y để thu đủ 3 vật chứng (ngăn Chủ Nhật, mép hóa đơn và dấu vết rợn người dưới chân giường tầng 2)."
@@ -792,6 +939,8 @@ def python_rule_hint(progress):
         return "Bước tiếp theo: Vào Tab 02 · Biên Dịch Python, sửa & biên dịch điều kiện if (`gd['nguoi_nhan'] == 'Gia Hưng' and gd['co_phieu_nhap_kho'] == False`) để phanh phui 9 lệnh rút ruột 1,8 tỷ."
     if not py_decode:
         return "Bước tiếp theo: Ngay trong Tab 02, biên dịch 3 biểu thức Python đổi nhị phân 8-bit sang ASCII và cắt đảo xâu `log_ma` (`[::-1]`) để lật mặt tài khoản mở trộm bức tranh sáp đỏ và lấy mã PIN."
+    if not py_sort:
+        return "Bước tiếp theo: Ở mục Sắp xếp nổi bọt Bubble Sort (Tab 02), bấm chạy thuật toán hoặc tự đổi chỗ 5 mốc đêm 13/04 theo thứ tự tăng dần để mở chứng cứ PY3!"
     if not timeline_ok:
         return "Bước tiếp theo: Ở cuối Tab 02, gắn cờ đúng 2 mốc Camera trái ngược với lời khai trong đêm mưa (Bà Lan 14:04 và xe Quốc Anh 21:46)."
     if not reconstructed:
@@ -802,7 +951,9 @@ def python_rule_hint(progress):
         return "Bước tiếp theo: Mở tab 'Băng 21:15' trên Điện thoại Vỡ, kéo bộ lọc tần số về dải giọng nói ~820 Hz và khử nhiễu ~75% để trích xuất đoạn ghi âm cuối cùng của ông Phúc!"
     if len(links) < 3:
         return "Bước tiếp theo: Vào Tab 04 · Bảng Dây Đỏ để nối đủ 3 cặp tài liệu mâu thuẫn vạch trần màn kịch ma ám."
-    return "Bạn đã nắm đủ mọi chứng cứ thép! Vào Tab 05 · Hỏi Cung AI, đặt bằng chứng P1, A1 hoặc PY2 lên bàn ép Nguyễn Thị Hạnh sụp đổ, rồi nộp Phiếu Kết Luận Phá Án."
+    if len(cellar) < 3:
+        return "Bước tiếp theo: Ngay dưới Bảng Dây Đỏ (Tab 04), di chùm đèn pin xuống Hầm Kho Tầng Trệt để soi đủ 3 dấu vết cuối cùng của bé Thiên An (CL1, CL2, CL3)!"
+    return "Bạn đã nắm đủ mọi chứng cứ thép! Vào Tab 05 · Hỏi Cung AI, bấm ⚡ PHẢN BÁC khi nghi phạm nói dối, bật 🔍 AI X-Ray xem công thức suy luận rồi nộp Phiếu Kết Luận Phá Án."
 
 
 # ---------------------------------------------------------------------------
@@ -1003,11 +1154,13 @@ class Default(WorkerEntrypoint):
             "/api/caesar": "POST",
             "/api/python-audit": "POST",
             "/api/python-decode": "POST",
+            "/api/python-sort": "POST",
             "/api/reconstruct": "POST",
             "/api/timeline": "POST",
             "/api/decrypt": "POST",
             "/api/audio-tune": "POST",
             "/api/connect": "POST",
+            "/api/cellar": "POST",
             "/api/hint": "POST",
             "/api/ask": "POST",
             "/api/gemini-test": "POST",
@@ -1052,6 +1205,16 @@ class Default(WorkerEntrypoint):
             }
             return reply(res)
 
+        # Câu đố 2D (Tin học 11): Thuật toán Sắp xếp nổi bọt Bubble Sort O(n^2)
+        if path == "/api/python-sort":
+            res = bubble_sort_logs(data.get("order"))
+            res["python_trace"] = {
+                "function": f"bubble_sort_logs(mode='{res.get('mode')}')",
+                "concepts": "nested for loops, tuple swap (a,b=b,a), O(n²)",
+                "result": f"PY3 ({res.get('swaps', 0)} swaps)" if res["solved"] else "UNSORTED",
+            }
+            return reply(res)
+
         # Câu đố 3C (Xử lý tín hiệu số Python): Lọc tần số & khử nhiễu băng ghi âm 21:15
         if path == "/api/audio-tune":
             res = verify_audio_filter(data.get("freq_hz", 400), data.get("denoise", 20))
@@ -1061,6 +1224,21 @@ class Default(WorkerEntrypoint):
                 "result": f"A1 ({res.get('clarity', 0)}%)" if res["solved"] else f"CLARITY_{res.get('clarity', 0)}%",
             }
             return reply(res)
+
+        # Cảnh Hầm Kho Tầng Trệt (Đèn pin soi 3 dấu vết cuối cùng của bé Thiên An)
+        if path == "/api/cellar":
+            spot_id = str(data.get("spot_id") or "").strip()
+            ok, spot, message = check_cellar_spot(spot_id)
+            return reply({
+                "found": ok,
+                "spot": spot,
+                "message": message,
+                "python_trace": {
+                    "function": f"check_cellar_spot('{spot_id}')",
+                    "concepts": "dict.get(), O(1) lookup",
+                    "result": f"FOUND ({spot_id})" if ok else "MISS",
+                },
+            })
 
         # Câu đố Tin học 10-11 (A): Biên dịch AST biểu thức Python & chạy vòng lặp for trên 12 dòng SAO_KE
         if path == "/api/python-audit":
@@ -1273,13 +1451,22 @@ class Default(WorkerEntrypoint):
                         presented_clue=presented_clue,
                     )
                     if answer:
-                        pressure = "cracking" if presented_clue in {"S2", "S3", "S5", "S6", "P0", "T1", "P1", "F1", "F2", "F3", "PY1", "PY2", "C1", "A1"} else "tense"
+                        pressure = "cracking" if presented_clue in {"S2", "S3", "S5", "S6", "P0", "T1", "P1", "F1", "F2", "F3", "PY1", "PY2", "PY3", "C1", "A1", "CL1", "CL2", "CL3"} else "tense"
                         return reply({
                             "answer": answer,
                             "mode": "gemini",
                             "model": model if model in ALLOWED_MODELS else DEFAULT_MODEL,
                             "pressure": pressure,
                             "notice": "",
+                            "contradiction": detect_contradiction(suspect_id, pressure, clues, presented_clue),
+                            "ai_xray": {
+                                "engine": "gemini",
+                                "model": model if model in ALLOWED_MODELS else DEFAULT_MODEL,
+                                "tokens": tokenize_vi(question)[:12],
+                                "prompt_chars": len(sys_prompt),
+                                "clues_injected": clues[:10],
+                                "guardrails": "Anti-spoiler + Roleplay Persona + Exact Forensic Numbers",
+                            },
                             "python_trace": {
                                 "function": f"build_gemini_prompt('{suspect_id}') -> call_gemini_api()",
                                 "concepts": "Prompt Engineering, async fetch, JSON",
@@ -1290,17 +1477,19 @@ class Default(WorkerEntrypoint):
                 except Exception as exc:
                     notice = f"Không gọi được Gemini ({str(exc)[:80]}); đã dùng Python TF-IDF."
 
-            fallback_ans, pressure = tfidf_answer(suspect_id, question, clues, presented_clue)
+            fallback_ans, pressure, xray = tfidf_answer_with_xray(suspect_id, question, clues, presented_clue)
             return reply({
                 "answer": fallback_ans,
                 "mode": "python-tfidf",
                 "model": "python-tfidf",
                 "pressure": pressure,
                 "notice": notice,
+                "contradiction": detect_contradiction(suspect_id, pressure, clues, presented_clue),
+                "ai_xray": xray,
                 "python_trace": {
-                    "function": f"tfidf_answer('{suspect_id}', clues={len(clues)})",
+                    "function": f"tfidf_answer_with_xray('{suspect_id}', clues={len(clues)})",
                     "concepts": "Counter, math.log, cosine similarity",
-                    "result": f"TFIDF ({pressure})",
+                    "result": f"TFIDF ({pressure}, cos={xray['top_score']})",
                 },
             })
 
