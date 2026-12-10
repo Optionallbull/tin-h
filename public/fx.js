@@ -176,14 +176,18 @@
   }
 
   /* ------------------------------------------------------------------------
-     4. MÀN MỞ NIÊM PHONG HỒ SƠ (CINEMATIC UNSEALING INTRO)
+     4. MÀN VÀO CA TRỰC 03:14 (ATMOSPHERIC PRECINCT SHIFT INTRO)
      ------------------------------------------------------------------------ */
   function runIntroCurtain(onDone) {
     var curtain = $('#introCurtain');
-    if (!curtain) { if (onDone) onDone(); return; }
+    if (!curtain) {
+      document.body.classList.add('is-revealed');
+      if (onDone) onDone();
+      return;
+    }
     var seen = false;
     try { seen = sessionStorage.getItem(INTRO_KEY) === '1'; } catch (e) {}
-    if (seen || reducedMotion) {
+    if (seen) {
       curtain.remove();
       document.body.classList.add('is-revealed');
       if (onDone) onDone();
@@ -191,20 +195,25 @@
     }
 
     var finished = false;
-    function dismiss() {
+    function enterShift(playRing) {
       if (finished) return;
       finished = true;
       try { sessionStorage.setItem(INTRO_KEY, '1'); } catch (e) {}
+      if (playRing && window.NoirSound && window.NoirSound.phoneRing) {
+        window.NoirSound.phoneRing();
+      }
       curtain.classList.add('is-opening');
       document.body.classList.add('is-revealed');
       setTimeout(function () {
         if (curtain.parentNode) curtain.remove();
         if (onDone) onDone();
-      }, 620);
+      }, 640);
     }
 
-    curtain.addEventListener('click', dismiss);
-    setTimeout(dismiss, 1250);
+    var enterBtn = $('#enterShiftBtn');
+    var skipBtn = $('#skipShiftBtn');
+    if (enterBtn) enterBtn.addEventListener('click', function () { enterShift(true); });
+    if (skipBtn) skipBtn.addEventListener('click', function () { enterShift(false); });
   }
 
   /* ------------------------------------------------------------------------
@@ -243,36 +252,29 @@
   }
 
   /* ------------------------------------------------------------------------
-     6. ONBOARDING SPOTLIGHT TOUR (4 BƯỚC HƯỚNG DẪN TƯƠNG TÁC)
+     6. ONBOARDING SPOTLIGHT TOUR (3 CHẶNG MINIGAME LIÊN KẾT — KHÔNG SPOIL)
      ------------------------------------------------------------------------ */
   var ONBOARD_STEPS = [
     {
-      selector: '.desk-tabs',
+      selector: '.chapter-bar',
       tab: 'scene',
-      kicker: 'BƯỚC 01 / 04 · LỘ TRÌNH ĐIỀU TRA',
-      title: '5 Khu Vực Phá Án Liên Kết Chặt Chẽ',
-      body: 'Bắt đầu từ Tab 01 (Soi đèn UV & đọc 6 hồ sơ), sang Tab 02 biên dịch code Python thật (ast.parse), mở Điện thoại Simulacra ở Tab 03, kéo dây đỏ mâu thuẫn ở Tab 04, rồi đối chất 4 nghi phạm bằng AI Gemini ở Tab 05.',
+      kicker: 'HƯỚNG DẪN 01 / 03 · 3 CHẶNG ĐIỀU TRA NIÊM PHONG',
+      title: 'Phá Giải Từng Chặng Để Mở Khóa Hồ Sơ Mật',
+      body: 'Mỗi chặng là một minigame nối tiếp nhau. Các tài liệu và khu vực mật đều đang bị NIÊM PHONG — bạn chỉ nhìn thấy bằng chứng mới sau khi hoàn thành chặng trước!',
     },
     {
       selector: '#forensicGrid',
       tab: 'scene',
-      kicker: 'BƯỚC 02 / 04 · ĐÈN UV PHÓNG ĐẠI & BÚT HIGHLIGHT',
-      title: 'Rê Kính Lúp UV & Bôi Đánh Dấu Manh Mối',
-      body: 'Rê chuột trên 2 ảnh pháp y để bật kính lúp phóng đại UV 365nm và bấm thu giữ đủ 3 vật chứng. Khi đọc hồ sơ TL-01→TL-06 bên dưới, bạn có thể bấm trực tiếp hoặc bôi đen chữ để đánh dấu sáp màu và lưu vào Sổ Tay Thám Tử (phím N).',
+      kicker: 'HƯỚNG DẪN 02 / 03 · CHẶNG 1 · KÍNH LÚP UV & SỔ TAY',
+      title: 'Soi Đèn UV Thu Vật Chứng & Bôi Đánh Dấu Manh Mối',
+      body: 'Rê kính lúp UV 365nm trên 2 bức ảnh hiện trường để thu giữ đủ 3 điểm bất thường. Khi đọc biên bản, bấm vào từ gạch chân hoặc bôi đen chữ để lưu vào Sổ Tay Thám Tử (phím N).',
     },
     {
-      selector: '#panel-timeline .py-lab-grid',
-      tab: 'timeline',
-      kicker: 'BƯỚC 03 / 04 · TRÌNH BIÊN DỊCH PYTHON 10–11',
-      title: 'Sửa & Biên Dịch Code Python Thật Ngay Trong Manh Mối',
-      body: 'Gõ điều kiện Python (for/if/and) và biểu thức nhị phân ASCII / cắt đảo xâu [::-1]. Máy chủ Python biên dịch bằng ast.parse(), vẽ đồ thị cây AST và chạy từng dòng vòng lặp để mở khóa PY1, PY2 cùng mã PIN điện thoại!',
-    },
-    {
-      selector: '.topbar-actions',
+      selector: '#openSettingsBtn',
       tab: 'scene',
-      kicker: 'BƯỚC 04 / 04 · AI GEMINI, ÂM THANH & PHÍM TẮT',
-      title: 'Bật Âm Thanh Noir & Hỏi Cung Bằng Gemini AI',
-      body: 'Bật "Âm thanh" (phím M) để nghe mưa đêm, sấm xa, tiếng lật giấy, dấu mộc đỏ và nhịp tim nghi phạm. Bấm "Kết nối Gemini AI" nếu muốn dùng khóa AI riêng. Mọi lúc bị bí, bấm "Gợi ý bước tiếp theo (AI)" hoặc phím H!',
+      kicker: 'HƯỚNG DẪN 03 / 03 · CÀI ĐẶT, ÂM THANH & AI GEMINI',
+      title: 'Nút Bánh Răng (⚙) Chứa Âm Thanh, Jumpscare & Đề Bài',
+      body: 'Mọi tùy chỉnh (Âm lượng, bật/tắt Jumpscare, Gemini AI Key, nhật ký hàm Python 10–11 cho giáo viên chấm bài) đều được cất gọn trong nút ⚙ ở góc trên bên phải. Nên đeo tai nghe!',
     },
   ];
 
@@ -478,27 +480,61 @@
     return true;
   }
 
+  function triggerSubliminalFlash(caption) {
+    if (!jumpscareEnabled || reducedMotion || scareActive) return false;
+    var overlay = $('#jumpscareOverlay');
+    var cv = $('#jumpscareCanvas');
+    if (!overlay || !cv) return false;
+    scareActive = true;
+    overlay.hidden = false;
+    document.body.classList.add('micro-shake');
+    if (window.NoirSound && window.NoirSound.subliminalThud) {
+      window.NoirSound.subliminalThud();
+    }
+    if (window.DossierArt && window.DossierArt.renderJumpscareFrame) {
+      window.DossierArt.renderJumpscareFrame(cv, 'subliminal', 0.25, caption || '');
+    }
+    setTimeout(function () {
+      overlay.hidden = true;
+      document.body.classList.remove('micro-shake');
+      scareActive = false;
+    }, 170);
+    return true;
+  }
+
   function initHorrorFlicker() {
     if (reducedMotion) return;
     var h1 = $('.hero-copy h1');
-    if (!h1) return;
-    var originalHtml = h1.innerHTML;
-    var eerieLines = [
-      'Mở Cửa Hầm<br><em>Ra Đi Ông...</em>',
-      'Bảy Năm Dưới<br><em>Tầng Hầm Lạnh</em>',
-      'Cốc... Cốc...<br><em>Cốc...</em>',
-    ];
+    if (h1) {
+      var originalHtml = h1.innerHTML;
+      var eerieLines = [
+        'Mở Cửa Hầm<br><em>Ra Đi Ông...</em>',
+        'Bảy Năm Dưới<br><em>Tầng Hầm Lạnh</em>',
+        'Cốc... Cốc...<br><em>Cốc...</em>',
+      ];
+      setInterval(function () {
+        if (!jumpscareEnabled || scareActive || document.hidden) return;
+        if (window.scrollY > 420) return;
+        var line = eerieLines[Math.floor(Math.random() * eerieLines.length)];
+        h1.classList.add('is-haunted');
+        h1.innerHTML = line;
+        setTimeout(function () {
+          h1.innerHTML = originalHtml;
+          h1.classList.remove('is-haunted');
+        }, 260);
+      }, 17000);
+    }
+
+    // Tiếng 3 nhịp gõ kính xa xăm bất chợt khi người chơi đang mải đọc hồ sơ trong đêm
     setInterval(function () {
       if (!jumpscareEnabled || scareActive || document.hidden) return;
-      if (window.scrollY > 420) return;
-      var line = eerieLines[Math.floor(Math.random() * eerieLines.length)];
-      h1.classList.add('is-haunted');
-      h1.innerHTML = line;
-      setTimeout(function () {
-        h1.innerHTML = originalHtml;
-        h1.classList.remove('is-haunted');
-      }, 240);
-    }, 18000);
+      if ($('#introCurtain')) return;
+      if (window.NoirSound && window.NoirSound.glassKnocks) {
+        window.NoirSound.glassKnocks();
+      }
+      document.body.classList.add('lights-flicker');
+      setTimeout(function () { document.body.classList.remove('lights-flicker'); }, 900);
+    }, 62000);
   }
 
   global.NoirFX = {
@@ -528,5 +564,6 @@
       return jumpscareEnabled;
     },
     triggerJumpscare: triggerJumpscare,
+    triggerSubliminalFlash: triggerSubliminalFlash,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

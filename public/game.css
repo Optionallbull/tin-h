@@ -2058,3 +2058,262 @@ body.lights-flicker {
   color: #ff9c95;
   background: rgba(55, 6, 6, 0.75);
 }
+
+/* ==========================================================================
+   MÀN VÀO CA TRỰC 03:14 · 3 CHẶNG TIẾN TRÌNH · KHÓA NIÊM PHONG · CÀI ĐẶT ⚙
+   ========================================================================== */
+.shift-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  display: flex;
+  align-items: stretch;
+  background: #050607;
+  overflow: hidden;
+  transition: opacity 0.6s ease, transform 0.64s cubic-bezier(0.76, 0, 0.24, 1);
+}
+.shift-screen.is-opening {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+.shift-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  filter: brightness(0.74) contrast(1.08);
+}
+.shift-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(13, 14, 16, 0.98) 0%, rgba(13, 14, 16, 0.94) 36%, rgba(10, 12, 14, 0.35) 68%, rgba(5, 6, 8, 0.52) 100%);
+}
+.shift-top-right {
+  position: absolute;
+  top: 22px;
+  right: 26px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: rgba(235, 232, 224, 0.72);
+}
+.shift-skip {
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 5px 11px;
+  border-radius: 2px;
+  color: #e6e3db;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+}
+.shift-skip:hover { border-color: var(--teal); color: #fff; }
+
+.shift-panel {
+  position: relative;
+  z-index: 3;
+  width: min(470px, 100%);
+  padding: 48px 46px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.shift-clock {
+  font-family: var(--f-mono);
+  font-size: clamp(58px, 8vw, 88px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: #f0ebe0;
+  margin-bottom: 14px;
+  text-shadow: 0 0 40px rgba(73, 197, 182, 0.14);
+}
+.shift-meta {
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  color: #9ba5ac;
+  margin-bottom: 4px;
+}
+.shift-precinct {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: #6f777f;
+  margin-bottom: 28px;
+}
+.shift-copy {
+  margin: 0 0 28px;
+  font-family: var(--f-mono);
+  font-size: 14px;
+  line-height: 1.75;
+  color: #dfd9cc;
+}
+.shift-enter-btn {
+  align-self: flex-start;
+  padding: 14px 28px;
+  border: 1.5px solid #b5342b;
+  background: #ece7db;
+  color: #101114;
+  font-family: var(--f-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(212, 59, 50, 0.35), 0 12px 34px rgba(0, 0, 0, 0.6);
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.shift-enter-btn:hover {
+  background: #d43b32;
+  color: #fff;
+  transform: translateY(-2px);
+}
+.shift-footnote {
+  position: absolute;
+  left: 46px;
+  bottom: 24px;
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  color: #7c848c;
+}
+
+/* Topbar siêu gọn */
+.stage-pill {
+  padding: 5px 10px;
+  border: 1px solid rgba(212, 59, 50, 0.45);
+  background: rgba(212, 59, 50, 0.12);
+  color: #f7c0b9;
+  border-radius: 2px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.btn-gear {
+  font-size: 16px;
+  padding: 5px 11px;
+  line-height: 1;
+}
+
+/* Thanh 3 Chặng Liên Kết kiểu DossierVN */
+.chapter-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.chapter-step {
+  padding: 10px 14px;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.12);
+  background: rgba(11, 13, 17, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color 0.25s ease, opacity 0.25s ease;
+}
+.chapter-step span {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+.chapter-step strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #e6e3db;
+}
+.chapter-step.active {
+  border-bottom-color: #d43b32;
+  background: rgba(212, 59, 50, 0.08);
+}
+.chapter-step.active span { color: #ff877d; }
+.chapter-step.done {
+  border-bottom-color: var(--teal);
+}
+.chapter-step.done span { color: var(--teal); }
+.chapter-step.locked { opacity: 0.42; }
+
+.mission-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Tab bị niêm phong & Tài liệu bị khóa theo chặng */
+.tab-btn.is-locked {
+  opacity: 0.46;
+  border-style: dashed;
+}
+.tab-btn.is-locked:hover {
+  border-color: rgba(212, 59, 50, 0.55);
+  opacity: 0.7;
+}
+.doc-item.is-sealed {
+  opacity: 0.5;
+  border-style: dashed;
+  background: rgba(8, 9, 12, 0.55);
+}
+.doc-item.is-sealed:hover {
+  border-color: rgba(212, 59, 50, 0.5);
+}
+.sealed-notice {
+  padding: 46px 26px;
+  text-align: center;
+  border: 1px dashed rgba(212, 59, 50, 0.45);
+  background: rgba(15, 7, 8, 0.55);
+  border-radius: 4px;
+}
+.sealed-notice h3 {
+  margin: 8px 0;
+  font-family: var(--f-display);
+  font-size: 28px;
+  color: #f5c3be;
+}
+.sealed-notice p {
+  margin: 0 auto 18px;
+  max-width: 460px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+/* Modal Cài đặt ⚙ */
+.settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: rgba(7, 9, 12, 0.72);
+}
+.settings-row strong { display: block; font-size: 13.5px; color: #f1eee7; }
+.settings-row .muted { margin: 2px 0 0; font-size: 12px; }
+.settings-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+@media (max-width: 720px) {
+  .shift-panel { padding: 36px 24px 56px; }
+  .shift-footnote { left: 24px; }
+  .chapter-bar { grid-template-columns: 1fr; }
+  .settings-row { flex-direction: column; align-items: flex-start; }
+}

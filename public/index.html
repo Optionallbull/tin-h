@@ -10,7 +10,7 @@
   <title>Hồ Sơ 01 · Mâm Cơm Cho Người Chưa Đi</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,600&display=swap">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/game.css">
 </head>
@@ -22,47 +22,46 @@
     <div class="nc-dot"></div>
   </div>
 
-  <!-- MÀN MỞ NIÊM PHONG HỒ SƠ (1.2s · BẤM ĐỂ BỎ QUA) -->
-  <div id="introCurtain" class="intro-curtain" role="presentation">
-    <div class="intro-seal">
-      <span class="intro-kicker">CẢNH BÁO KINH DỊ TÂM LÝ · ĐÊM GIỖ THỨ 7 · TÂN AN HÒA</span>
-      <strong>Mâm Cơm Cho Người Chưa Đi</strong>
-      <div class="intro-rule"></div>
-      <span class="intro-status">ĐANG MỞ NIÊM PHONG TẦNG HẦM... (Bấm để vào ngay)</span>
+  <!-- MÀN VÀO CA TRỰC ĐÊM 03:14 (LẤY CẢM HỨNG PHÒNG TRỰC BAN ĐÊM MƯA) -->
+  <div id="introCurtain" class="shift-screen" role="dialog" aria-modal="true" aria-label="Bắt đầu ca trực">
+    <img class="shift-bg" src="/img/precinct_desk.jpg" alt="Bàn trực ban Công an thị trấn Tân An Hòa lúc 03:14 sáng">
+    <div class="shift-scrim" aria-hidden="true"></div>
+    <div class="shift-top-right">
+      <span class="shift-audio-note">ÂM THANH: BẬT</span>
+      <button type="button" class="shift-skip" id="skipShiftBtn">BỎ QUA</button>
+    </div>
+    <div class="shift-panel">
+      <div class="shift-clock">03:14</div>
+      <div class="shift-meta">ĐÊM CHỦ NHẬT · 13/04 · ĐÊM GIỖ THỨ BẢY</div>
+      <div class="shift-precinct">TỔ ĐIỀU TRA HÌNH SỰ · CÔNG AN THỊ TRẤN TÂN AN HÒA (HƯ CẤU)</div>
+      <p class="shift-copy">
+        Bạn là điều tra viên trực ban.<br>
+        Cả đêm mưa tầm tã không một tiếng động — cho tới khi có 3 tiếng gõ kính ngoài cửa sổ và máy bàn đổ chuông.
+      </p>
+      <button type="button" class="shift-enter-btn" id="enterShiftBtn">VÀO CA TRỰC</button>
+      <div class="shift-footnote">NÊN ĐEO TAI NGHE · CÓ HIỆU ỨNG KINH DỊ &amp; JUMPSCARE</div>
     </div>
   </div>
 
+  <!-- THANH TRÊN CÙNG SIÊU GỌN (ẨN MỌI TÙY CHỌN PHỤ VÀO NÚT BÁNH RĂNG ⚙) -->
   <header class="topbar">
     <div class="wrap topbar-inner">
       <a class="brand" href="#top" aria-label="Về đầu trang">
         <canvas id="brandSeal" class="brand-seal" width="72" height="72" aria-hidden="true"></canvas>
         <div class="brand-text">
-          <span class="brand-kicker">CASE FILE 01 · ĐÊM GIỖ THỨ 7</span>
+          <span class="brand-kicker">HỒ SƠ VỤ ÁN SỐ 01 · TÂN AN HÒA</span>
           <strong class="brand-name">Mâm Cơm Cho Người Chưa Đi</strong>
         </div>
       </a>
 
       <div class="topbar-actions">
-        <div class="progress-pills" aria-label="Tiến độ phá án">
-          <span class="pill">Soi ảnh <b id="statSpots">0/3</b></span>
-          <span class="pill">Python 10–11 <b id="statPy">0/3</b></span>
-          <span class="pill">Simulacra <b id="statSim">0/2</b></span>
-          <span class="pill">Dây đỏ <b id="statLinks">0/3</b></span>
-        </div>
-        <div class="sound-ctrl" title="Âm thanh Noir Web Audio (phím M)">
-          <button type="button" class="btn-chip btn-chip-teal" id="soundToggleBtn" aria-pressed="true">🔊 Âm thanh</button>
-          <input type="range" id="soundVolRange" class="sound-vol" min="0" max="100" value="85" aria-label="Âm lượng">
-        </div>
-        <button type="button" class="btn-chip btn-chip-horror" id="jumpscareToggleBtn" aria-pressed="true" title="Bật/tắt hiệu ứng Jumpscare kinh dị">👻 Jumpscare: Bật</button>
+        <span class="stage-pill" id="headerStagePill">CHẶNG 1 / 3</span>
         <button type="button" class="btn-chip" id="openNotebookBtn" title="Sổ Tay Thám Tử (phím N)">
           Sổ tay <b id="notebookCount" class="nb-count">0</b>
         </button>
-        <button type="button" class="btn-chip" id="openOnboardBtn" title="Hướng dẫn chơi (phím ?)">Hướng dẫn</button>
-        <button type="button" class="btn-chip" id="openGeminiBtn">
-          <span class="dot" id="aiStatusDot"></span>
-          <span id="aiStatusLabel">Kết nối Gemini AI</span>
+        <button type="button" class="btn-chip btn-gear" id="openSettingsBtn" title="Cài đặt, Âm thanh, Jumpscare, AI &amp; Đề bài">
+          ⚙
         </button>
-        <button type="button" class="btn-chip btn-chip-teal" id="openInfoBtn">Đề bài Python &amp; AI</button>
       </div>
     </div>
   </header>
@@ -78,25 +77,17 @@
           <p class="kicker">HỒ SƠ SỐ 01 // ĐÊM GIỖ THỨ 7 · 13 THÁNG 04 · 22:15</p>
           <h1>Mâm Cơm Cho<br><em>Người Chưa Đi</em></h1>
           <p class="hero-lead">
-            Bảy năm sau đêm bé <strong>Hồ Thiên An</strong> (9 tuổi) biến mất trong mưa, ông <strong>Hồ Văn Phúc</strong>
-            tắt thở trên giường tầng 2 — đôi mắt mở trừng nhìn ra khe cửa hé, tay nắm bức tranh sáp đỏ nhàu nát,
-            cạnh giường in hằn <strong>vết chân ướt nhỏ xíu cỡ 19cm</strong>.
+            Suốt 7 năm kể từ đêm mưa bé <strong>Hồ Thiên An</strong> (9 tuổi) biến mất, đêm nào ông <strong>Hồ Văn Phúc</strong>
+            cũng nấu một chén canh chua đặt cạnh đôi đũa trống và để hé cửa phòng đúng ba ngón tay.
+            Đêm giỗ thứ 7, ông tắt thở trên giường tầng 2 — mắt mở trừng nhìn ra khe cửa, dưới sàn in hằn <strong>vết chân ướt cỡ 19cm</strong>.
           </p>
           <p class="hero-sub">
-            Cả nhà run rẩy tin rằng <em>“bé An đã về đón ông nội”</em>. Hãy biên dịch code Python thật (<code>ast.parse</code>),
-            khôi phục chiếc điện thoại nhiễu sóng Simulacra và đối chất 4 con người mang đầy bí mật để lật tẩy bóng ma tầng hầm trước bình minh 14/04.
+            Phá giải từng chặng minigame liên kết để lần lượt mở niêm phong hồ sơ, biên dịch mã nguồn Python, giải mã điện thoại và đối chất 4 con người trong căn nhà trước bình minh 14/04.
           </p>
           <div class="hero-cta">
-            <a href="#desk" class="btn btn-primary">Mở Cửa Phòng Tầng 2 →</a>
-            <button type="button" class="btn btn-ghost" id="heroGeminiBtn">Cấu hình Gemini AI</button>
+            <a href="#desk" class="btn btn-primary">Bắt Đầu Chặng 1 →</a>
             <button type="button" class="btn btn-ghost-teal" id="heroHintBtn">Hỏi Trợ Lý Pháp Y</button>
           </div>
-          <ul class="hero-facts">
-            <li>Kinh dị tâm lý &amp; Jumpscare</li>
-            <li>Trình biên dịch Python AST</li>
-            <li>Simulacra &amp; Bảng Dây Đỏ</li>
-            <li>Gemini AI + Web Audio 3D</li>
-          </ul>
         </div>
       </div>
     </section>
@@ -114,44 +105,52 @@
       </div>
     </section>
 
-    <!-- BÀN ĐIỀU TRA TOÀN MÀN HÌNH -->
+    <!-- BÀN ĐIỀU TRA 3 CHẶNG LIÊN KẾT -->
     <section class="desk-section" id="desk" aria-label="Bàn điều tra hồ sơ">
       <div class="wrap">
-        <div class="desk-header">
-          <div>
-            <p class="kicker">FORENSIC WORKSPACE // TƯƠNG TÁC TRỰC TIẾP</p>
-            <h2 class="desk-title">Hồ Sơ &amp; Phòng Thẩm Vấn</h2>
+        <!-- THANH TIẾN TRÌNH 3 CHẶNG KIỂU HỒ SƠ ĐIỀU TRA -->
+        <div class="chapter-bar" aria-label="Tiến độ 3 chặng điều tra">
+          <div class="chapter-step active" id="chapStep1">
+            <span>CHẶNG 1</span>
+            <strong>Phòng Tầng 2</strong>
           </div>
-          <div class="desk-controls">
-            <button type="button" class="btn-chip btn-chip-teal" id="deskHintBtn">Gợi ý bước tiếp theo (AI)</button>
-            <button type="button" class="btn-text" id="resetProgressBtn">Chơi lại từ đầu</button>
+          <div class="chapter-step locked" id="chapStep2">
+            <span>CHẶNG 2</span>
+            <strong>Dữ Liệu &amp; Camera</strong>
+          </div>
+          <div class="chapter-step locked" id="chapStep3">
+            <span>CHẶNG 3</span>
+            <strong>Tầng Hầm &amp; Đối Chất</strong>
           </div>
         </div>
 
-        <!-- THANH MỤC TIÊU TỰ ĐỘNG CẬP NHẬT -->
+        <!-- LỆNH GIAO HIỆN TẠI (KHÔNG SPOIL BẰNG CHỨNG CHẶNG SAU) -->
         <div class="mission-bar" id="missionBar">
           <div>
-            <span class="mission-label">MỤC TIÊU HIỆN TẠI</span>
-            <strong id="missionText">01 · Rê đèn UV trên 2 ảnh pháp y và bấm thu giữ đủ 3 vật chứng hiện trường.</strong>
+            <span class="mission-label" id="missionStageTag">LỆNH GIAO · CHẶNG 1</span>
+            <strong id="missionText">Khám nghiệm 2 bức ảnh phòng tầng 2 bằng kính lúp UV để tìm nguyên nhân thật sự khiến ông Phúc qua đời.</strong>
           </div>
-          <button type="button" class="btn-chip btn-chip-teal" id="missionJumpBtn">Đi tới mục này →</button>
+          <div class="mission-actions">
+            <button type="button" class="btn-chip btn-chip-teal" id="deskHintBtn">Gợi ý (H)</button>
+            <button type="button" class="btn-chip" id="missionJumpBtn">Tới khu vực này →</button>
+          </div>
         </div>
 
-        <nav class="desk-tabs" role="tablist" aria-label="5 khu vực điều tra">
+        <nav class="desk-tabs" role="tablist" aria-label="5 minigame điều tra liên kết">
           <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="scene">
-            <span class="tab-num">01</span> Soi Hiện Trường &amp; Hồ Sơ <em class="tab-badge" id="tabBadgeScene">0/3</em>
+            <span class="tab-num">01</span> Soi UV &amp; Hồ Sơ <em class="tab-badge" id="tabBadgeScene">0/3</em>
           </button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="timeline">
-            <span class="tab-num">02</span> Biên Dịch Python &amp; Camera <em class="tab-badge" id="tabBadgeTime">0/3</em>
+          <button type="button" class="tab-btn is-locked" role="tab" aria-selected="false" data-tab="timeline">
+            <span class="tab-num">02</span> Python &amp; Camera <em class="tab-badge" id="tabBadgeTime">🔒</em>
           </button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="phone">
-            <span class="tab-num">03</span> Điện Thoại Simulacra <em class="tab-badge" id="tabBadgePhone">0/2</em>
+          <button type="button" class="tab-btn is-locked" role="tab" aria-selected="false" data-tab="phone">
+            <span class="tab-num">03</span> Điện Thoại Vỡ <em class="tab-badge" id="tabBadgePhone">🔒</em>
           </button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="board">
-            <span class="tab-num">04</span> Bảng Dây Đỏ <em class="tab-badge" id="tabBadgeBoard">0/3</em>
+          <button type="button" class="tab-btn is-locked" role="tab" aria-selected="false" data-tab="board">
+            <span class="tab-num">04</span> Bảng Dây Đỏ <em class="tab-badge" id="tabBadgeBoard">🔒</em>
           </button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="interrogate">
-            <span class="tab-num">05</span> Hỏi Cung AI &amp; Phá Án
+          <button type="button" class="tab-btn is-locked" role="tab" aria-selected="false" data-tab="interrogate">
+            <span class="tab-num">05</span> Phòng Thẩm Vấn <em class="tab-badge" id="tabBadgeAsk">🔒</em>
           </button>
         </nav>
 
@@ -459,19 +458,84 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
   <footer class="site-footer">
     <div class="wrap footer-inner">
       <div>
-        <strong>Hồ Sơ 01 · Mâm Cơm Giỗ Cuối Cùng</strong>
-        <p>Đề bài Tin học lớp 10–11: Cloudflare Python Worker (`src/entry.py`) · Chatbot AI Gemini · Nghệ thuật JavaScript Canvas2D.</p>
+        <strong>Hồ Sơ 01 · Mâm Cơm Cho Người Chưa Đi</strong>
+        <p>Kinh dị tâm lý · Tin học lớp 10–11: Cloudflare Python AST Worker · Chatbot AI Gemini · Canvas2D &amp; Web Audio.</p>
       </div>
       <div class="kbd-bar" aria-label="Phím tắt nhanh">
-        <span><kbd>1</kbd>–<kbd>5</kbd> Tab</span>
+        <span><kbd>1</kbd>–<kbd>5</kbd> Khu vực</span>
         <span><kbd>N</kbd> Sổ tay</span>
         <span><kbd>M</kbd> Âm thanh</span>
-        <span><kbd>H</kbd> Gợi ý AI</span>
+        <span><kbd>H</kbd> Gợi ý</span>
         <span><kbd>?</kbd> Hướng dẫn</span>
       </div>
       <div class="footer-note">Nhân vật &amp; tình tiết hoàn toàn hư cấu phục vụ học tập.</div>
     </div>
   </footer>
+
+  <!-- MODAL 0: CÀI ĐẶT & CÔNG CỤ (ẨN KHỎI THANH TRÊN CÙNG CHO GỌN SẠCH) -->
+  <dialog id="settingsModal" class="modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <p class="kicker">CÀI ĐẶT CA TRỰC · CÔNG CỤ PHÁP Y</p>
+          <h3>Âm Thanh, Kinh Dị &amp; Hồ Sơ Đề Bài</h3>
+        </div>
+        <button type="button" class="icon-close" data-close="settingsModal" aria-label="Đóng">✕</button>
+      </div>
+
+      <div class="settings-stack">
+        <div class="settings-row">
+          <div>
+            <strong>Âm thanh Noir (Web Audio)</strong>
+            <p class="muted">Mưa đêm, tiếng gõ kính, lật giấy, phím DTMF &amp; nhịp tim.</p>
+          </div>
+          <div class="sound-ctrl">
+            <button type="button" class="btn-chip btn-chip-teal" id="soundToggleBtn" aria-pressed="true">🔊 Đang bật</button>
+            <input type="range" id="soundVolRange" class="sound-vol" min="0" max="100" value="85" aria-label="Âm lượng">
+          </div>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <strong>Hiệu ứng Kinh dị &amp; Jumpscare</strong>
+            <p class="muted">Tắt nhanh nếu trình chiếu trên lớp học có người yếu tim.</p>
+          </div>
+          <button type="button" class="btn-chip btn-chip-horror" id="jumpscareToggleBtn" aria-pressed="true">👻 Jumpscare: Bật</button>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <strong>Kết nối Chatbot AI Gemini</strong>
+            <p class="muted">Cấu hình API Key cho 4 nghi phạm &amp; Trợ lý pháp y.</p>
+          </div>
+          <button type="button" class="btn-chip" id="openGeminiBtn">
+            <span class="dot" id="aiStatusDot"></span>
+            <span id="aiStatusLabel">Kết nối Gemini AI</span>
+          </button>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <strong>Đề bài Tin học 10–11 &amp; Nhật ký Python</strong>
+            <p class="muted">Xem giải thích bài làm và nhật ký hàm Python vừa chạy trên server.</p>
+          </div>
+          <button type="button" class="btn-chip btn-chip-teal" id="openInfoBtn">Mở Đề bài &amp; Trace</button>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <strong>Hướng dẫn &amp; Quản lý tiến độ</strong>
+            <p class="muted">Xem lại hướng dẫn, mở nhanh toàn bộ chặng (GV chấm bài) hoặc chơi lại.</p>
+          </div>
+          <div class="settings-btn-group">
+            <button type="button" class="btn-chip" id="openOnboardBtn">Xem hướng dẫn</button>
+            <button type="button" class="btn-chip" id="unlockAllStagesBtn">Mở khóa GV</button>
+            <button type="button" class="btn-text" id="resetProgressBtn">Chơi lại</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
 
   <!-- MODAL 1: CẤU HÌNH GEMINI API KEY -->
   <dialog id="geminiModal" class="modal">

@@ -1398,129 +1398,125 @@
   }
 
   /* ------------------------------------------------------------------------
-     12. HÌNH ẢNH JUMPSCARE KINH DỊ TÂM LÝ THUẦN CANVAS2D ('door'|'glitch'|'mirror')
+     12. HÌNH ẢNH JUMPSCARE KINH DỊ THẬT (ẢNH HÀNH LANG TỐI + VHS TEARING CANVAS2D)
      ------------------------------------------------------------------------ */
+  var scarePhoto = null;
+  var scarePhotoReady = false;
+  if (typeof Image !== 'undefined') {
+    scarePhoto = new Image();
+    scarePhoto.onload = function () { scarePhotoReady = true; };
+    scarePhoto.src = '/img/scare_corridor.jpg';
+  }
+
   function renderJumpscareFrame(canvas, variant, progress, caption) {
     if (!canvas || !canvas.getContext) return;
     var w = canvas.width || 960;
     var h = canvas.height || 540;
     var ctx = canvas.getContext('2d');
     var t = Math.max(0, Math.min(1, progress || 0));
-    var jitterX = (Math.random() - 0.5) * 34 * (1 - t * 0.4);
-    var jitterY = (Math.random() - 0.5) * 28 * (1 - t * 0.4);
-    var lunge = 1 + t * 0.34;
-    var flash = Math.random() > 0.62;
+    var jitterX = (Math.random() - 0.5) * 44 * (1 - t * 0.35);
+    var jitterY = (Math.random() - 0.5) * 34 * (1 - t * 0.35);
+    var flash = Math.random() > 0.64;
 
-    // Nền nhấp nháy đen / đỏ sẫm / trắng lóa đột ngột
-    ctx.fillStyle = flash ? (variant === 'glitch' ? '#240507' : '#190304') : '#020203';
+    ctx.fillStyle = flash ? '#1b0203' : '#020203';
     ctx.fillRect(0, 0, w, h);
 
-    ctx.save();
-    ctx.translate(w * 0.5 + jitterX, h * 0.5 + jitterY);
-    ctx.scale(lunge, lunge);
+    if (scarePhoto && scarePhotoReady && scarePhoto.naturalWidth) {
+      // Phóng mạnh lao thẳng vào khuôn mặt sau khe cửa hành lang tối
+      var zoom = (variant === 'subliminal' ? 1.25 : 1.38) + t * 0.92;
+      var dw = w * zoom;
+      var dh = h * zoom;
+      // Canh tâm ngay khuôn mặt giữa khe cửa (50%, 40%)
+      var dx = w * 0.5 - dw * 0.50 + jitterX;
+      var dy = h * 0.5 - dh * 0.40 + jitterY;
 
-    // Hào quang lạnh sau bóng ma
-    var bgG = ctx.createRadialGradient(0, -10, 20, 0, 0, w * 0.46);
-    bgG.addColorStop(0, variant === 'glitch' ? 'rgba(220, 35, 35, 0.38)' : 'rgba(180, 205, 200, 0.22)');
-    bgG.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = bgG;
-    ctx.fillRect(-w * 0.5, -h * 0.5, w, h);
+      ctx.save();
+      ctx.drawImage(scarePhoto, dx, dy, dw, dh);
 
-    if (variant === 'door') {
-      // Khe cửa tầng 2 nứt dọc với hai bàn tay bấu khung gỗ
-      ctx.fillStyle = '#050304';
-      ctx.fillRect(-w * 0.6, -h * 0.6, w * 0.36, h * 1.2);
-      ctx.fillRect(w * 0.24, -h * 0.6, w * 0.36, h * 1.2);
-      ctx.strokeStyle = 'rgba(212, 59, 50, 0.72)';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(-w * 0.24, -h * 0.6); ctx.lineTo(-w * 0.24, h * 0.6);
-      ctx.moveTo(w * 0.24, -h * 0.6); ctx.lineTo(w * 0.24, h * 0.6);
-      ctx.stroke();
-
-      // Những ngón tay gầy guộc bấu chặt vào mép cửa
-      ctx.strokeStyle = '#d8d2c7';
-      ctx.lineWidth = 9;
-      ctx.lineCap = 'round';
-      for (var f = 0; f < 4; f++) {
-        var fy = -38 + f * 22;
-        ctx.beginPath();
-        ctx.moveTo(-w * 0.24 + 6, fy);
-        ctx.lineTo(-w * 0.24 - 28, fy + 6);
-        ctx.stroke();
+      // Xé dải VHS ngang (chromatic tearing) tạo cảm giác rợn gáy kiểu Simulacra/Shutter
+      var slices = variant === 'glitch' ? 10 : 6;
+      for (var sl = 0; sl < slices; sl++) {
+        var sy = Math.floor(Math.random() * (scarePhoto.naturalHeight * 0.85));
+        var sh = Math.floor(18 + Math.random() * 58);
+        var shift = (Math.random() - 0.5) * 90;
+        var outY = (sy / scarePhoto.naturalHeight) * dh + dy;
+        var outH = (sh / scarePhoto.naturalHeight) * dh;
+        ctx.globalAlpha = 0.85;
+        ctx.drawImage(scarePhoto, 0, sy, scarePhoto.naturalWidth, sh, dx + shift, outY, dw, outH);
       }
+      ctx.globalAlpha = 1;
+
+      // Lớp phủ chớp đỏ / tương phản lạnh tối viền
+      ctx.fillStyle = flash
+        ? (variant === 'glitch' ? 'rgba(225, 22, 22, 0.34)' : 'rgba(255, 255, 255, 0.16)')
+        : 'rgba(120, 8, 8, 0.22)';
+      ctx.fillRect(0, 0, w, h);
+
+      var vig = ctx.createRadialGradient(w * 0.5, h * 0.46, w * 0.12, w * 0.5, h * 0.5, w * 0.58);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(0,0,0,0.88)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    } else {
+      // Dự phòng thuần Canvas2D khi ảnh chưa tải xong
+      ctx.save();
+      ctx.translate(w * 0.5 + jitterX, h * 0.5 + jitterY);
+      ctx.scale(1 + t * 0.35, 1 + t * 0.35);
+      ctx.fillStyle = flash ? '#d4cec4' : '#aeb0aa';
+      ctx.beginPath();
+      ctx.ellipse(0, -12, 118, 152, 0, 0, Math.PI * 2);
+      ctx.fill();
+      [-46, 46].forEach(function (ex) {
+        ctx.fillStyle = '#010102';
+        ctx.beginPath();
+        ctx.ellipse(ex, -34, 28, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex, -34, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.fillStyle = '#020102';
+      ctx.beginPath();
+      ctx.ellipse(0, 56, 38, 62, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
-
-    // Khuôn mặt bóng tối kinh dị (chiaroscuro than chì + hốc mắt sâu + con ngươi trắng nhỏ xíu)
-    ctx.fillStyle = flash ? '#d4cec4' : '#aeb0aa';
-    ctx.beginPath();
-    ctx.ellipse(0, -12, 118, 152, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Tóc đen rối đổ dọc hai bên má
-    ctx.fillStyle = '#030304';
-    for (var s = -8; s <= 8; s++) {
-      if (Math.abs(s) < 3) continue;
-      ctx.beginPath();
-      ctx.moveTo(s * 16, -168);
-      ctx.quadraticCurveTo(s * 21 + (Math.random() - 0.5) * 14, 0, s * 17, 195);
-      ctx.lineTo(s * 17 + 22, 195);
-      ctx.lineTo(s * 16 + 18, -168);
-      ctx.fill();
-    }
-
-    // Hốc mắt đen sâu hoắm + chấm đồng tử trắng rợn người nhìn chằm chằm
-    [-46, 46].forEach(function (ex) {
-      ctx.fillStyle = '#010102';
-      ctx.beginPath();
-      ctx.ellipse(ex, -34, 28, 22, ex < 0 ? -0.14 : 0.14, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Chấm sáng nhỏ li ti trong tròng mắt
-      ctx.fillStyle = variant === 'glitch' ? '#ff3b30' : '#ffffff';
-      ctx.beginPath();
-      ctx.arc(ex + (Math.random() - 0.5) * 4, -34 + (Math.random() - 0.5) * 3, 4.2, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // Miệng há dọc đen kịt như tiếng thét câm
-    ctx.fillStyle = '#020102';
-    ctx.beginPath();
-    ctx.ellipse(0, 56, 36 + t * 14, 58 + t * 24, 0, 0, Math.PI * 2);
-    ctx.fill();
 
     // Vết rạn kính phòng thẩm vấn cho variant 'mirror'
     if (variant === 'mirror') {
-      ctx.strokeStyle = 'rgba(245, 248, 250, 0.72)';
-      ctx.lineWidth = 2;
-      for (var c = 0; c < 11; c++) {
-        var ang = (c / 11) * Math.PI * 2 + 0.2;
+      ctx.save();
+      ctx.translate(w * 0.5 + jitterX * 0.25, h * 0.46 + jitterY * 0.25);
+      ctx.strokeStyle = 'rgba(245, 250, 252, 0.82)';
+      ctx.lineWidth = 2.2;
+      for (var c = 0; c < 13; c++) {
+        var ang = (c / 13) * Math.PI * 2 + 0.18;
         ctx.beginPath();
-        ctx.moveTo(0, -10);
-        ctx.lineTo(Math.cos(ang) * 130, -10 + Math.sin(ang) * 110);
-        ctx.lineTo(Math.cos(ang + 0.14) * 360, -10 + Math.sin(ang + 0.14) * 280);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(ang) * 145, Math.sin(ang) * 120);
+        ctx.lineTo(Math.cos(ang + 0.14) * 440, Math.sin(ang + 0.14) * 320);
         ctx.stroke();
       }
+      ctx.restore();
     }
-    ctx.restore();
 
-    // Dải nhiễu VHS đỏ xé ngang màn hình
-    for (var b = 0; b < 16; b++) {
+    // Dải nhiễu tĩnh xé màn hình
+    for (var b = 0; b < 18; b++) {
       var by = Math.random() * h;
-      var bh = 2 + Math.random() * 14;
-      ctx.fillStyle = Math.random() > 0.45 ? 'rgba(229, 55, 45, 0.34)' : 'rgba(240, 245, 245, 0.24)';
+      var bh = 2 + Math.random() * 11;
+      ctx.fillStyle = Math.random() > 0.42 ? 'rgba(229, 45, 38, 0.36)' : 'rgba(240, 245, 245, 0.22)';
       ctx.fillRect(0, by, w, bh);
     }
 
-    // Dòng chữ nguệch ngoạc màu đỏ máu
     if (caption) {
       ctx.save();
-      ctx.fillStyle = '#ff3b30';
-      ctx.shadowColor = '#ff1f14';
-      ctx.shadowBlur = 18;
-      ctx.font = '700 32px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#ff382e';
+      ctx.shadowColor = '#000000';
+      ctx.shadowBlur = 16;
+      ctx.font = '700 32px "IBM Plex Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(caption, w * 0.5 + jitterX * 0.4, h - 54 + jitterY * 0.3);
+      ctx.fillText(caption, w * 0.5 + jitterX * 0.35, h - 54 + jitterY * 0.25);
       ctx.restore();
     }
   }

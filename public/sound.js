@@ -481,5 +481,22 @@
         }
       });
     },
+    phoneRing: function () {
+      // Tiếng chuông điện thoại bàn cơ cổ điển lúc 03:14 sáng
+      [0, 140, 280, 420].forEach(function (d) {
+        setTimeout(function () {
+          tone(440, 0.1, 'triangle', 0.18);
+          tone(480, 0.1, 'sine', 0.16);
+        }, d);
+      });
+    },
+    lockRattle: function () {
+      tone(190, 0.05, 'square', 0.12, 130);
+      setTimeout(function () { tone(165, 0.06, 'square', 0.1, 110); }, 65);
+    },
+    subliminalThud: function () {
+      tone(92, 0.28, 'sine', 0.34, 30);
+      noiseBurst(0.16, 'bandpass', 1800, 460, 0.22);
+    },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

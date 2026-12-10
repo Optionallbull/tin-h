@@ -49,6 +49,7 @@
       chats: {},
       solved: false,
       epilogue: '',
+      unlockAll: false,
     };
   }
 
@@ -236,54 +237,116 @@
     }
   }
 
+  /* ------------------------------------------------------------------------
+     HỆ THỐNG KHÓA TIẾN TRÌNH 3 CHẶNG — KHÔNG LỘ BẰNG CHỨNG TRƯỚC KHI HOÀN THÀNH
+     ------------------------------------------------------------------------ */
+  function isTabUnlocked(tabName) {
+    var p = state.progress;
+    if (p.unlockAll || p.solved) return true;
+    if (tabName === 'scene') return true;
+    if (tabName === 'timeline') return p.hotspots.length >= 3;
+    if (tabName === 'phone') return p.hotspots.length >= 3 && p.pythonAudit && p.pythonDecode && p.timelineSolved;
+    if (tabName === 'board') return isTabUnlocked('phone') && p.reconstructed && Boolean(p.unlockedNote);
+    if (tabName === 'interrogate') return isTabUnlocked('board') && p.links.length >= 3;
+    return false;
+  }
+
+  function getTabLockReason(tabName) {
+    if (tabName === 'timeline') return 'Hoàn thành Chặng 1 (thu giữ đủ 3/3 vật chứng UV trên 2 ảnh hiện trường) để mở khóa Chặng 2!';
+    if (tabName === 'phone') return 'Hoàn thành Chặng 2 (Biên dịch Python PY1 + PY2 & Đối chiếu Camera T1) để mở Điện Thoại Vỡ!';
+    if (tabName === 'board') return 'Hoàn thành Điện Thoại Vỡ (khôi phục P0 & giải mã PIN P1) để mở Bảng Dây Đỏ!';
+    if (tabName === 'interrogate') return 'Nối đủ 3/3 cặp Dây Đỏ mâu thuẫn trên Bảng Obsidian để mở Phòng Thẩm Vấn AI!';
+    return 'Hoàn thành chặng hiện tại để mở niêm phong khu vực này.';
+  }
+
+  function isDocUnlocked(docId) {
+    var p = state.progress;
+    if (p.unlockAll || p.solved) return true;
+    if (docId === 'S1') return true;
+    if (docId === 'S2') return p.hotspots.indexOf('F1') !== -1 || p.hotspots.indexOf('F2') !== -1 || p.hotspots.length >= 3;
+    if (docId === 'S3') return p.hotspots.length >= 3;
+    if (docId === 'S4' || docId === 'S6') return Boolean(p.pythonAudit);
+    if (docId === 'S5') return Boolean(p.timelineSolved);
+    return false;
+  }
+
+  function getDocLockReason(docId) {
+    if (docId === 'S2') return 'Soi kính lúp UV vào hộp chia thuốc ở Ảnh pháp y A để mở niêm phong TL-02.';
+    if (docId === 'S3') return 'Hoàn thành Chặng 1 (thu giữ đủ 3/3 vật chứng UV) để mở niêm phong TL-03.';
+    if (docId === 'S4' || docId === 'S6') return 'Biên dịch thành công bài Kiểm toán Python ở Chặng 2 để mở niêm phong tài liệu này.';
+    if (docId === 'S5') return 'Hoàn thành bài Đối chiếu Camera ở Chặng 2 để mở niêm phong biên bản lời khai TL-05.';
+    return 'Tài liệu đang bị niêm phong. Hãy hoàn thành chặng hiện tại!';
+  }
+
   function updateMissionBar() {
     var p = state.progress;
     var txt = $('#missionText');
+    var tag = $('#missionStageTag');
     var btn = $('#missionJumpBtn');
+    var hdr = $('#headerStagePill');
     if (!txt || !btn) return;
+
+    var ch1Done = p.hotspots.length >= 3;
+    var ch2Done = ch1Done && p.pythonAudit && p.pythonDecode && p.timelineSolved;
+    var ch3Done = p.solved;
+
+    var s1 = $('#chapStep1'), s2 = $('#chapStep2'), s3 = $('#chapStep3');
+    if (s1) { s1.className = 'chapter-step ' + (ch1Done ? 'done' : 'active'); }
+    if (s2) { s2.className = 'chapter-step ' + (ch2Done ? 'done' : (ch1Done || p.unlockAll ? 'active' : 'locked')); }
+    if (s3) { s3.className = 'chapter-step ' + (ch3Done ? 'done' : (ch2Done || p.unlockAll ? 'active' : 'locked')); }
+
     if (p.solved) {
-      txt.textContent = '✓ HỒ SƠ ĐÃ KHÉP — Bạn đã phá giải trọn vẹn vụ án! Bấm để xem lại Thẻ Chứng Nhận Phá Án.';
+      if (tag) tag.textContent = 'HỒ SƠ ĐÃ KHÉP · HOÀN THÀNH 3/3 CHẶNG';
+      if (hdr) hdr.textContent = 'ĐÃ PHÁ ÁN';
+      txt.textContent = 'Bình minh 14/04 đã lên trên Tân An Hòa. Bấm để xem lại Thẻ Chứng Nhận Phá Án.';
       btn.textContent = 'Xem Chứng Nhận →';
       missionTargetTab = 'victory';
       return;
     }
-    if (p.hotspots.length < 3) {
-      txt.textContent = '01 · Rê đèn UV trên 2 ảnh pháp y và bấm thu giữ đủ 3 vật chứng (' + p.hotspots.length + '/3).';
-      btn.textContent = 'Tới Tab 01 →';
+
+    if (!ch1Done) {
+      if (tag) tag.textContent = 'LỆNH GIAO · CHẶNG 1 / 3 · PHÒNG TẦNG 2';
+      if (hdr) hdr.textContent = 'CHẶNG 1 / 3';
+      txt.textContent = 'Rê kính lúp UV trên 2 bức ảnh phòng tầng 2 và thu giữ đủ 3 vật chứng (' + p.hotspots.length + '/3) để tìm nguyên nhân thật sự.';
+      btn.textContent = 'Soi Hiện Trường →';
       missionTargetTab = 'scene';
-    } else if (!p.pythonAudit) {
-      txt.textContent = '02 · Sửa lỗi & biên dịch code Python AST lọc 9 lệnh rút ruột 1,8 tỷ từ bảng SAO_KE.';
-      btn.textContent = 'Tới Tab 02 →';
+    } else if (!ch2Done) {
+      if (tag) tag.textContent = 'LỆNH GIAO · CHẶNG 2 / 3 · DỮ LIỆU & CAMERA';
+      if (hdr) hdr.textContent = 'CHẶNG 2 / 3';
+      if (!p.pythonAudit) {
+        txt.textContent = 'Chặng 2A · Sửa lỗi & biên dịch điều kiện Python (ast.parse) trong kho sao kê để mở niêm phong hồ sơ tài chính.';
+      } else if (!p.pythonDecode) {
+        txt.textContent = 'Chặng 2B · Biên dịch 3 biểu thức Python (nhị phân ASCII & đảo xâu) để giải mã nhật ký văn phòng và tìm mã khóa.';
+      } else {
+        txt.textContent = 'Chặng 2C · Đối chiếu các khung hình Camera đêm mưa để gắn cờ đúng 2 mốc bất thường.';
+      }
+      btn.textContent = 'Tới Chặng 2 →';
       missionTargetTab = 'timeline';
-    } else if (!p.pythonDecode) {
-      txt.textContent = '02 · Viết & biên dịch 3 biểu thức Python giải mã tem nhị phân và xâu đảo ngược log_ma.';
-      btn.textContent = 'Tới Tab 02 →';
-      missionTargetTab = 'timeline';
-    } else if (!p.timelineSolved) {
-      txt.textContent = '02 · Gắn cờ đúng 2 mốc Camera có lời khai mâu thuẫn rồi bấm Đối chiếu bằng Python.';
-      btn.textContent = 'Tới Tab 02 →';
-      missionTargetTab = 'timeline';
-    } else if (!p.reconstructed) {
-      txt.textContent = '03 · Vào Điện Thoại Simulacra ghép lại 3 mảnh tin nhắn bị hỏng (P0).';
-      btn.textContent = 'Tới Tab 03 →';
-      missionTargetTab = 'phone';
-    } else if (!p.unlockedNote) {
-      txt.textContent = '03 · Nhập mã PIN 4 chữ số vừa giải từ Python / Hộp thư thoại để mở tệp mật (P1).';
-      btn.textContent = 'Tới Tab 03 →';
+    } else if (!p.reconstructed || !p.unlockedNote) {
+      if (tag) tag.textContent = 'LỆNH GIAO · CHẶNG 3 / 3 · ĐIỆN THOẠI VỠ';
+      if (hdr) hdr.textContent = 'CHẶNG 3 / 3';
+      txt.textContent = !p.reconstructed
+        ? 'Chặng 3A · Khôi phục đoạn tin nhắn bị nhiễu vỡ trong chiếc điện thoại rơi dưới gầm giường.'
+        : 'Chặng 3B · Nghe hộp thư thoại & nhập mã PIN 4 chữ số vừa giải được để mở tệp bị khóa.';
+      btn.textContent = 'Mở Điện Thoại →';
       missionTargetTab = 'phone';
     } else if (p.links.length < 3) {
-      txt.textContent = '04 · Nối đủ 3 cặp Dây Đỏ mâu thuẫn trên Bảng Obsidian (' + p.links.length + '/3).';
-      btn.textContent = 'Tới Tab 04 →';
+      if (tag) tag.textContent = 'LỆNH GIAO · CHẶNG 3 / 3 · BẢNG DÂY ĐỎ';
+      if (hdr) hdr.textContent = 'CHẶNG 3 / 3';
+      txt.textContent = 'Chặng 3C · Kéo dây đỏ nối đủ 3 cặp hồ sơ bác bỏ lẫn nhau (' + p.links.length + '/3) để mở Phòng Thẩm Vấn.';
+      btn.textContent = 'Tới Bảng Dây Đỏ →';
       missionTargetTab = 'board';
     } else {
-      txt.textContent = '05 · Đặt chứng cứ thép lên bàn chất vấn nghi phạm bằng Gemini AI và nộp Phiếu Phá Án!';
-      btn.textContent = 'Tới Tab 05 →';
+      if (tag) tag.textContent = 'LỆNH GIAO · CHẶNG CUỐI · PHÒNG THẨM VẤN';
+      if (hdr) hdr.textContent = 'CHẶNG CUỐI';
+      txt.textContent = 'Đặt chứng cứ lên bàn đối chất 4 con người trong căn nhà, nghe lời thú tội và nộp Phiếu Kết Luận Phá Án!';
+      btn.textContent = 'Vào Thẩm Vấn →';
       missionTargetTab = 'interrogate';
     }
   }
 
   /* ------------------------------------------------------------------------
-     CẬP NHẬT TOPBAR & TRẠNG THÁI AI
+     CẬP NHẬT TRẠNG THÁI CHẶNG, TAB KHÓA & AI
      ------------------------------------------------------------------------ */
   function updateStatsUI() {
     var spots = state.progress.hotspots.length;
@@ -292,21 +355,33 @@
     var links = state.progress.links.length;
     var totalLinks = state.caseData ? state.caseData.total_links : 3;
 
-    $('#statSpots').textContent = spots + '/3';
-    $('#statPy').textContent = pyDone + '/3';
-    $('#statSim').textContent = sim + '/2';
-    $('#statLinks').textContent = links + '/' + totalLinks;
+    var tabMap = {
+      scene: { el: $('#tabBadgeScene'), val: spots + '/3' },
+      timeline: { el: $('#tabBadgeTime'), val: pyDone + '/3' },
+      phone: { el: $('#tabBadgePhone'), val: sim + '/2' },
+      board: { el: $('#tabBadgeBoard'), val: links + '/' + totalLinks },
+      interrogate: { el: $('#tabBadgeAsk'), val: state.progress.solved ? '✓' : 'MỞ' },
+    };
 
-    $('#tabBadgeScene').textContent = spots + '/3';
-    $('#tabBadgeTime').textContent = pyDone + '/3';
-    $('#tabBadgePhone').textContent = sim + '/2';
-    $('#tabBadgeBoard').textContent = links + '/' + totalLinks;
-    $('#linkCountText').textContent = links + '/' + totalLinks;
+    $$('.tab-btn').forEach(function (btn) {
+      var t = btn.dataset.tab;
+      var unlocked = isTabUnlocked(t);
+      btn.classList.toggle('is-locked', !unlocked);
+      if (tabMap[t] && tabMap[t].el) {
+        tabMap[t].el.textContent = unlocked ? tabMap[t].val : '🔒';
+      }
+    });
+
+    var lc = $('#linkCountText');
+    if (lc) lc.textContent = links + '/' + totalLinks;
     var nbCnt = $('#notebookCount');
     if (nbCnt) nbCnt.textContent = String((state.progress.highlights || []).length);
-    $('#hotspotStatus').textContent = spots === 3
-      ? '✓ Đã thu giữ đủ 3/3 vật chứng hiện trường'
-      : 'Đã thu giữ ' + spots + '/3 vật chứng hiện trường';
+    var hs = $('#hotspotStatus');
+    if (hs) {
+      hs.textContent = spots === 3
+        ? '✓ Đã thu giữ đủ 3/3 vật chứng — Đã mở khóa Chặng 2!'
+        : 'Đã thu giữ ' + spots + '/3 vật chứng phòng tầng 2';
+    }
     updateMissionBar();
   }
 
@@ -316,15 +391,17 @@
     var dot = $('#aiStatusDot');
     var label = $('#aiStatusLabel');
 
-    if (hasClientKey) {
-      dot.classList.add('live');
-      label.textContent = 'Gemini AI · Đã kết nối';
-    } else if (serverReady) {
-      dot.classList.add('live');
-      label.textContent = 'Gemini AI · Máy chủ sẵn sàng';
-    } else {
-      dot.classList.remove('live');
-      label.textContent = 'Nhập Gemini Key (Python TF-IDF)';
+    if (dot && label) {
+      if (hasClientKey) {
+        dot.classList.add('live');
+        label.textContent = 'Gemini AI · Đã kết nối';
+      } else if (serverReady) {
+        dot.classList.add('live');
+        label.textContent = 'Gemini AI · Máy chủ sẵn sàng';
+      } else {
+        dot.classList.remove('live');
+        label.textContent = 'Nhập Gemini Key (Python TF-IDF)';
+      }
     }
 
     var notice = $('#geminiServerNotice');
@@ -336,9 +413,15 @@
   }
 
   /* ------------------------------------------------------------------------
-     CHUYỂN TAB BÀN ĐIỀU TRA
+     CHUYỂN TAB BÀN ĐIỀU TRA (KIỂM TRA NIÊM PHONG CHẶNG)
      ------------------------------------------------------------------------ */
+  var boardFlashSeen = false;
   function switchTab(tabName) {
+    if (!isTabUnlocked(tabName)) {
+      sfx('lockRattle');
+      toast('🔒 Khu vực đang bị niêm phong', getTabLockReason(tabName), 'crimson');
+      return false;
+    }
     state.activeTab = tabName;
     $$('.tab-btn').forEach(function (btn) {
       var on = btn.dataset.tab === tabName;
@@ -354,14 +437,20 @@
       window.NoirSound.setRoomMode(tabName === 'interrogate' ? 'interrogate' : 'normal');
       window.NoirSound.setHeartbeat(tabName === 'interrogate' ? state.suspectBpm : 0);
     }
-    if (tabName === 'board') renderBoard();
-    else if (tabName === 'timeline') renderTimeline();
+    if (tabName === 'board') {
+      renderBoard();
+      if (!boardFlashSeen && window.NoirFX && window.NoirFX.triggerSubliminalFlash) {
+        boardFlashSeen = true;
+        setTimeout(function () { window.NoirFX.triggerSubliminalFlash('ĐỪNG ĐÓNG KÍN CỬA...'); }, 420);
+      }
+    } else if (tabName === 'timeline') renderTimeline();
     else if (tabName === 'phone') renderPhone();
     else if (tabName === 'interrogate') {
       renderPresentPills();
       renderChat();
     }
     if (window.NoirFX) window.NoirFX.attachTilt();
+    return true;
   }
 
   /* ------------------------------------------------------------------------
@@ -454,7 +543,13 @@
         state.progress.hotspots.push(spotId);
         persistProgress();
         renderForensicScenes();
+        renderDocSidebar();
         toast('Đã thu giữ vật chứng ' + spotId, res.spot ? res.spot.title : 'Vật chứng hiện trường đã lưu vào hồ sơ.', 'teal');
+        if (state.progress.hotspots.length === 3) {
+          setTimeout(function () {
+            toast('✓ Hoàn thành Chặng 1!', 'Đã mở khóa Chặng 2 (Python & Camera) và mở niêm phong hồ sơ TL-02, TL-03.', 'teal');
+          }, 650);
+        }
         if (spotId === 'F3' && window.NoirFX && window.NoirFX.triggerJumpscare) {
           window.NoirFX.triggerJumpscare('door', 'MỞ CỬA HẦM RA ĐI ÔNG...', { knocksFirst: true, onceKey: 'scare_f3' });
         }
@@ -466,8 +561,21 @@
     var listEl = $('#docList');
     if (!state.caseData || !listEl) return;
     listEl.innerHTML = state.caseData.documents.map(function (doc) {
+      var unlocked = isDocUnlocked(doc.id);
       var active = doc.id === state.activeDocId;
       var read = state.progress.readDocs.indexOf(doc.id) !== -1;
+      if (!unlocked) {
+        return (
+          '<button type="button" class="doc-item is-sealed' + (active ? ' active' : '') + '" data-doc-id="' + esc(doc.id) + '">' +
+            '<div class="doc-item-top">' +
+              '<span>' + esc(doc.code.split('·')[0].trim()) + '</span>' +
+              '<span>🔒 Niêm phong</span>' +
+            '</div>' +
+            '<span class="doc-item-title">🔒 HỒ SƠ ĐANG NIÊM PHONG</span>' +
+            '<span class="doc-item-sub">Hoàn thành chặng hiện tại để mở</span>' +
+          '</button>'
+        );
+      }
       return (
         '<button type="button" class="doc-item' + (active ? ' active' : '') + '" data-doc-id="' + esc(doc.id) + '">' +
           '<div class="doc-item-top">' +
@@ -536,6 +644,32 @@
   }
 
   function openDocument(docId, silent) {
+    var viewer = $('#docViewer');
+    if (!state.caseData || !viewer) return;
+
+    if (!isDocUnlocked(docId)) {
+      if (!silent) sfx('lockRattle');
+      state.activeDocId = docId;
+      renderDocSidebar();
+      var reason = getDocLockReason(docId);
+      viewer.innerHTML =
+        '<div class="sealed-notice">' +
+          '<div class="sealed-icon" aria-hidden="true">🔒</div>' +
+          '<p class="kicker">NIÊM PHONG CHỨNG CỨ · CHƯA ĐƯỢC PHÉP XEM</p>' +
+          '<h4>Tài Liệu Đang Bị Niêm Phong</h4>' +
+          '<p>' + esc(reason) + '</p>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="sealedJumpBtn">Đi tới minigame đang mở →</button>' +
+        '</div>';
+      var jumpBtn = $('#sealedJumpBtn', viewer);
+      if (jumpBtn) {
+        jumpBtn.addEventListener('click', function () {
+          sfx('pinKey');
+          if (missionTargetTab && missionTargetTab !== 'victory') switchTab(missionTargetTab);
+        });
+      }
+      return;
+    }
+
     state.activeDocId = docId;
     if (state.progress.readDocs.indexOf(docId) === -1) {
       state.progress.readDocs.push(docId);
@@ -547,7 +681,6 @@
     var doc = state.caseData.documents.find(function (d) { return d.id === docId; });
     if (!doc) return;
 
-    var viewer = $('#docViewer');
     var mediaHtml = doc.image
       ? '<figure class="sheet-plate-wrap">' +
           '<img class="sheet-photo" src="' + esc(doc.image) + '" alt="' + esc(doc.title) + '" loading="lazy">' +
@@ -555,6 +688,7 @@
         '</figure>'
       : '<div class="sheet-plate-wrap"><canvas id="docPlateCanvas" class="sheet-plate" width="560" height="260"></canvas></div>';
 
+    var canAsk = isTabUnlocked('interrogate');
     viewer.innerHTML =
       '<div class="sheet-top">' +
         '<div>' +
@@ -570,8 +704,10 @@
         '<ul>' + doc.highlights.map(function (h) { return '<li>' + decorateDocText(h, doc.id) + '</li>'; }).join('') + '</ul>' +
       '</div>' +
       '<div class="sheet-footer">' +
-        '<span>MÃ LƯU TRỮ: ' + esc(doc.id) + ' // ĐỐI CHIẾU CHÉO VỚI CAMERA &amp; ĐIỆN THOẠI</span>' +
-        '<button type="button" class="btn btn-primary btn-sm" id="takeToAskBtn">Mang ' + esc(doc.id) + ' đi hỏi cung →</button>' +
+        '<span>MÃ LƯU TRỮ: ' + esc(doc.id) + ' // ĐỐI CHIẾU CHÉO CÁC CHẶNG ĐIỀU TRA</span>' +
+        '<button type="button" class="btn btn-primary btn-sm" id="takeToAskBtn">' +
+          (canAsk ? ('Mang ' + esc(doc.id) + ' đi hỏi cung →') : 'Tiếp tục chặng đang mở →') +
+        '</button>' +
       '</div>';
 
     if (!doc.image && window.DossierArt) {
@@ -595,8 +731,12 @@
     });
 
     $('#takeToAskBtn').addEventListener('click', function () {
-      state.presentedClue = doc.id;
-      switchTab('interrogate');
+      if (isTabUnlocked('interrogate')) {
+        state.presentedClue = doc.id;
+        switchTab('interrogate');
+      } else if (missionTargetTab && missionTargetTab !== 'victory') {
+        switchTab(missionTargetTab);
+      }
     });
   }
 
@@ -660,10 +800,15 @@
         sfx('compileOk');
         state.progress.timelineSolved = true;
         persistProgress();
+        renderDocSidebar();
         fb.className = 'feedback-bar ok';
         fb.textContent = '✓ ' + res.message;
         stamp(fb, 'MÂU THUẪN · T1', 'teal');
-        toast('Đã mở khóa bằng chứng T1', '2 mốc Camera nói dối đã được máy chủ Python xác nhận.', 'teal');
+        if (isTabUnlocked('phone')) {
+          toast('✓ Hoàn thành Chặng 2!', 'Đã mở niêm phong TL-05 và mở khóa Tab 03: Điện Thoại Vỡ!', 'teal');
+        } else {
+          toast('Đã mở khóa bằng chứng T1 & TL-05', '2 mốc Camera nói dối đã được máy chủ Python xác nhận.', 'teal');
+        }
       } else {
         sfx('compileErr');
         fb.className = 'feedback-bar err';
@@ -786,8 +931,13 @@
       if (res.solved) {
         state.progress.pythonAudit = true;
         persistProgress();
+        renderDocSidebar();
         stamp(out.closest('.py-card'), 'ĐÃ XÁC MINH · PY1', 'teal');
-        toast('Đã mở khóa chứng cứ PY1', '9 lệnh rút ruột 1,8 tỷ sang Công ty Gia Hưng đã được giải mật trong TL-06!', 'teal');
+        if (isTabUnlocked('phone')) {
+          toast('✓ Hoàn thành Chặng 2!', 'Đã mở niêm phong TL-04, TL-06 và mở khóa Tab 03: Điện Thoại Vỡ!', 'teal');
+        } else {
+          toast('Đã mở khóa PY1 & TL-04, TL-06', '9 lệnh rút ruột 1,8 tỷ sang Công ty Gia Hưng đã được giải mật!', 'teal');
+        }
       }
     } catch (err) {
       sfx('compileErr');
@@ -816,8 +966,18 @@
       if (res.solved) {
         state.progress.pythonDecode = true;
         persistProgress();
+        renderDocSidebar();
         stamp(out.closest('.py-card'), 'ĐÃ GIẢI MÃ · PY2', 'teal');
-        toast('Đã giải mã PY2 + Mã PIN!', 'Mở Tab 03 (Điện Thoại Simulacra → Ghi chú PIN) và nhập mã PIN vừa xuất ra!', 'teal');
+        if (isTabUnlocked('phone')) {
+          toast('✓ Hoàn thành Chặng 2!', 'Đã có mã PIN & mở khóa Tab 03: Điện Thoại Vỡ!', 'teal');
+        } else {
+          toast('Đã giải mã PY2 + Mã PIN!', 'Hoàn tất Đối chiếu Camera bên dưới để mở khóa Tab 03: Điện Thoại Vỡ!', 'teal');
+        }
+        if (window.NoirFX && window.NoirFX.triggerJumpscare) {
+          setTimeout(function () {
+            window.NoirFX.triggerJumpscare('glitch', 'CÓ NGƯỜI ĐANG GÕ CỬA TẦNG HẦM...', { onceKey: 'scare_py2' });
+          }, 420);
+        }
       }
     } catch (err) {
       sfx('compileErr');
@@ -864,11 +1024,20 @@
               );
             }).join('') +
           '</div>' +
-          '<button type="button" class="btn btn-primary btn-sm" id="takeP0Btn">Mang bằng chứng P0 đi hỏi cung →</button>';
+          '<button type="button" class="btn btn-primary btn-sm" id="takeP0Btn">' +
+            (isTabUnlocked('interrogate') ? 'Mang bằng chứng P0 đi hỏi cung →' : (isTabUnlocked('board') ? 'Sang Tab 04: Bảng Dây Đỏ →' : 'Mở Ghi chú khóa PIN →')) +
+          '</button>';
 
         $('#takeP0Btn').addEventListener('click', function () {
-          state.presentedClue = 'P0';
-          switchTab('interrogate');
+          if (isTabUnlocked('interrogate')) {
+            state.presentedClue = 'P0';
+            switchTab('interrogate');
+          } else if (isTabUnlocked('board')) {
+            switchTab('board');
+          } else {
+            state.activePhoneApp = 'vault';
+            renderPhone();
+          }
         });
       } else {
         var usedIds = state.shardSlots.filter(Boolean);
@@ -1040,11 +1209,20 @@
               );
             }).join('') +
           '</div>' +
-          '<button type="button" class="btn btn-primary btn-sm" id="takeP1Btn">Mang bằng chứng P1 đi hỏi cung →</button>';
+          '<button type="button" class="btn btn-primary btn-sm" id="takeP1Btn">' +
+            (isTabUnlocked('interrogate') ? 'Mang bằng chứng P1 đi hỏi cung →' : (isTabUnlocked('board') ? 'Sang Tab 04: Bảng Dây Đỏ →' : 'Khôi phục tin nhắn vỡ (P0) →')) +
+          '</button>';
 
         $('#takeP1Btn').addEventListener('click', function () {
-          state.presentedClue = 'P1';
-          switchTab('interrogate');
+          if (isTabUnlocked('interrogate')) {
+            state.presentedClue = 'P1';
+            switchTab('interrogate');
+          } else if (isTabUnlocked('board')) {
+            switchTab('board');
+          } else {
+            state.activePhoneApp = 'restore';
+            renderPhone();
+          }
         });
       } else {
         var dots = state.pinBuffer.padEnd(4, '•').split('').join(' ');
@@ -1107,7 +1285,13 @@
         persistProgress();
         renderPhone();
         stamp($('.phone-brief'), 'KHÔI PHỤC · P0', 'teal');
-        toast('Đã khôi phục tin nhắn vỡ P0!', 'Số 0907 334 417 đã ép bà Lan đổi viên K8 & đặt loa gõ kính.', 'crimson');
+        toast(
+          isTabUnlocked('board') ? '✓ Hoàn thành Điện Thoại Vỡ!' : 'Đã khôi phục tin nhắn vỡ P0!',
+          isTabUnlocked('board')
+            ? 'Đã mở khóa Tab 04: Bảng Dây Đỏ để nối chuỗi bằng chứng!'
+            : 'Số 0907 334 417 đã ép bà Lan đổi viên K8 & đặt loa gõ kính.',
+          isTabUnlocked('board') ? 'teal' : 'crimson'
+        );
         if (window.NoirFX && window.NoirFX.triggerJumpscare) {
           setTimeout(function () {
             window.NoirFX.triggerJumpscare('glitch', 'KHÓA CHẶT CỬA HẦM LẠI!', { onceKey: 'scare_p0' });
@@ -1159,7 +1343,13 @@
         renderPhone();
         renderVerdictForm();
         stamp($('.phone-brief'), 'GIẢI MÃ · P1', 'teal');
-        toast('Đã mở khóa Bí mật Tầng Hầm (P1)!', 'Bằng chứng thép vạch trần kẻ chủ mưu 7 năm trước đã hiện rõ.', 'crimson');
+        toast(
+          isTabUnlocked('board') ? '✓ Đã mở khóa P1 & Tab 04: Bảng Dây Đỏ!' : 'Đã mở khóa Bí mật Tầng Hầm (P1)!',
+          isTabUnlocked('board')
+            ? 'Bằng chứng 7 năm trước đã lộ diện — chuyển sang Bảng Dây Đỏ nối 3 cặp mâu thuẫn!'
+            : 'Khôi phục nốt đoạn tin nhắn vỡ (P0) để mở khóa Bảng Dây Đỏ.',
+          'crimson'
+        );
       } else {
         sfx('glitch');
         if (st) st.textContent = res.message || 'Sai mã PIN.';
@@ -1259,7 +1449,11 @@
         if (!state.progress.links.some(function (x) { return x.id === res.link.id; })) {
           state.progress.links.push(res.link);
           persistProgress();
-          toast('Đã nối dây đỏ: ' + res.link.pair.join(' ↔ '), res.link.title, 'crimson');
+          if (state.progress.links.length >= 3) {
+            toast('✓ Đủ 3/3 Dây Đỏ — Đã mở Phòng Thẩm Vấn!', 'Vào Tab 05 đối chất 4 con người trong căn nhà và khép lại Hồ sơ 01!', 'teal');
+          } else {
+            toast('Đã nối dây đỏ: ' + res.link.pair.join(' ↔ '), res.link.title, 'crimson');
+          }
         }
         fb.className = 'feedback-inline';
         fb.textContent = '✓ ' + res.message;
@@ -1646,22 +1840,57 @@
      MODALS (GEMINI KEY + ĐỀ BÀI PYTHON 10-11 & TRACE)
      ------------------------------------------------------------------------ */
   function initModals() {
+    var sModal = $('#settingsModal');
     var gModal = $('#geminiModal');
     var iModal = $('#infoModal');
 
+    function closeSettings() {
+      if (sModal && sModal.open) sModal.close();
+    }
+
+    var openSettingsBtn = $('#openSettingsBtn');
+    if (openSettingsBtn && sModal) {
+      openSettingsBtn.addEventListener('click', function () {
+        sfx('pinKey');
+        sModal.showModal();
+      });
+    }
+
     function openGemini() {
+      closeSettings();
       $('#geminiKeyInput').value = state.gemini.apiKey || '';
       $('#geminiModelSelect').value = state.gemini.model || 'gemini-2.5-flash';
       $('#geminiTestStatus').hidden = true;
       gModal.showModal();
     }
 
-    $('#openGeminiBtn').addEventListener('click', openGemini);
-    $('#heroGeminiBtn').addEventListener('click', openGemini);
-    $('#openInfoBtn').addEventListener('click', function () {
-      renderTraceLog();
-      iModal.showModal();
-    });
+    var openGemBtn = $('#openGeminiBtn');
+    if (openGemBtn) openGemBtn.addEventListener('click', openGemini);
+    var heroGemBtn = $('#heroGeminiBtn');
+    if (heroGemBtn) heroGemBtn.addEventListener('click', openGemini);
+    var openInfoBtn = $('#openInfoBtn');
+    if (openInfoBtn) {
+      openInfoBtn.addEventListener('click', function () {
+        closeSettings();
+        renderTraceLog();
+        iModal.showModal();
+      });
+    }
+
+    var unlockAllBtn = $('#unlockAllStagesBtn');
+    if (unlockAllBtn) {
+      unlockAllBtn.addEventListener('click', function () {
+        state.progress.unlockAll = true;
+        persistProgress();
+        renderDocSidebar();
+        openDocument(state.activeDocId, true);
+        renderPhone();
+        renderVerdictForm();
+        closeSettings();
+        sfx('compileOk');
+        toast('Chế độ Giáo viên đã bật', 'Đã mở khóa toàn bộ 3 chặng, 5 minigame và cả 6 tài liệu niêm phong!', 'teal');
+      });
+    }
 
     $$('[data-close]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -1742,7 +1971,7 @@
       if (!window.NoirSound || !soundBtn) return;
       var on = window.NoirSound.isEnabled();
       soundBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      soundBtn.textContent = on ? '🔊 Âm thanh' : '🔇 Đã tắt';
+      soundBtn.textContent = on ? '🔊 Đang bật' : '🔇 Đã tắt';
       soundBtn.classList.toggle('btn-chip-teal', on);
       if (volRange) volRange.value = String(Math.round(window.NoirSound.getVolume() * 100));
     }
@@ -1800,6 +2029,8 @@
     });
     var obBtn = $('#openOnboardBtn');
     if (obBtn) obBtn.addEventListener('click', function () {
+      var sModal = $('#settingsModal');
+      if (sModal && sModal.open) sModal.close();
       sfx('paperRustle');
       if (window.NoirFX) window.NoirFX.startOnboarding(true, switchTab);
     });
@@ -1935,7 +2166,7 @@
 
     $$('.tab-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        sfx('paperRustle');
+        if (isTabUnlocked(btn.dataset.tab)) sfx('paperRustle');
         switchTab(btn.dataset.tab);
       });
     });
@@ -1954,7 +2185,7 @@
       var k = ev.key;
       var tabMap = { '1': 'scene', '2': 'timeline', '3': 'phone', '4': 'board', '5': 'interrogate' };
       if (tabMap[k]) {
-        sfx('paperRustle');
+        if (isTabUnlocked(tabMap[k])) sfx('paperRustle');
         switchTab(tabMap[k]);
       } else if (k === 'n' || k === 'N') {
         toggleNotebook();
@@ -1981,6 +2212,8 @@
 
     $('#resetProgressBtn').addEventListener('click', function () {
       if (!confirm('Xóa toàn bộ tiến độ điều tra hiện tại (giữ nguyên Gemini API Key)?')) return;
+      var sModal = $('#settingsModal');
+      if (sModal && sModal.open) sModal.close();
       state.progress = freshProgress();
       state.shardSlots = [null, null, null];
       state.selectedBoardId = null;
@@ -1988,8 +2221,10 @@
       state.presentedClue = '';
       setSuspectPressure('calm');
       persistProgress();
+      switchTab('scene');
       renderNotebook();
       renderForensicScenes();
+      renderDocSidebar();
       openDocument('S1', true);
       renderTimeline();
       renderPhone();

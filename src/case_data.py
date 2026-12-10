@@ -40,12 +40,12 @@ DOCUMENTS = [
             "Độc chất học: ông Phúc tử vong lúc 21:30–22:00 do suy hô hấp & trụy mạch cấp từ viên K8 bị đánh tráo vào ngăn Chủ Nhật."
         ],
         "body": (
-            "Lúc 22:15 đêm giỗ thứ 7 của bà nội (cũng là đêm trước ngày mất tích thứ 7 của bé Hồ Thiên An — 9 tuổi), "
-            "bà Trương Thị Lan gào khóc chạy từ tầng 2 xuống khi thấy ông Hồ Văn Phúc (68 tuổi) tắt thở trên giường. "
-            "Trên bàn vẫn còn nguyên chén cơm nguội và đôi đũa trống ông bày cho cháu gái mỗi đêm 13/04.\n\n"
-            "Cả gia đình kinh hãi khi thấy những dấu chân ướt nhỏ xíu in sát chân giường và đòi ký giấy báo tử vì nhồi máu do hoảng sợ. "
-            "Nhưng Thượng úy Khoa lập tức niêm phong hiện trường: dưới gầm giường là một viên thuốc bầu dục lạ (V2, mã K8) "
-            "và một thiết bị phát âm thanh tí hon đang lặp lại 3 tiếng gõ kính rợn người. Kẻ nào đó đã cố tình dàn dựng bóng ma của bé An để che giấu một vụ đầu độc lạnh máu."
+            "Suốt 7 năm kể từ đêm mưa 14/04/2019 bé Hồ Thiên An (9 tuổi) biến mất, đêm nào trời trở gió ông Hồ Văn Phúc (68 tuổi) "
+            "cũng tự tay nấu một chén canh chua cá lóc không ớt đặt cạnh đôi đũa trống trong phòng tầng 2, rồi để hé cánh cửa gỗ đúng ba ngón tay — "
+            "chỉ vì khi còn nhỏ bé An sợ tối, cứ ôm cổ ông thì thầm: 'Ông đừng đóng kín cửa nhé, An sợ bóng tối lắm...'\n\n"
+            "22:15 đêm giỗ thứ 7, ông Phúc tắt thở trên giường với đôi mắt mở trừng nhìn ra khe cửa hé, bàn tay lạnh ngắt nắm chặt một tờ tranh sáp đỏ nhàu nát. "
+            "Cả nhà kinh hãi nhìn 3 dấu chân ướt cỡ 19cm trên sàn gỗ và tin 'bé An về đón ông'. Nhưng Thượng úy Khoa lập tức niêm phong hiện trường: "
+            "dưới chân giường có một viên thuốc bầu dục lạ (V2, mã K8) nằm sát một chiếc loa tí hon đang phát đi phát lại 3 tiếng gõ kính rợn người."
         ),
     },
     {
@@ -107,19 +107,19 @@ DOCUMENTS = [
         "art": "will",
         "image": "/img/scene_will.jpg",
         "photo_caption": "BẢN DỰ THẢO DI CHÚC · ẤN ĐỊNH 09:00 NGÀY 14/04 (TRÒN 7 NĂM NGÀY BÉ AN MẤT TÍCH)",
-        "summary": "Sáng 14/04 ông Phúc định ký di chúc hiến tài sản lập Quỹ Nhi Đồng Thiên An và nộp hồ sơ kiểm toán 1,8 tỷ rút ruột sang Gia Hưng kèm bí mật dưới hầm kho.",
+        "summary": "Sáng 14/04 ông Phúc định ký di chúc lập Quỹ Nhi Đồng Thiên An, trích ngay 200 triệu cứu bé Nhi nhà bà Lan và nộp hồ sơ kiểm toán 1,8 tỷ kèm bức tranh sáp đỏ dưới hầm kho.",
         "highlights": [
             "Lịch công chứng: 09:00 sáng Thứ Hai 14/04 — đúng tròn 7 năm ngày bé Hồ Thiên An (9 tuổi) biến mất trong đêm mưa.",
             "Điều 1 [THAY ĐỔI]: Tước quyền điều hành Đại lý Phúc Thịnh của Hồ Quốc Anh; chuyển 60% tài sản lập Quỹ Nhi Đồng Thiên An.",
-            "Điều 2 & 4: Chia 40% cổ phần cho Hồ Thị Mai; trích ngay 200 triệu giúp bà Trương Thị Lan mổ tim cho cháu ngoại (bé Nhi, 9 tuổi).",
+            "Điều 4 [TRỚ TRÊU ĐAU LÒNG]: Ông Phúc ĐÃ KÝ TRÍCH NGAY 200 triệu tiền mặt sáng 14/04 để lo trọn ca mổ tim cho bé Nhi (cháu ngoại bà Lan) — nhưng bà Lan hoàn toàn KHÔNG HAY BIẾT!",
             "Sao kê đại lý & quỹ gia đình: 9 lệnh chuyển khống (200 triệu x 9 = 1,8 tỷ) sang Công ty TNHH Gia Hưng không có phiếu nhập kho."
         ],
         "body": (
-            "Suốt 7 năm kể từ đêm bé Thiên An biến mất (14/04/2019), ông Phúc sống trong dằn vặt và giữ nguyên căn phòng trống cho cháu. "
-            "Cuối tháng 3 vừa qua, khi dọn lại tủ kho cũ để kiểm toán 9 khoản chuyển khống 1,8 tỷ sang Công ty Gia Hưng, ông bàng hoàng tìm thấy "
-            "bức tranh sáp đỏ bé An giấu sau ngăn kéo: vẽ một người phụ nữ khóa chặt cánh cửa hầm kho tầng trệt kèm dòng chữ non nớt 'Cô Hạnh khóa cửa, An lạnh lắm'.\n\n"
-            "Ông Phúc gục xuống khóc suốt đêm, rồi gọi Luật sư Minh ấn định 09:00 sáng 14/04 sẽ ký di chúc mới lập Quỹ Nhi Đồng Thiên An "
-            "và giao toàn bộ chứng từ Gia Hưng cùng bức vẽ cho công an phá tường hầm kho. Nếu ông tắt thở trước giờ hẹn, mọi bí mật sẽ chôn vùi vĩnh viễn."
+            "Suốt 7 năm, ông Phúc sống trong nỗi tự trách xé lòng vì đêm mưa 14/04/2019 ông đã uống thuốc ngủ nên không nghe thấy tiếng cháu gọi dưới sàn nhà. "
+            "Cuối tháng 3 vừa qua, khi tự kiểm toán 9 khoản chuyển khống 1,8 tỷ sang Công ty Gia Hưng, ông bàng hoàng tìm thấy tờ lịch rách giấu sau ngăn kéo cũ — "
+            "mặt sau là bức tranh sáp đỏ bé An vẽ ông nắm tay cháu dưới nắng, còn ở góc giấy viết run rẩy: 'Cô Hạnh khóa cửa hầm, con gõ 3 tiếng mà không ai nghe...'\n\n"
+            "Ông Phúc quỳ khóc trắng đêm, rồi gọi Luật sư Minh ấn định 09:00 sáng 14/04 sẽ lập Quỹ Nhi Đồng Thiên An, trao ngay 200 triệu cứu bé Nhi nhà bà Lan "
+            "và nộp bức tranh sáp đỏ cho công an phá tường hầm kho. Bà Lan không hề biết người đàn ông bị bà ép đổi thuốc đêm nay chính là người duy nhất sắp cứu cháu mình vào sáng mai."
         ),
     },
     {
@@ -602,10 +602,10 @@ TFIDF_BANK = {
             "revealed": "Bà Lan gục mặt vào hai lòng bàn tay, nức nở đến nghẹn thở: 'Đúng là tôi ở trong phòng hơn mười hai phút… Tay tôi run đến mức đánh rơi một viên xuống sàn. Lúc bước ra tôi quỳ xuống xin lỗi bé An… Tôi từng bế con bé từ lúc đỏ hỏn, tôi không muốn phản bội ông chủ đâu chú ơi!'",
         },
         {
-            "questions": ["0907", "334", "417", "tin nhan", "tien mo tim", "80 trieu", "be nhi", "ai ep", "loa"],
+            "questions": ["0907", "334", "417", "tin nhan", "tien mo tim", "80 trieu", "be nhi", "ai ep", "loa", "200 trieu", "di chuc"],
             "clue": "S5",
             "answer": "Tôi già rồi có biết nhắn tin gì đâu… Cháu Nhi nhà tôi bệnh nặng thì tôi tự đi vay mượn thôi…",
-            "revealed": "Nước mắt bà Lan rơi lã chã xuống bàn thẩm vấn: 'Là cô Hạnh! Số 0907 334 417 là của cô Hạnh! Cô ấy dọa sáng 14/04 sẽ rút 80 triệu tiền mổ tim để bệnh viện bỏ mặc bé Nhi… Bé Nhi đúng 9 tuổi, bằng đúng tuổi bé An năm xưa… Cô ấy ép tôi đổi viên ngăn Chủ Nhật và đặt chiếc loa gõ kính dưới gầm giường, nhưng cô ấy thề với tôi đó chỉ là thuốc ngủ!'",
+            "revealed": "Bà Lan gục xuống bàn khóc nấc từng cơn xé lòng: 'Là cô Hạnh (0907 334 417)! Cô ấy dọa rút 80 triệu mổ tim của bé Nhi... Sao chú bảo trong di chúc ông chủ đã để sẵn 200 triệu cứu bé Nhi rồi?! Trời ơi... chính tay tôi đã hại người duy nhất muốn cứu cháu tôi... Tôi từng tết tóc cho bé An mỗi sáng, sao đời lại ác với tôi thế này chú ơi!!'",
         },
         {
             "questions": ["vien thuoc", "k8", "hop thuoc", "ngan chu nhat", "doi thuoc", "dau chan", "v2"],
@@ -710,16 +710,16 @@ VERDICT_OPTIONS = {
 MASTERMIND_KEY_PROOFS = {"S2", "S5", "S6", "P1"}
 
 EPILOGUE = (
-    "HỒ SƠ ĐÃ KHÉP · SỰ THẬT SAU BẢY NĂM MƯA GIÔNG\n\n"
-    "Không có oan hồn nào trở về đòi mạng trong đêm giỗ thứ 7. Tất cả là màn kịch tâm linh tàn độc do Nguyễn Thị Hạnh dựng nên "
-    "sau khi mở trộm email lúc 14:10 ngày 02/04 và bàng hoàng thấy ông Phúc đã phát hiện 1,8 tỷ rút ruột sang Gia Hưng cùng bức tranh sáp đỏ "
-    "tố cáo tội ác 7 năm trước — đêm mưa 14/04/2019, chính Hạnh đã khóa nhốt bé Hồ Thiên An (9 tuổi) trong hầm kho tầng trệt để bịt miệng.\n\n"
-    "Để chặn buổi công chứng 09:00 sáng 14/04, Hạnh mua độc dược K8 (hóa đơn MT-0304), dùng mạng sống bé Nhi (9 tuổi) để ép bà Lan đổi viên thuốc ngăn Chủ Nhật "
-    "và đặt chiếc loa phát tiếng gõ kính cùng dấu chân ướt giả 19cm nhằm ngụy tạo cái chết thành 'chết khiếp vì gặp ma'.\n\n"
-    "Rạng sáng 14/04, khi cảnh sát phá bức tường giả hầm kho tầng trệt theo lời thú tội điên loạn của Hạnh, họ tìm thấy chiếc hộp bút sáp đỏ đã mòn "
-    "cùng một trang giấy nhỏ gấp gọn trong túi áo bé An: 'Ông nội ơi đừng khóc, An ngủ ngoan rồi.'\n\n"
-    "Bình minh 14/04 hửng nắng trên sân nhà Tân An Hòa. Bản di chúc Quỹ Nhi Đồng Thiên An được thực thi — và ca mổ tim đầu tiên của quỹ chính là cứu sống bé Nhi, "
-    "còn trên mâm cơm tầng 2 cuối cùng cũng không còn phải bày thêm một đôi đũa trống nào nữa."
+    "HỒ SƠ ĐÃ KHÉP · ĐOẠN GHI ÂM CUỐI CÙNG LÚC 21:15\n\n"
+    "Không có oan hồn nào trở về đòi mạng trong đêm giỗ thứ 7. Nguyễn Thị Hạnh đã giấu biệt trang di chúc ông Phúc để sẵn 200 triệu cứu bé Nhi, "
+    "rồi tàn nhẫn dùng mạng sống cháu ngoại bà Lan ép bà đổi viên độc dược K8 và đặt chiếc loa phát 3 tiếng gõ kính dưới gầm giường nhằm che giấu "
+    "tội ác khóa nhốt bé Thiên An (9 tuổi) dưới hầm kho tầng trệt 7 năm trước.\n\n"
+    "Kẻ thủ ác định dùng 3 tiếng gõ kính giả mạo để dọa ông lão 68 tuổi chết khiếp trong bóng tối. "
+    "Nhưng khi đội kỹ thuật phục hồi đoạn ghi âm cuối cùng trong điện thoại ông Phúc lúc 21:15 — ngay giây phút hơi thở cạn dần — "
+    "không hề có một tiếng kêu sợ hãi nào. Chỉ có giọng ông già nghẹn ngào run run vươn tay về phía khe cửa để hé ba ngón tay:\n\n"
+    "“An ơi… ông mở cửa rồi đây… Lần này ông nghe thấy con gõ rồi… Ông không để con ở một mình trong bóng tối nữa đâu…”\n\n"
+    "Bình minh 14/04 hửng nắng trên sân nhà Tân An Hòa. Khi cảnh sát phá bức tường giả hầm kho tầng trệt, họ tìm thấy hộp sáp đỏ đã mòn cùng mẩu giấy gấp gọn: "
+    "'Ông nội ơi đừng khóc, An ngủ ngoan rồi.' Quỹ Nhi Đồng Thiên An chính thức cứu sống bé Nhi — và từ đêm nay, mâm cơm tầng 2 không còn phải bày thêm đôi đũa trống nữa."
 )
 
 

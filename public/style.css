@@ -21,9 +21,9 @@
   --red-hi: #f06156;
   --amber: #e2a452;
 
-  --f-display: "Cormorant Garamond", Georgia, serif;
-  --f-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --f-display: "Newsreader", Georgia, serif;
+  --f-body: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
 
 * { box-sizing: border-box; }
