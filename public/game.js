@@ -1807,12 +1807,12 @@
       var waveCv = $('#voicemailWave');
       var vmCap = $('#vmCaption');
       var vmBtn = $('#vmPlayBtn');
-      // Mốc phụ đề khớp chính xác độ dài các đoạn trong /audio/voicemail_minh.mp3 (20.04s)
+      // Mốc phụ đề khớp chính xác độ dài các đoạn trong /audio/voicemail_minh.mp3 (24.65s · Gemini 3.8 TTS + Veo 3)
       var vmLines = [
-        { at: 0.0, text: '[00:01] “Anh Phúc ơi, giữ bình tĩnh tối nay nhé...”' },
-        { at: 0.13, text: '[00:03] “Đúng 09:00 sáng ngày 14 tháng 04 (14/04) — tròn 7 năm ngày của bé An — anh qua Công chứng Tân An...”' },
-        { at: 0.45, haunted: true, text: '[00:09] [NHIỄU SÓNG] Cốc... Cốc... Cốc... “Ông ơi... cứu con... lạnh quá... mở cửa hầm ra đi ông!”' },
-        { at: 0.78, text: '[00:15] “...ký di chúc Quỹ Thiên An và nộp bức tranh sáp đỏ cho công an nhé anh!”' },
+        { at: 0.0, text: '[00:01] “Anh Phúc ơi, nghe máy thì giữ bình tĩnh tối nay nhé...”' },
+        { at: 0.10, text: '[00:03] “Đúng 09:00 sáng ngày 14 tháng 04 (14/04) — tròn 7 năm ngày của bé An — anh qua Công chứng Tân An...”' },
+        { at: 0.30, haunted: true, text: '[00:07] [NHIỄU SÓNG · ĐẬP CỬA] “Ông ơi... cứu con với... lạnh quá ông ơi... mở cửa hầm ra đi ông... con sợ bóng tối lắm...”' },
+        { at: 0.83, text: '[00:20] “...ký bản di chúc Quỹ Thiên An và nộp tờ tranh sáp đỏ cho công an nhé anh!”' },
       ];
       var vmHauntedFired = false;
       function updateVmUI() {
@@ -1829,7 +1829,7 @@
             if (window.NoirFX && window.NoirFX.triggerJumpscare) {
               window.NoirFX.triggerJumpscare('knock', 'ÔNG ƠI... CỨU CON... MỞ CỬA HẦM RA!', { silentClip: true, force: true });
             }
-          } else if (!cur.haunted && vmState.progress < 0.42) {
+          } else if (!cur.haunted && vmState.progress < 0.27) {
             vmHauntedFired = false;
           }
         }

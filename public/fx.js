@@ -436,8 +436,13 @@
 
   function closeHorrorPopup() {
     var popup = $('#horrorPopup');
+    var vid = $('#hpVideo');
+    if (vid) {
+      try { vid.pause(); vid.currentTime = 0; } catch (e) {}
+      vid.hidden = true;
+    }
     if (popup) {
-      popup.classList.remove('is-open', 'mode-lock', 'mode-knock', 'mode-mirror', 'mode-rush', 'is-rush-hit');
+      popup.classList.remove('is-open', 'mode-lock', 'mode-knock', 'mode-mirror', 'mode-rush', 'is-rush-hit', 'has-live-video');
       popup.hidden = true;
     }
     document.body.classList.remove('horror-shake', 'horror-shake-hard', 'lights-flicker');
@@ -467,10 +472,11 @@
     var v = variant || 'rush';
     var mode = 'knock';
     var imgSrc = '/img/scare_door_hands.jpg';
+    var useVideo = false;
     var recText = '● CAM-02 HÀNH LANG · NHIỄU SÓNG';
     var badgeText = '⚠ PHÁT HIỆN BÓNG NGƯỜI';
     var defaultCap = 'MỞ CỬA HẦM RA ĐI ÔNG...';
-    var duration = 1100;
+    var duration = 2150;
 
     if (v === 'rush' || v === 'punish') {
       mode = 'rush';
@@ -478,24 +484,48 @@
       recText = '● CAM-02 HÀNH LANG · CHẠY LAO TỚI';
       badgeText = '⚠ ĐANG ĐẬP CỬA!!';
       defaultCap = 'MỞ CỬA RA!! KHÔNG!! MỞ RA!!';
-      duration = v === 'rush' ? 2100 : 1450;
+      duration = v === 'rush' ? 2550 : 1850;
     } else if (v === 'lock' || v === 'bang') {
       mode = 'lock';
       imgSrc = '/img/scare_door_hands.jpg';
+      useVideo = true;
       recText = '● HẦM KHO TẦNG TRỆT · 03:14:07';
       badgeText = '🔒 ĐẬP CỬA & KHÓA HẦM';
-      defaultCap = 'KHÓA CHẶT CỬA HẦM LẠI!';
-      duration = 1400;
+      defaultCap = 'IM MIỆNG ĐI! KHÓA CHẶT CỬA HẦM LẠI!!';
+      duration = 2350;
     } else if (v === 'mirror') {
       mode = 'mirror';
       imgSrc = '/img/scare_corridor.jpg';
       recText = '● PHÒNG THẨM VẤN · KÍNH RẠN';
       badgeText = '✕ VỠ KÍNH';
-      defaultCap = 'ĐỪNG NHÌN SAU LƯNG...';
-      duration = 1150;
+      defaultCap = 'CỐC... CỐC... TẮT TIẾNG ĐÓ ĐI!!';
+      duration = 1950;
+    } else {
+      // knock / door
+      mode = 'knock';
+      imgSrc = '/img/scare_door_hands.jpg';
+      useVideo = true;
+      duration = 2150;
     }
 
     setPopupImage(imgSrc);
+    var vid = $('#hpVideo');
+    if (vid) {
+      if (useVideo) {
+        vid.hidden = false;
+        try {
+          vid.currentTime = 0;
+          var p = vid.play();
+          if (p && p.catch) p.catch(function () {});
+        } catch (e) {}
+        popup.classList.add('has-live-video');
+      } else {
+        try { vid.pause(); } catch (e) {}
+        vid.hidden = true;
+        popup.classList.remove('has-live-video');
+      }
+    }
+
     var recEl = $('#hpRecLabel');
     var badgeEl = $('#hpBadge');
     var capEl = $('#hpCaption');
@@ -524,17 +554,17 @@
       window.NoirSound.subliminalThud();
     }
 
-    // Với 'rush' (tiếng chạy 0->1.25s rồi đập cửa 4 phát RẦM!), kích cú giật impact đúng khoảnh khắc đập cửa!
+    // Với 'rush' (tiếng chạy dồn dập rồi đập cửa RẦM!), kích cú giật impact đúng khoảnh khắc đập cửa!
     if (v === 'rush') {
       rushImpactTimer = setTimeout(function () {
         if (!scareActive) return;
         popup.classList.add('is-rush-hit');
-      }, 1150);
+      }, 1250);
     } else if (v === 'punish') {
       rushImpactTimer = setTimeout(function () {
         if (!scareActive) return;
         popup.classList.add('is-rush-hit');
-      }, 280);
+      }, 320);
     }
 
     popupCloseTimer = setTimeout(closeHorrorPopup, duration);
