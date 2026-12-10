@@ -3123,5 +3123,279 @@ body.lights-flicker {
   .sr-sep { display: none; }
 }
 
+/* ==========================================================================
+   POPUP JUMPSCARE NGẮN & NHANH (SẬP KHÓA CỬA HẦM / GÕ KÍNH / VỠ KÍNH)
+   ========================================================================== */
+.horror-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 9995;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: radial-gradient(circle at center, rgba(26, 2, 3, 0.86), rgba(0, 0, 0, 0.96));
+  cursor: pointer;
+  overflow: hidden;
+}
+.horror-popup[hidden] { display: none; }
+
+/* Hai cánh cửa hầm sắt sập mạnh từ hai bên (chế độ lock) */
+.hp-shutter {
+  display: none;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 52vw;
+  z-index: 1;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.02) 0 2px, transparent 2px 34px),
+    linear-gradient(180deg, #110b0b 0%, #070405 55%, #160506 100%);
+  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.92);
+}
+.hp-shutter-l { left: 0; border-right: 4px solid #641111; transform: translateX(-105%); }
+.hp-shutter-r { right: 0; border-left: 4px solid #641111; transform: translateX(105%); }
+.horror-popup.mode-lock .hp-shutter { display: block; }
+.horror-popup.is-open.mode-lock .hp-shutter-l { animation: hpSlamL 1.05s cubic-bezier(0.16, 0.95, 0.24, 1) forwards; }
+.horror-popup.is-open.mode-lock .hp-shutter-r { animation: hpSlamR 1.05s cubic-bezier(0.16, 0.95, 0.24, 1) forwards; }
+
+.hp-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+}
+.horror-popup.is-open .hp-flash {
+  animation: hpStrobe 0.36s steps(2, end) forwards;
+}
+
+.hp-modal {
+  position: relative;
+  z-index: 4;
+  width: min(540px, 92vw);
+  background: #070304;
+  border: 2px solid #e52922;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(255, 80, 70, 0.35), 0 26px 90px rgba(210, 14, 14, 0.55), 0 0 42px rgba(229, 32, 24, 0.45);
+  overflow: hidden;
+  transform: scale(0.42);
+}
+.horror-popup.is-open .hp-modal {
+  animation: hpLunge 0.92s cubic-bezier(0.12, 0.96, 0.22, 1) forwards;
+}
+
+.hp-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  background: #1a0405;
+  border-bottom: 1px solid rgba(255, 59, 48, 0.48);
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+.hp-rec { color: #ff564c; font-weight: 700; }
+.hp-badge {
+  padding: 2px 7px;
+  background: #c91814;
+  color: #fff;
+  font-weight: 700;
+  border-radius: 2px;
+  font-size: 10.5px;
+}
+
+.hp-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #020102;
+  overflow: hidden;
+}
+.hp-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 38%;
+  filter: contrast(1.42) saturate(0.55) brightness(0.84);
+}
+.horror-popup.is-open .hp-img-base {
+  animation: hpZoomLunge 0.95s ease-out forwards;
+}
+.hp-img-r {
+  opacity: 0.48;
+  mix-blend-mode: screen;
+  filter: sepia(1) hue-rotate(-52deg) saturate(4.8) contrast(1.6);
+}
+.hp-img-c {
+  opacity: 0.34;
+  mix-blend-mode: screen;
+  filter: sepia(1) hue-rotate(155deg) saturate(3.5) contrast(1.5);
+}
+.horror-popup.is-open .hp-img-r { animation: hpGlitchR 0.14s steps(2, end) infinite; }
+.horror-popup.is-open .hp-img-c { animation: hpGlitchC 0.16s steps(2, end) infinite; }
+
+.hp-scanlines {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.38) 0 2px, transparent 2px 4px),
+    radial-gradient(circle at 50% 42%, transparent 22%, rgba(0, 0, 0, 0.86) 92%);
+  pointer-events: none;
+}
+
+/* Chế độ LOCK: Thanh chốt sắt + Ổ khóa đỏ sập xuống */
+.hp-lock-fx, .hp-crack-fx, .hp-knock-fx {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.horror-popup.mode-lock .hp-lock-fx {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hp-bolt-bar {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  height: 14px;
+  background: linear-gradient(180deg, #521010, #190405, #420b0b);
+  border-top: 2px solid #ff4238;
+  border-bottom: 2px solid #ff4238;
+  box-shadow: 0 0 24px rgba(255, 36, 28, 0.75);
+  transform: scaleX(0);
+}
+.horror-popup.is-open.mode-lock .hp-bolt-bar {
+  animation: hpBoltClamp 0.22s 0.08s cubic-bezier(0.2, 0.95, 0.3, 1) forwards;
+}
+.hp-padlock {
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(0 0 18px rgba(255, 40, 32, 0.85));
+  transform: scale(1.7);
+  opacity: 0;
+}
+.horror-popup.is-open.mode-lock .hp-padlock {
+  animation: hpPadlockSlam 0.28s 0.12s cubic-bezier(0.18, 0.95, 0.28, 1) forwards;
+}
+.horror-popup.is-open.mode-lock .hp-shackle {
+  transform-origin: center;
+  animation: hpShackleLock 0.18s 0.22s ease-out forwards;
+}
+
+/* Chế độ MIRROR: Vết rạn kính phòng thẩm vấn */
+.horror-popup.mode-mirror .hp-crack-fx {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.85));
+  opacity: 0;
+}
+.horror-popup.is-open.mode-mirror .hp-crack-fx {
+  animation: hpCrackSnap 0.14s 0.04s ease-out forwards;
+}
+
+/* Chế độ KNOCK: 3 vòng sóng xung kích tiếng gõ kính */
+.horror-popup.mode-knock .hp-knock-fx {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hp-ring {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  border: 3px solid rgba(255, 58, 48, 0.88);
+  border-radius: 50%;
+  opacity: 0;
+}
+.horror-popup.is-open.mode-knock .hp-ring.r1 { animation: hpKnockRing 0.42s 0.02s ease-out forwards; }
+.horror-popup.is-open.mode-knock .hp-ring.r2 { animation: hpKnockRing 0.42s 0.22s ease-out forwards; }
+.horror-popup.is-open.mode-knock .hp-ring.r3 { animation: hpKnockRing 0.42s 0.42s ease-out forwards; }
+
+.hp-caption {
+  padding: 12px 14px;
+  background: #0d0203;
+  border-top: 1px solid rgba(255, 59, 48, 0.42);
+  color: #ff453a;
+  font-family: var(--f-mono);
+  font-size: clamp(16px, 3vw, 22px);
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.09em;
+  text-shadow: -2px 0 rgba(0, 238, 255, 0.55), 2px 0 rgba(255, 20, 20, 0.9), 0 0 18px rgba(255, 36, 28, 0.65);
+}
+
+@keyframes hpSlamL {
+  0% { transform: translateX(-105%); }
+  14% { transform: translateX(0%); }
+  84% { transform: translateX(0%); opacity: 1; }
+  100% { transform: translateX(-105%); opacity: 0; }
+}
+@keyframes hpSlamR {
+  0% { transform: translateX(105%); }
+  14% { transform: translateX(0%); }
+  84% { transform: translateX(0%); opacity: 1; }
+  100% { transform: translateX(105%); opacity: 0; }
+}
+@keyframes hpStrobe {
+  0% { background: rgba(255, 255, 255, 0.55); opacity: 1; }
+  25% { background: rgba(210, 14, 14, 0.48); opacity: 1; }
+  50% { background: rgba(0, 0, 0, 0); opacity: 0; }
+  75% { background: rgba(220, 18, 18, 0.35); opacity: 0.9; }
+  100% { opacity: 0; }
+}
+@keyframes hpLunge {
+  0% { transform: scale(0.42) rotate(-2deg); opacity: 0; }
+  12% { transform: scale(1.07) rotate(1.2deg); opacity: 1; }
+  22% { transform: scale(0.98) translate(-6px, 4px); }
+  36% { transform: scale(1.02) translate(5px, -3px); }
+  54% { transform: scale(1.0) translate(-3px, 2px); }
+  85% { transform: scale(1.01); opacity: 1; }
+  100% { transform: scale(0.94); opacity: 0; }
+}
+@keyframes hpZoomLunge {
+  0% { transform: scale(1.1); }
+  100% { transform: scale(1.48); }
+}
+@keyframes hpGlitchR {
+  0% { transform: translate(-11px, -3px) scale(1.26); }
+  50% { transform: translate(9px, 4px) scale(1.32); }
+  100% { transform: translate(-7px, 2px) scale(1.28); }
+}
+@keyframes hpGlitchC {
+  0% { transform: translate(10px, 3px) scale(1.24); }
+  50% { transform: translate(-8px, -4px) scale(1.3); }
+  100% { transform: translate(6px, -2px) scale(1.27); }
+}
+@keyframes hpBoltClamp {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+@keyframes hpPadlockSlam {
+  0% { transform: scale(1.85); opacity: 0; }
+  70% { transform: scale(0.94); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes hpShackleLock {
+  0% { transform: translateY(-9px); }
+  100% { transform: translateY(0); }
+}
+@keyframes hpCrackSnap {
+  0% { transform: scale(0.7); opacity: 0; }
+  100% { transform: scale(1.03); opacity: 1; }
+}
+@keyframes hpKnockRing {
+  0% { transform: scale(0.5); opacity: 0.95; }
+  100% { transform: scale(5.4); opacity: 0; }
+}
+
+
 
 

@@ -1212,8 +1212,8 @@
         }
         if (window.NoirFX && window.NoirFX.triggerJumpscare) {
           setTimeout(function () {
-            window.NoirFX.triggerJumpscare('glitch', 'CÓ NGƯỜI ĐANG GÕ CỬA TẦNG HẦM...', { onceKey: 'scare_py2' });
-          }, 420);
+            window.NoirFX.triggerJumpscare('lock', 'KHÓA CHẶT CỬA HẦM LẠI!', { force: true });
+          }, 320);
         }
       }
     } catch (err) {
@@ -1356,6 +1356,7 @@
   function stopVoicemail() {
     vmState.playing = false;
     if (vmState.timer) { clearInterval(vmState.timer); vmState.timer = null; }
+    if (window.NoirSound && window.NoirSound.pauseVoicemailAudio) window.NoirSound.pauseVoicemailAudio();
   }
 
   function stopAudioTuner() {
@@ -1520,11 +1521,12 @@
       var waveCv = $('#voicemailWave');
       var vmCap = $('#vmCaption');
       var vmBtn = $('#vmPlayBtn');
+      // Mốc phụ đề khớp chính xác độ dài các đoạn trong /audio/voicemail_minh.mp3 (18.62s)
       var vmLines = [
         { at: 0.0, text: '[00:01] “Anh Phúc ơi, giữ bình tĩnh tối nay nhé...”' },
-        { at: 0.28, text: '[00:03] “Đúng 09:00 sáng ngày 14 tháng 04 (14/04) — tròn 7 năm ngày của bé An — anh qua Công chứng Tân An...”' },
-        { at: 0.58, haunted: true, text: '[00:05] [NHIỄU SÓNG] Cốc... Cốc... Cốc... “Ông ơi... lạnh quá... mở cửa hầm ra đi ông...”' },
-        { at: 0.82, text: '[00:07] “...ký di chúc Quỹ Thiên An và nộp bức tranh sáp đỏ cho công an nhé anh!”' },
+        { at: 0.14, text: '[00:03] “Đúng 09:00 sáng ngày 14 tháng 04 (14/04) — tròn 7 năm ngày của bé An — anh qua Công chứng Tân An...”' },
+        { at: 0.50, haunted: true, text: '[00:09] [NHIỄU SÓNG] Cốc... Cốc... Cốc... “Ông ơi... lạnh quá... mở cửa hầm ra đi ông...”' },
+        { at: 0.76, text: '[00:14] “...ký di chúc Quỹ Thiên An và nộp bức tranh sáp đỏ cho công an nhé anh!”' },
       ];
       var vmHauntedFired = false;
       function updateVmUI() {
@@ -1538,13 +1540,14 @@
           vmCap.classList.toggle('is-haunted', Boolean(cur.haunted));
           if (cur.haunted && !vmHauntedFired) {
             vmHauntedFired = true;
-            sfx('whisperStatic');
             if (window.NoirFX && window.NoirFX.triggerJumpscare) {
-              window.NoirFX.triggerJumpscare('glitch', 'ÔNG ƠI... LẠNH QUÁ...', { onceKey: 'scare_vm' });
+              window.NoirFX.triggerJumpscare('knock', 'ÔNG ƠI... LẠNH QUÁ... MỞ CỬA HẦM RA!', { silentClip: true, force: true });
             }
+          } else if (!cur.haunted && vmState.progress < 0.45) {
+            vmHauntedFired = false;
           }
         }
-        vmBtn.textContent = vmState.playing ? '❚❚ Dừng' : '▶ Phát';
+        vmBtn.textContent = vmState.playing ? '❚❚ Dừng' : '▶ Phát băng';
       }
       updateVmUI();
       vmBtn.addEventListener('click', function () {
@@ -1553,22 +1556,41 @@
           updateVmUI();
           return;
         }
-        if (vmState.progress >= 1) { vmState.progress = 0; vmHauntedFired = false; }
+        if (vmState.progress >= 0.99) { vmState.progress = 0; vmHauntedFired = false; }
         vmState.playing = true;
-        sfx('pinKey');
+        var vmEl = (window.NoirSound && window.NoirSound.playVoicemailAudio)
+          ? window.NoirSound.playVoicemailAudio(vmState.progress)
+          : null;
+        if (vmEl) {
+          vmEl.onended = function () {
+            vmState.progress = 1;
+            stopVoicemail();
+            updateVmUI();
+          };
+        }
         vmState.timer = setInterval(function () {
-          vmState.progress = Math.min(1, vmState.progress + 0.025);
+          if (vmEl && vmEl.duration && isFinite(vmEl.duration) && !vmEl.paused) {
+            vmState.progress = Math.min(1, vmEl.currentTime / vmEl.duration);
+          } else {
+            vmState.progress = Math.min(1, vmState.progress + 0.0065);
+          }
           updateVmUI();
           if (vmState.progress >= 1) {
             stopVoicemail();
             updateVmUI();
           }
-        }, 120);
+        }, 70);
+        updateVmUI();
       });
       waveCv.addEventListener('click', function (ev) {
         var r = waveCv.getBoundingClientRect();
         if (!r.width) return;
-        vmState.progress = Math.max(0.02, Math.min(1, (ev.clientX - r.left) / r.width));
+        vmState.progress = Math.max(0.01, Math.min(0.99, (ev.clientX - r.left) / r.width));
+        if (vmState.progress < 0.48) vmHauntedFired = false;
+        var vmEl = (window.NoirSound && window.NoirSound.getVoicemailAudio) ? window.NoirSound.getVoicemailAudio() : null;
+        if (vmEl && vmEl.duration && isFinite(vmEl.duration)) {
+          vmEl.currentTime = vmState.progress * vmEl.duration;
+        }
         updateVmUI();
       });
     } else if (state.activePhoneApp === 'vault') {
@@ -1655,7 +1677,8 @@
             '<input type="range" id="tunerDenoiseSlider" min="0" max="100" step="1" value="' + state.tunerDenoise + '">' +
           '</div>' +
           '<div class="tuner-actions">' +
-            '<button type="button" class="btn btn-ghost btn-sm" id="tunerListenBtn">▶ Nghe nhiễu trực tiếp</button>' +
+            '<button type="button" class="btn btn-ghost btn-sm" id="tunerListenBtn">▶ Nghe lọc trực tiếp</button>' +
+            (state.progress.audioTuned ? '<button type="button" class="btn btn-ghost btn-sm" id="playDecodedTapeBtn">🔊 Nghe rõ băng 21:15</button>' : '') +
             '<button type="button" class="btn btn-primary btn-sm" id="tunerSubmitBtn">Lọc bằng Python →</button>' +
           '</div>' +
           '<div id="tunerStatus" class="pin-status">' +
@@ -1700,7 +1723,7 @@
         if (state.tunerListening) {
           state.tunerListening = false;
           if (window.NoirSound && window.NoirSound.stopTunerPreview) window.NoirSound.stopTunerPreview();
-          listenBtn.textContent = '▶ Nghe nhiễu trực tiếp';
+          listenBtn.textContent = '▶ Nghe lọc trực tiếp';
         } else {
           state.tunerListening = true;
           if (window.NoirSound && window.NoirSound.startTunerPreview) {
@@ -1709,6 +1732,14 @@
           listenBtn.textContent = '⏹ Dừng nghe mẫu';
         }
       });
+
+      var decodedBtn = $('#playDecodedTapeBtn', screen);
+      if (decodedBtn) {
+        decodedBtn.addEventListener('click', function () {
+          stopAudioTuner();
+          if (window.NoirSound && window.NoirSound.playDecodedTape) window.NoirSound.playDecodedTape();
+        });
+      }
 
       $('#tunerSubmitBtn', screen).addEventListener('click', submitAudioTune);
       var a1Btn = $('#takeA1Btn', screen);
@@ -1768,8 +1799,7 @@
         state.progress.audioTranscript = res.transcript || [];
         persistProgress();
         renderPhone();
-        sfx('playMusicBox', true);
-        setTimeout(function () { sfx('footstepsSpatial'); }, 900);
+        if (window.NoirSound && window.NoirSound.playDecodedTape) window.NoirSound.playDecodedTape();
         stamp($('.phone-brief'), 'LỌC ÂM · A1', 'teal');
         if (isTabUnlocked('board')) {
           sfx('doorCreak');
@@ -1811,8 +1841,8 @@
         );
         if (window.NoirFX && window.NoirFX.triggerJumpscare) {
           setTimeout(function () {
-            window.NoirFX.triggerJumpscare('glitch', 'KHÓA CHẶT CỬA HẦM LẠI!', { onceKey: 'scare_p0' });
-          }, 360);
+            window.NoirFX.triggerJumpscare('lock', 'KHÓA CHẶT CỬA HẦM LẠI!', { force: true });
+          }, 260);
         }
       } else if (st) {
         sfx('glitch');
@@ -1874,7 +1904,7 @@
         var disp = $('#pinDisplay');
         if (disp) disp.textContent = '• • • •';
         if (window.NoirFX && window.NoirFX.triggerJumpscare) {
-          window.NoirFX.triggerJumpscare('glitch', 'ĐỪNG NHÌN SAU LƯNG...', { onceKey: 'scare_pin' });
+          window.NoirFX.triggerJumpscare('mirror', 'ĐỪNG NHÌN SAU LƯNG...', { force: true });
         }
       }
     } catch (err) {
@@ -2765,6 +2795,26 @@
         syncJsUI();
         sfx(on ? 'glassKnocks' : 'pinKey');
         toast(on ? 'Chế độ Kinh dị · Jumpscare đang BẬT' : 'Đã tắt Jumpscare', on ? 'Cẩn thận khi soi gầm giường, nghe hộp thư thoại và ép nghi phạm...' : 'Hiệu ứng hù dọa đã chuyển sang chế độ nhẹ.', on ? 'crimson' : 'amber');
+      });
+    }
+    var testJsBtn = $('#testJumpscareBtn');
+    var testJsIdx = 0;
+    if (testJsBtn && window.NoirFX) {
+      testJsBtn.addEventListener('click', function () {
+        var sModal = $('#settingsModal');
+        if (sModal && sModal.open) sModal.close();
+        var demos = [
+          { v: 'lock', c: 'KHÓA CHẶT CỬA HẦM LẠI!' },
+          { v: 'knock', c: 'MỞ CỬA HẦM RA ĐI ÔNG...' },
+          { v: 'mirror', c: 'ĐỪNG NHÌN SAU LƯNG...' },
+        ];
+        var d = demos[testJsIdx % demos.length];
+        testJsIdx++;
+        if (!window.NoirFX.isJumpscareEnabled()) {
+          window.NoirFX.toggleJumpscare();
+          syncJsUI();
+        }
+        window.NoirFX.triggerJumpscare(d.v, d.c, { force: true });
       });
     }
 

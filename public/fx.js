@@ -416,66 +416,100 @@
      ------------------------------------------------------------------------ */
   var JS_KEY = 'hs01_jumpscare_v1';
   var jumpscareEnabled = true;
-  var playedScares = {};
   var scareActive = false;
+  var lastScareAt = 0;
+  var popupCloseTimer = null;
 
   try {
     if (localStorage.getItem(JS_KEY) === '0') jumpscareEnabled = false;
   } catch (e) {}
 
-  function fireScareBurst(variant, caption) {
-    var overlay = $('#jumpscareOverlay');
-    var cv = $('#jumpscareCanvas');
-    if (!overlay || !cv) return;
+  function closeHorrorPopup() {
+    var popup = $('#horrorPopup');
+    if (popup) {
+      popup.classList.remove('is-open', 'mode-lock', 'mode-knock', 'mode-mirror');
+      popup.hidden = true;
+    }
+    document.body.classList.remove('horror-shake', 'lights-flicker');
+    scareActive = false;
+    if (popupCloseTimer) {
+      clearTimeout(popupCloseTimer);
+      popupCloseTimer = null;
+    }
+  }
+
+  function fireHorrorPopup(variant, caption, opts) {
+    opts = opts || {};
+    var popup = $('#horrorPopup');
+    if (!popup) return;
+    closeHorrorPopup();
     scareActive = true;
-    overlay.hidden = false;
-    overlay.classList.add('is-active');
-    document.body.classList.add('horror-shake');
-    if (window.NoirSound && window.NoirSound.jumpscare) {
-      window.NoirSound.jumpscare(variant || 'door');
+    lastScareAt = Date.now();
+
+    var mode = variant === 'lock' ? 'lock' : (variant === 'mirror' ? 'mirror' : 'knock');
+    var recEl = $('#hpRecLabel');
+    var badgeEl = $('#hpBadge');
+    var capEl = $('#hpCaption');
+
+    if (recEl) {
+      recEl.textContent = mode === 'lock'
+        ? '● CẢNH BÁO TẦNG HẦM · 03:14:07'
+        : (mode === 'mirror' ? '● PHÒNG THẨM VẤN · KÍNH RẠN' : '● CAM-02 HÀNH LANG · NHIỄU SÓNG');
+    }
+    if (badgeEl) {
+      badgeEl.textContent = mode === 'lock'
+        ? '🔒 ĐÃ KHÓA CHẶT CỬA'
+        : (mode === 'mirror' ? '✕ VỠ KÍNH' : '⚠ PHÁT HIỆN BÓNG NGƯỜI');
+    }
+    if (capEl) {
+      capEl.textContent = caption || (mode === 'lock' ? 'KHÓA CHẶT CỬA HẦM LẠI!' : 'MỞ CỬA RA ĐI ÔNG...');
     }
 
-    var start = Date.now();
-    var duration = variant === 'mirror' ? 760 : 620;
-    function frame() {
-      var elapsed = Date.now() - start;
-      var p = Math.min(1, elapsed / duration);
-      if (window.DossierArt && window.DossierArt.renderJumpscareFrame) {
-        window.DossierArt.renderJumpscareFrame(cv, variant || 'door', p, caption || '');
+    popup.hidden = false;
+    // Buộc reflow để CSS keyframes chạy lại sắc nét mỗi lần kích hoạt
+    void popup.offsetWidth;
+    popup.classList.add('is-open', 'mode-' + mode);
+    document.body.classList.add('horror-shake');
+
+    // Cho phép bấm tắt tức thì nếu muốn
+    popup.onclick = closeHorrorPopup;
+
+    if (!opts.silentClip) {
+      if (window.NoirSound && window.NoirSound.playScareClip) {
+        window.NoirSound.playScareClip(variant || mode);
+      } else if (window.NoirSound && window.NoirSound.jumpscare) {
+        window.NoirSound.jumpscare(variant || 'door');
       }
-      if (elapsed < duration) {
-        requestAnimationFrame(frame);
-      } else {
-        overlay.classList.remove('is-active');
-        overlay.hidden = true;
-        document.body.classList.remove('horror-shake');
-        scareActive = false;
-      }
+    } else if (window.NoirSound && window.NoirSound.subliminalThud) {
+      // Cú rung sub-bass ngắn đồng bộ với giọng bé An đang phát trong Hộp thư thoại
+      window.NoirSound.subliminalThud();
     }
-    requestAnimationFrame(frame);
+
+    var duration = mode === 'lock' ? 1120 : (mode === 'mirror' ? 980 : 940);
+    popupCloseTimer = setTimeout(closeHorrorPopup, duration);
   }
 
   function triggerJumpscare(variant, caption, opts) {
     opts = opts || {};
-    if (opts.onceKey && playedScares[opts.onceKey] && !opts.force) return false;
-    if (opts.onceKey) playedScares[opts.onceKey] = true;
+    var now = Date.now();
+    if (!opts.force && now - lastScareAt < 1800) return false;
 
     if (!jumpscareEnabled || reducedMotion) {
       if (caption) showToast('⚠ Tín hiệu rợn người', caption, 'crimson');
       if (window.NoirSound && window.NoirSound.glassKnocks) window.NoirSound.glassKnocks();
       return false;
     }
-    if (scareActive) return false;
+    if (scareActive && !opts.force) return false;
 
     if (opts.knocksFirst) {
       if (window.NoirSound && window.NoirSound.glassKnocks) window.NoirSound.glassKnocks();
       document.body.classList.add('lights-flicker');
       setTimeout(function () {
         document.body.classList.remove('lights-flicker');
-        fireScareBurst(variant, caption);
-      }, 980);
+        fireHorrorPopup(variant, caption, opts);
+      }, 880);
     } else {
-      fireScareBurst(variant, caption);
+      fireHorrorPopup(variant, caption, opts);
     }
     return true;
   }

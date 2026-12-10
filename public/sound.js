@@ -316,6 +316,8 @@
       if (masterGain && ctx) {
         masterGain.gain.setTargetAtTime(enabled ? volume : 0, ctx.currentTime, 0.02);
       }
+      if (global.__hsVmAudio) global.__hsVmAudio.volume = enabled ? volume : 0;
+      if (global.__hsDecodedTape) global.__hsDecodedTape.volume = enabled ? volume : 0;
       try { localStorage.setItem(VOL_KEY, String(volume)); } catch (e) {}
       notifyListeners();
       return volume;
@@ -337,10 +339,14 @@
       if (enabled) {
         var ac = ensureCtx();
         if (masterGain && ac) masterGain.gain.setValueAtTime(volume, ac.currentTime);
+        if (global.__hsVmAudio) global.__hsVmAudio.volume = volume;
+        if (global.__hsDecodedTape) global.__hsDecodedTape.volume = volume;
         startRain();
         tone(520, 0.1, 'sine', 0.16, 740);
       } else {
         if (masterGain && ctx) masterGain.gain.setValueAtTime(0, ctx.currentTime);
+        if (global.__hsVmAudio) global.__hsVmAudio.volume = 0;
+        if (global.__hsDecodedTape) global.__hsDecodedTape.volume = 0;
         stopRain();
       }
       notifyListeners();
@@ -623,6 +629,73 @@
         }, ci * 1500);
       });
     },
+    playScareClip: function (variant) {
+      if (!enabled) return;
+      var map = {
+        lock: '/audio/scare_door_lock.mp3',
+        mirror: '/audio/scare_mirror_crack.mp3',
+        door: '/audio/scare_cellar_knock.mp3',
+        knock: '/audio/scare_cellar_knock.mp3',
+        glitch: '/audio/scare_cellar_knock.mp3',
+      };
+      var src = map[variant] || map.door;
+      try {
+        if (!global.__hsScareCache) global.__hsScareCache = {};
+        var el = global.__hsScareCache[src];
+        if (!el) {
+          el = new Audio(src);
+          el.preload = 'auto';
+          global.__hsScareCache[src] = el;
+        }
+        el.pause();
+        el.currentTime = 0;
+        el.volume = Math.min(1, Math.max(0, volume));
+        var p = el.play();
+        if (p && typeof p.catch === 'function') p.catch(function () {});
+      } catch (e) {}
+    },
+    getVoicemailAudio: function () {
+      if (typeof Audio === 'undefined') return null;
+      if (!global.__hsVmAudio) {
+        var el = new Audio('/audio/voicemail_minh.mp3');
+        el.preload = 'auto';
+        global.__hsVmAudio = el;
+      }
+      global.__hsVmAudio.volume = enabled ? Math.min(1, Math.max(0, volume)) : 0;
+      return global.__hsVmAudio;
+    },
+    playVoicemailAudio: function (fromProgress) {
+      var el = this.getVoicemailAudio();
+      if (!el) return null;
+      el.volume = enabled ? Math.min(1, Math.max(0, volume)) : 0;
+      if (typeof fromProgress === 'number' && el.duration && isFinite(el.duration)) {
+        el.currentTime = Math.max(0, Math.min(el.duration - 0.05, fromProgress * el.duration));
+      }
+      var p = el.play();
+      if (p && typeof p.catch === 'function') p.catch(function () {});
+      return el;
+    },
+    pauseVoicemailAudio: function () {
+      var el = global.__hsVmAudio;
+      if (el) {
+        try { el.pause(); } catch (e) {}
+      }
+    },
+    playDecodedTape: function () {
+      if (!enabled || typeof Audio === 'undefined') return;
+      try {
+        if (!global.__hsDecodedTape) {
+          global.__hsDecodedTape = new Audio('/audio/tape_2115_final.mp3');
+          global.__hsDecodedTape.preload = 'auto';
+        }
+        var el = global.__hsDecodedTape;
+        el.pause();
+        el.currentTime = 0;
+        el.volume = Math.min(1, Math.max(0, volume));
+        var p = el.play();
+        if (p && typeof p.catch === 'function') p.catch(function () {});
+      } catch (e) {}
+    },
     startTunerPreview: function (freqHz, denoise) {
       this.stopTunerPreview();
       withAudio(function (ac) {
@@ -638,12 +711,6 @@
         var staticGain = ac.createGain();
         staticGain.gain.value = 0.14;
 
-        var voiceOsc = ac.createOscillator();
-        var voiceGain = ac.createGain();
-        voiceOsc.type = 'triangle';
-        voiceOsc.frequency.value = 220;
-        voiceGain.gain.value = 0.01;
-
         var humOsc = ac.createOscillator();
         var humGain = ac.createGain();
         humOsc.type = 'sawtooth';
@@ -654,24 +721,50 @@
         bp.connect(staticGain);
         staticGain.connect(masterGain);
 
-        voiceOsc.connect(voiceGain);
-        voiceGain.connect(masterGain);
-
         humOsc.connect(humGain);
         humGain.connect(masterGain);
 
         staticSrc.start();
-        voiceOsc.start();
         humOsc.start();
+
+        // Kênh băng ghi âm thật (tape_2115_final.mp3) lọc qua bộ lọc bandpass sống
+        var tapeEl = null;
+        var tapeFilter = null;
+        var tapeGain = null;
+        try {
+          if (typeof Audio !== 'undefined') {
+            if (!global.__hsTunerTapeEl) {
+              global.__hsTunerTapeEl = new Audio('/audio/tape_2115_final.mp3');
+              global.__hsTunerTapeEl.loop = true;
+              global.__hsTunerTapeEl.preload = 'auto';
+              global.__hsTunerTapeNode = ac.createMediaElementSource(global.__hsTunerTapeEl);
+            }
+            tapeEl = global.__hsTunerTapeEl;
+            tapeFilter = ac.createBiquadFilter();
+            tapeFilter.type = 'bandpass';
+            tapeFilter.frequency.value = freqHz || 400;
+            tapeFilter.Q.value = 1.1;
+            tapeGain = ac.createGain();
+            tapeGain.gain.value = 0.25;
+            try { global.__hsTunerTapeNode.disconnect(); } catch (e) {}
+            global.__hsTunerTapeNode.connect(tapeFilter);
+            tapeFilter.connect(tapeGain);
+            tapeGain.connect(masterGain);
+            tapeEl.currentTime = 0;
+            var p = tapeEl.play();
+            if (p && typeof p.catch === 'function') p.catch(function () {});
+          }
+        } catch (e) {}
 
         global.__hsTuner = {
           staticSrc: staticSrc,
           bp: bp,
           staticGain: staticGain,
-          voiceOsc: voiceOsc,
-          voiceGain: voiceGain,
           humOsc: humOsc,
           humGain: humGain,
+          tapeEl: tapeEl,
+          tapeFilter: tapeFilter,
+          tapeGain: tapeGain,
         };
         if (global.NoirSound) global.NoirSound.updateTunerPreview(freqHz, denoise);
       });
@@ -686,20 +779,26 @@
       var clarity = 0.62 * fScore + 0.38 * dScore;
       var now = ctx.currentTime;
       t.bp.frequency.setTargetAtTime(f, now, 0.05);
-      t.staticGain.gain.setTargetAtTime(Math.max(0.012, 0.18 * (1 - clarity * 0.88)), now, 0.06);
+      t.staticGain.gain.setTargetAtTime(Math.max(0.01, 0.2 * (1 - clarity * 0.92)), now, 0.06);
       t.humGain.gain.setTargetAtTime(Math.max(0.002, 0.055 * (1 - d / 100)), now, 0.06);
-      t.voiceOsc.frequency.setTargetAtTime(220 + clarity * 220, now, 0.08);
-      t.voiceGain.gain.setTargetAtTime(0.004 + clarity * 0.085, now, 0.06);
+      if (t.tapeFilter && t.tapeGain) {
+        t.tapeFilter.frequency.setTargetAtTime(f, now, 0.05);
+        t.tapeFilter.Q.setTargetAtTime(Math.max(0.45, 2.8 - clarity * 2.2), now, 0.06);
+        t.tapeGain.gain.setTargetAtTime(0.18 + clarity * 1.15, now, 0.06);
+      }
     },
     stopTunerPreview: function () {
       var t = global.__hsTuner;
       if (!t) return;
-      [t.staticSrc, t.voiceOsc, t.humOsc].forEach(function (n) {
+      [t.staticSrc, t.humOsc].forEach(function (n) {
         try { n.stop(); n.disconnect(); } catch (e) {}
       });
-      [t.bp, t.staticGain, t.voiceGain, t.humGain].forEach(function (n) {
-        try { n.disconnect(); } catch (e) {}
+      [t.bp, t.staticGain, t.humGain, t.tapeFilter, t.tapeGain].forEach(function (n) {
+        if (n) { try { n.disconnect(); } catch (e) {} }
       });
+      if (t.tapeEl) {
+        try { t.tapeEl.pause(); } catch (e) {}
+      }
       global.__hsTuner = null;
     },
     objectionSlam: function () {

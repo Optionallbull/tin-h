@@ -643,10 +643,13 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
 
         <div class="settings-row">
           <div>
-            <strong>Hiệu ứng Kinh dị &amp; Jumpscare</strong>
-            <p class="muted">Tắt nhanh nếu trình chiếu trên lớp học có người yếu tim.</p>
+            <strong>Hiệu ứng Kinh dị &amp; Popup Jumpscare</strong>
+            <p class="muted">Popup sập khóa cửa &amp; âm thanh lồng tiếng ngắn (~1s). Tắt nhanh nếu trình chiếu lớp học.</p>
           </div>
-          <button type="button" class="btn-chip btn-chip-horror" id="jumpscareToggleBtn" aria-pressed="true">👻 Jumpscare: Bật</button>
+          <div class="sound-ctrl">
+            <button type="button" class="btn-chip btn-chip-horror" id="jumpscareToggleBtn" aria-pressed="true">👻 Jumpscare: Bật</button>
+            <button type="button" class="btn-chip" id="testJumpscareBtn" title="Chạy thử popup sập khóa cửa + âm thanh kinh dị">⚡ Thử ngay</button>
+          </div>
         </div>
 
         <div class="settings-row">
@@ -905,6 +908,49 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
   <!-- LỚP PHỦ JUMPSCARE KINH DỊ TOÀN MÀN HÌNH (CANVAS2D) -->
   <div id="jumpscareOverlay" class="jumpscare-overlay" hidden aria-hidden="true">
     <canvas id="jumpscareCanvas" class="jumpscare-canvas" width="960" height="540"></canvas>
+  </div>
+
+  <!-- POPUP JUMPSCARE NGẮN & NHANH (SẬP KHÓA CỬA HẦM / GÕ KÍNH / VỠ GƯƠNG) -->
+  <div id="horrorPopup" class="horror-popup" hidden role="alertdialog" aria-live="assertive" aria-label="Cảnh báo kinh dị">
+    <div class="hp-shutter hp-shutter-l" aria-hidden="true"></div>
+    <div class="hp-shutter hp-shutter-r" aria-hidden="true"></div>
+    <div class="hp-flash" aria-hidden="true"></div>
+    <div class="hp-modal">
+      <div class="hp-bar">
+        <span class="hp-rec" id="hpRecLabel">● CAM-HẦM · 03:14:07</span>
+        <span class="hp-badge" id="hpBadge">🔒 KHÓA CHẶT CỬA</span>
+      </div>
+      <div class="hp-stage">
+        <img class="hp-img hp-img-base" src="/img/scare_corridor.jpg" alt="" aria-hidden="true">
+        <img class="hp-img hp-img-r" src="/img/scare_corridor.jpg" alt="" aria-hidden="true">
+        <img class="hp-img hp-img-c" src="/img/scare_corridor.jpg" alt="" aria-hidden="true">
+        <div class="hp-scanlines" aria-hidden="true"></div>
+        <!-- Ổ khóa cửa hầm sập chặt (chế độ lock) -->
+        <div class="hp-lock-fx" aria-hidden="true">
+          <div class="hp-bolt-bar"></div>
+          <svg class="hp-padlock" viewBox="0 0 80 92" width="84" height="96">
+            <path class="hp-shackle" d="M22 40 V25 C22 14 30 7 40 7 C50 7 58 14 58 25 V40" fill="none" stroke="#ff3b30" stroke-width="7" stroke-linecap="round"/>
+            <rect x="12" y="38" width="56" height="44" rx="6" fill="#160405" stroke="#ff3b30" stroke-width="4.5"/>
+            <circle cx="40" cy="57" r="6" fill="#ff3b30"/>
+            <path d="M37.5 60 L36 72 H44 L42.5 60 Z" fill="#ff3b30"/>
+          </svg>
+        </div>
+        <!-- Vết rạn kính phòng thẩm vấn (chế độ mirror) -->
+        <svg class="hp-crack-fx" viewBox="0 0 400 240" preserveAspectRatio="none" aria-hidden="true">
+          <g stroke="rgba(255,248,248,0.88)" stroke-width="2" fill="none">
+            <path d="M200 118 L112 24 M200 118 L24 94 M200 118 L48 212 M200 118 L172 238 M200 118 L295 224 M200 118 L384 156 M200 118 L362 34 M200 118 L238 8"/>
+            <path d="M155 70 L188 64 L218 76 L246 112 L228 158 L176 164 L138 136 Z" stroke-opacity="0.65"/>
+          </g>
+        </svg>
+        <!-- Sóng xung kích tiếng gõ kính (chế độ knock/door) -->
+        <div class="hp-knock-fx" aria-hidden="true">
+          <span class="hp-ring r1"></span>
+          <span class="hp-ring r2"></span>
+          <span class="hp-ring r3"></span>
+        </div>
+      </div>
+      <div class="hp-caption" id="hpCaption">KHÓA CHẶT CỬA HẦM LẠI!</div>
+    </div>
   </div>
 
   <script src="/sound.js"></script>
