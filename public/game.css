@@ -2691,17 +2691,24 @@ body.lights-flicker {
 .cellar-spot {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 54px;
-  height: 54px;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
-  border: 1px solid transparent;
+  border: 1.5px solid transparent;
   background: transparent;
   color: transparent;
   cursor: pointer;
   z-index: 4;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.cellar-spot.is-lit:not(.is-found) {
+  border-color: rgba(240, 198, 116, 0.85);
+  background: rgba(240, 198, 116, 0.14);
+  box-shadow: 0 0 18px rgba(240, 198, 116, 0.45), inset 0 0 10px rgba(240, 198, 116, 0.28);
 }
 .cellar-spot.is-found {
-  border-color: rgba(73, 230, 198, 0.55);
+  border-color: rgba(73, 230, 198, 0.65);
+  background: rgba(73, 230, 198, 0.12);
 }
 
 /* AI X-Ray Drawer & Ace Attorney Noir Objection (Tab 05) */

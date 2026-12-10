@@ -236,7 +236,7 @@ FORENSIC_SCENES = [
         "id": "pills_tray",
         "title": "Ảnh pháp y A · Hộp chia thuốc trên tủ đầu giường tầng 2",
         "image": "/img/scene_pills.jpg",
-        "caption": "Rê kính lúp UV 365nm để thu giữ 2 điểm bất thường: ngăn Chủ Nhật (CN) bật nắp và mép hóa đơn lộ dưới góc trên trái.",
+        "caption": "Ảnh A có 2 điểm bất thường: rê kính lúp UV 365nm quanh khay chia thuốc và mép giấy trên mặt bàn rồi bấm để thu giữ.",
         "hotspots": [
             {
                 "id": "F1",
@@ -260,9 +260,9 @@ FORENSIC_SCENES = [
     },
     {
         "id": "bed_floor",
-        "title": "Ảnh pháp y B · Sàn gỗ dưới chân giường & Vết chân ướt 19cm",
+        "title": "Ảnh pháp y B · Sàn gỗ dưới chân giường tầng 2",
         "image": "/img/scene_crime.jpg",
-        "caption": "Cảnh báo: Soi đèn UV xuống sàn gỗ cạnh mốc đồng dưới chân giường tầng 2 để thu giữ vật chứng rơi V2...",
+        "caption": "Ảnh B có 1 điểm bất thường: rê đèn UV 365nm xuống vùng sàn gỗ tối dưới chân giường để tìm vật chứng rơi.",
         "hotspots": [
             {
                 "id": "F3",

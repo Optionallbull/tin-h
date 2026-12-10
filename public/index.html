@@ -108,7 +108,7 @@
           </div>
           <div class="hud-mission-telemetry">
             <span class="hud-stat">HỒ SƠ ĐÃ MỞ <b id="hudDocsCount">1 / 6</b></span>
-            <span class="hud-stat">MANH MỐI <b id="hudCluesCount">0 / 15</b></span>
+            <span class="hud-stat">MANH MỐI <b id="hudCluesCount">0 / 17</b></span>
           </div>
           <div class="mission-actions">
             <button type="button" class="btn-chip btn-chip-teal" id="deskHintBtn">Hỏi Trợ Lý AI (H)</button>
@@ -118,7 +118,7 @@
 
         <nav class="desk-tabs" role="tablist" aria-label="5 minigame điều tra liên kết">
           <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="scene">
-            <span class="tab-num">01</span> Soi UV &amp; Hồ Sơ <em class="tab-badge" id="tabBadgeScene">0/3</em>
+            <span class="tab-num">01</span> Soi UV &amp; Hồ Sơ <em class="tab-badge" id="tabBadgeScene">0/4</em>
           </button>
           <button type="button" class="tab-btn is-locked" role="tab" aria-selected="false" data-tab="timeline">
             <span class="tab-num">02</span> Python &amp; Camera <em class="tab-badge" id="tabBadgeTime">🔒</em>
@@ -159,7 +159,7 @@
               <h3>Giải dòng chữ sáp đỏ sau khung tranh bé Thiên An</h3>
               <p class="py-desc">
                 Mặt sau tờ tranh sáp đỏ (<code>F3</code>) khắc dòng mã bí ẩn: <code class="cipher-raw">FXD KDP WDQJ WUHW</code>.
-                Xoay đĩa đồng để dịch ngược bảng chữ cái ASCII bằng công thức Python <code>chr((ord(ch) - 65 - k) % 26 + 65)</code> — gợi ý: bước dịch <code>k</code> đúng bằng số tiếng gõ kính trong đêm mưa!
+                Xoay đĩa đồng để dịch ngược bảng chữ cái ASCII bằng công thức Python <code>chr((ord(ch) - 65 - k) % 26 + 65)</code> — gợi ý: đối chiếu biên bản <code>TL-01</code> hoặc vật chứng <code>F3</code>, bước dịch <code>k</code> đúng bằng số tiếng gõ kính trong đêm mưa!
               </p>
 
               <div class="caesar-preview-box">
@@ -438,10 +438,10 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
                   <strong>Khôi phục tin nhắn vỡ (P0):</strong> Trong tab <em>Khôi phục</em>, bấm chọn lần lượt 3 mảnh dữ liệu bị xáo trộn để ghép lại đoạn chat tống tiền bám theo mốc cố định lúc <code>20:17</code>.
                 </li>
                 <li>
-                  <strong>Giải mã Ghi chú khóa PIN (P1):</strong> Nghe Hộp thư thoại <code>18:20</code> hoặc lấy mã PIN từ kết quả Python <code>PY2</code> rồi nhập 4 chữ số vào tab <em>Ghi chú PIN</em>.
+                  <strong>Giải mã Ghi chú khóa PIN (P1):</strong> Nghe Hộp thư thoại <code>18:20</code> (ngày định mệnh DDMM) hoặc lấy mã <code>ma_pin</code> từ kết quả Python <code>PY2</code> rồi nhập 4 chữ số vào tab <em>Ghi chú PIN</em>.
                 </li>
                 <li>
-                  <strong>Lọc tần số Băng Ghi Âm 21:15 (A1):</strong> Mở tab <em>Băng 21:15</em>, kéo bộ lọc Bandpass &amp; Khử nhiễu trực tiếp trên máy đo sóng âm để tách giọng ông Phúc và chứng minh 3 tiếng gõ kính phát ra từ loa Bluetooth!
+                  <strong>Lọc tần số Băng Ghi Âm 21:15 (A1):</strong> Mở tab <em>Băng 21:15</em>, bấm <em>Nghe lọc trực tiếp</em> rồi kéo bộ lọc Bandpass &amp; Khử nhiễu tới khi tín hiệu rõ nhất (sóng chuyển xanh ngọc, độ rõ ≥ 85%) để tách đoạn ghi âm cuối cùng!
                 </li>
               </ol>
 
@@ -454,7 +454,7 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
         <div class="tab-panel" id="panel-board" role="tabpanel" hidden>
           <div class="puzzle-head">
             <div>
-              <p class="kicker">CÂU ĐỐ 05 · BẢNG DÂY ĐỎ MÂU THUẪN (PYTHON FROZENSET)</p>
+              <p class="kicker">CÂU ĐỐ 06 · BẢNG DÂY ĐỎ MÂU THUẪN (PYTHON FROZENSET)</p>
               <h3>Chạm chọn 2 thẻ tài liệu bác bỏ lẫn nhau để kéo dây đỏ (3 cặp)</h3>
             </div>
             <div id="boardFeedback" class="feedback-inline">Chọn thẻ thứ nhất trên bảng...</div>
@@ -478,6 +478,7 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
               <div>
                 <p class="kicker">CHẶNG 3E · HẦM KHO TẦNG TRỆT · CHÙM ĐÈN PIN CẮT BÓNG TỐI</p>
                 <h3>Bước xuống hầm kho 7 năm trước và chiếu đèn pin tìm 3 dấu vết của bé Thiên An</h3>
+                <p class="py-desc" style="margin-top:6px">Di chuột (hoặc kéo tay) quét đèn pin từ trái sang phải qua cửa gỗ, kệ thấp và khe tường — khi vòng tín hiệu vàng phát sáng trong chùm đèn, bấm trực tiếp để thu giữ.</p>
               </div>
               <div class="status-pill" id="cellarStatus">Đã soi thấy 0/3 dấu vết hầm kho</div>
             </div>
@@ -760,7 +761,7 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
         <div class="viva-item">
           <h4>3. Thông tin lưu vào nằm ở đâu?</h4>
           <p>
-            <strong>Cốt truyện, 10 câu đố &amp; đáp án mật (PIN 1404, thủ phạm)</strong> nằm ở phía máy chủ Python tại <code>src/case_data.py</code> (không lộ trên trình duyệt).
+            <strong>Cốt truyện, 10 câu đố &amp; đáp án mật (mã PIN 4 số, thủ phạm)</strong> nằm ở phía máy chủ Python tại <code>src/case_data.py</code> (không lộ trên trình duyệt).
             <strong>Tiến độ chơi, ghi chú Sổ tay &amp; Gemini API Key</strong> lưu cục bộ bằng <code>localStorage</code> (<code>hs01_progress_v3</code>, <code>hs01_gemini_v1</code>).
           </p>
         </div>

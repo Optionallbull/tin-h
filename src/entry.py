@@ -937,28 +937,28 @@ def python_rule_hint(progress):
     cellar = set(progress.get("cellar_spots") or [])
 
     if len(hotspots) < 3:
-        return "Bước tiếp theo: Vào Tab 01 · Soi Hiện Trường, rê kính lúp UV trên 2 ảnh pháp y để thu đủ 3 vật chứng (ngăn Chủ Nhật, mép hóa đơn và dấu vết rợn người dưới chân giường tầng 2)."
+        return "Bước tiếp theo: Vào Tab 01 · Soi UV & Hồ Sơ, rê kính lúp UV trên 2 ảnh pháp y (Ảnh A có 2 điểm quanh khay thuốc & mép giấy, Ảnh B có 1 điểm dưới sàn chân giường) rồi bấm thu giữ đủ 3 vật chứng."
     if not caesar_ok:
-        return "Bước tiếp theo: Ngay cuối Chặng 1 (Tab 01), xoay Vòng Mật Mã Caesar (ord/chr % 26) về bước dịch đúng bằng số tiếng gõ kính trong đêm (k = 3) để giải dòng sáp đỏ sau khung tranh bé An."
+        return "Bước tiếp theo: Ngay dưới 2 ảnh pháp y ở Tab 01, xoay Vòng Mật Mã Caesar (ord/chr % 26) về bước dịch k bằng đúng số tiếng gõ kính ghi trong biên bản TL-01 / vật chứng F3 để giải dòng sáp đỏ."
     if not py_audit:
-        return "Bước tiếp theo: Vào Tab 02 · Biên Dịch Python, sửa & biên dịch điều kiện if (`gd['nguoi_nhan'] == 'Gia Hưng' and gd['co_phieu_nhap_kho'] == False`) để phanh phui 9 lệnh rút ruột 1,8 tỷ."
+        return "Bước tiếp theo: Vào Tab 02 · Python & Camera, dùng 3 ô Bộ lọc trực quan trên bảng sao kê 12 giao dịch — chọn đúng đối tác trên hóa đơn MT-0304 (F2), kết hợp đồng thời (and) với điều kiện không có phiếu nhập kho (False) để khoanh vùng 9 lệnh chuyển khống."
     if not py_decode:
-        return "Bước tiếp theo: Ngay trong Tab 02, biên dịch 3 biểu thức Python đổi nhị phân 8-bit sang ASCII và cắt đảo xâu `log_ma` (`[::-1]`) để lật mặt tài khoản mở trộm bức tranh sáp đỏ và lấy mã PIN."
+        return "Bước tiếp theo: Ngay bên phải Tab 02, dựa theo thước cắt xâu log_ma và công thức ASCII (chr(int(byte, 2)), [::-1]) để biên dịch 3 biểu thức Python giải mã tên thuốc, tài khoản văn phòng và mã PIN."
     if not py_sort:
-        return "Bước tiếp theo: Ở mục Sắp xếp nổi bọt Bubble Sort (Tab 02), bấm chạy thuật toán hoặc tự đổi chỗ 5 mốc đêm 13/04 theo thứ tự tăng dần để mở chứng cứ PY3!"
+        return "Bước tiếp theo: Ở mục Sắp xếp nổi bọt Bubble Sort (Tab 02), bấm 'Chạy Bubble Sort (Python)' hoặc tự hoán đổi 5 mốc đêm 13/04 theo thứ tự tăng dần để mở chứng cứ PY3."
     if not timeline_ok:
-        return "Bước tiếp theo: Ở cuối Tab 02, gắn cờ đúng 2 mốc Camera trái ngược với lời khai trong đêm mưa (Bà Lan 14:04 và xe Quốc Anh 21:46)."
+        return "Bước tiếp theo: Ở cuối Tab 02, đọc kỹ dòng 'Camera' và dòng 'Lời khai' trên từng thẻ trong 4 khung hình đêm mưa rồi gắn cờ đúng 2 mốc có thời lượng hoặc vị trí trái ngược hẳn lời khai."
     if not reconstructed:
-        return "Bước tiếp theo: Mở Tab 03 · Điện Thoại Vỡ, ghép lại 3 mảnh tin nhắn tống tiền bị vỡ bám theo lời cầu xin của Bà Lan lúc 20:17."
+        return "Bước tiếp theo: Mở Tab 03 · Điện Thoại Vỡ (mục Khôi phục), đọc mốc tin nhắn cố định lúc 20:17 của Bà Lan rồi xếp 3 mảnh dữ liệu theo mạch: đe dọa viện phí → trấn an nói dối → ra lệnh chiều giỗ."
     if not pin_ok:
-        return "Bước tiếp theo: Nhập mã PIN 4 chữ số vừa giải từ Python (cũng là ngày định mệnh của bé Thiên An trong Hộp thư thoại 18:20) vào tab Ghi chú PIN trên Điện thoại Vỡ."
+        return "Bước tiếp theo: Mở tab 'Ghi chú PIN' trên Điện thoại Vỡ và nhập mã PIN 4 chữ số (trùng kết quả ma_pin vừa giải ở Python PY2 và ngày hẹn công chứng trong Hộp thư thoại 18:20)."
     if not audio_ok:
-        return "Bước tiếp theo: Mở tab 'Băng 21:15' trên Điện thoại Vỡ, kéo bộ lọc tần số về dải giọng nói ~820 Hz và khử nhiễu ~75% để trích xuất đoạn ghi âm cuối cùng của ông Phúc!"
+        return "Bước tiếp theo: Mở tab 'Băng 21:15' trên Điện thoại Vỡ, bấm 'Nghe lọc trực tiếp' rồi kéo Tần số lên dải giọng nói trung và tăng Khử nhiễu tới khi sóng chuyển xanh ngọc (độ rõ ≥ 85%), sau đó bấm 'Lọc bằng Python'."
     if len(links) < 3:
-        return "Bước tiếp theo: Vào Tab 04 · Bảng Dây Đỏ để nối đủ 3 cặp tài liệu mâu thuẫn vạch trần màn kịch ma ám."
+        return "Bước tiếp theo: Vào Tab 04 · Bảng Dây Đỏ để nối đủ 3 cặp tài liệu bác bỏ lẫn nhau theo 3 trục: (1) Nguồn độc dược K8, (2) Hai lời khai ngoại phạm dối trước Camera, (3) Động cơ hạn chót 14/04 & kẻ mở trộm email."
     if len(cellar) < 3:
-        return "Bước tiếp theo: Ngay dưới Bảng Dây Đỏ (Tab 04), di chùm đèn pin xuống Hầm Kho Tầng Trệt để soi đủ 3 dấu vết cuối cùng của bé Thiên An (CL1, CL2, CL3)!"
-    return "Bạn đã nắm đủ mọi chứng cứ thép! Vào Tab 05 · Hỏi Cung AI, bấm ⚡ PHẢN BÁC khi nghi phạm nói dối, bật 🔍 AI X-Ray xem công thức suy luận rồi nộp Phiếu Kết Luận Phá Án."
+        return "Bước tiếp theo: Ngay dưới Bảng Dây Đỏ (Tab 04), quét đèn pin từ trái sang phải trong Hầm Kho Tầng Trệt (cửa gỗ, kệ thấp, khe tường) — bấm vào cả 3 vòng tín hiệu vàng khi chúng phát sáng trong chùm đèn!"
+    return "Bạn đã nắm đủ mọi chứng cứ thép (17/17)! Vào Tab 05 · Phòng Thẩm Vấn, đặt chứng cứ đối chất, bấm ⚡ PHẢN BÁC khi nghi phạm nói dối rồi điền Phiếu Kết Luận Phá Án."
 
 
 # ---------------------------------------------------------------------------
@@ -991,6 +991,12 @@ def build_gemini_prompt(suspect_id, clues, links, presented_clue=""):
             clue_lines.append("- [PY1] Kiểm toán Python bảng SAO_KE: 9 lệnh chuyển tiền sang Gia Hưng với co_phieu_nhap_kho == False, tổng 1,8 tỷ đồng.")
         elif cid == "PY2":
             clue_lines.append("- [PY2] Giải mã Tin học 10: tem nhị phân 01001011 00111000 = mã thuốc K8; log_ma='4041_HNAH_0141' đảo ngược ra tài khoản HANH mở trộm email & bức tranh sáp đỏ lúc 14:10 và mã PIN 1404.")
+        elif cid == "CL1":
+            clue_lines.append("- [CL1] Hầm kho tầng trệt: 7 vết cào móng tay trẻ 9 tuổi hằn sau cánh cửa gỗ dưới ổ khóa ngoài từ đêm mưa 14/04/2019.")
+        elif cid == "CL2":
+            clue_lines.append("- [CL2] Hầm kho tầng trệt: Hộp bút sáp đỏ 12 màu đã mòn cụt đầu của bé Thiên An.")
+        elif cid == "CL3":
+            clue_lines.append("- [CL3] Hầm kho tầng trệt: Mẩu giấy gấp sau khe tường giả ghi 'Ông nội ơi đừng khóc, An ngủ ngoan rồi.'")
 
     clue_block = "\n".join(clue_lines) if clue_lines else "- Điều tra viên mới bắt đầu thu thập chứng cứ."
     link_block = ", ".join(links) if links else "Chưa nối dây đỏ nào."

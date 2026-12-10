@@ -371,7 +371,7 @@
     if (p.solved) {
       if (tag) tag.textContent = 'HỒ SƠ ĐÃ KHÉP · BÌNH MINH 05:30 TÂN AN HÒA';
       if (hdr) hdr.textContent = 'ĐÃ PHÁ ÁN';
-      txt.textContent = 'Bình minh 14/04 đã lên trên Tân An Hòa (' + formatElapsed(p.elapsedSec) + '). Bấm để xem lại Đoạn kết & Thẻ Chứng Nhận.';
+      txt.textContent = 'Bình minh 14/04 đã lên trên Tân An Hòa · Thời gian phá án: ' + formatElapsed(p.elapsedSec) + '. Bấm để xem lại Đoạn kết & Thẻ Chứng Nhận.';
       btn.textContent = 'Xem Chứng Nhận →';
       missionTargetTab = 'victory';
       return;
@@ -389,7 +389,7 @@
       if (tag) tag.textContent = 'LỆNH GIAO · CHẶNG 2 / 3 · DỮ LIỆU & CAMERA';
       if (hdr) hdr.textContent = 'CHẶNG 2 / 3';
       if (!p.pythonAudit) {
-        txt.textContent = 'Chặng 2A · Sửa lỗi & biên dịch điều kiện Python (ast.parse) trong kho sao kê để mở niêm phong hồ sơ tài chính.';
+        txt.textContent = 'Chặng 2A · Chọn bộ lọc điều kiện Python trên bảng sao kê 12 giao dịch để khoanh vùng 9 lệnh chuyển khống & mở niêm phong tài chính.';
       } else if (!p.pythonDecode) {
         txt.textContent = 'Chặng 2B · Biên dịch 3 biểu thức Python (nhị phân ASCII & đảo xâu) để giải mã nhật ký văn phòng và tìm mã khóa.';
       } else if (!p.pythonSorted) {
@@ -487,7 +487,7 @@
     var hudDocs = $('#hudDocsCount');
     if (hudDocs) hudDocs.textContent = unlockedDocsCnt + ' / 6';
     var hudClues = $('#hudCluesCount');
-    if (hudClues) hudClues.textContent = cluesTotal + ' / 15';
+    if (hudClues) hudClues.textContent = cluesTotal + ' / 17';
 
     var hs = $('#hotspotStatus');
     if (hs) {
@@ -539,7 +539,7 @@
         { code: 'PY3 · BUBBLE SORT', title: 'Trình tự chuẩn 5 mốc đêm 13/04', desc: '14:04 → 18:20 → 20:17 → 21:15 → 21:46.' },
         { code: 'T1 · CAMERA SET', title: 'Lật tẩy 2 lời khai dối (Lan & Quốc Anh)', desc: 'Đã mở niêm phong TL-05 (Lời khai & SĐT 0907 334 417).' },
       ],
-      nextHint: 'Sang Tab 03 (Điện Thoại Vỡ) để khôi phục tin nhắn tống tiền bị hỏng, nhập mã PIN 1404 mở ghi chú mật và lọc băng ghi âm 21:15!',
+      nextHint: 'Sang Tab 03 (Điện Thoại Vỡ) để khôi phục tin nhắn tống tiền bị hỏng, nhập mã PIN 4 số vừa giải ở Python PY2 để mở ghi chú mật và lọc băng ghi âm 21:15!',
       nextTab: 'phone',
       nextBtnLabel: 'Bước sang Màn 3: Điện Thoại Vỡ →',
     },
@@ -722,7 +722,7 @@
     });
 
     var badge = $('#recapProgressBadge');
-    if (badge) badge.textContent = 'HỒ SƠ ĐÃ TÌM · ' + found.length + ' / 15 BẰNG CHỨNG';
+    if (badge) badge.textContent = 'HỒ SƠ ĐÃ TÌM · ' + found.length + ' / 17 BẰNG CHỨNG';
 
     var listEl = $('#recapEvidenceList');
     if (listEl) {
@@ -832,10 +832,11 @@
     grid.innerHTML = state.caseData.forensic_scenes.map(function (sc) {
       var spotsHtml = sc.hotspots.map(function (sp) {
         var found = state.progress.hotspots.indexOf(sp.id) !== -1;
+        var tip = found ? sp.label : 'Điểm bất thường UV — bấm để thu giữ';
         return (
           '<button type="button" class="hotspot-btn' + (found ? ' found' : '') + '" ' +
             'data-spot="' + esc(sp.id) + '" style="left:' + sp.x + '%;top:' + sp.y + '%" ' +
-            'title="' + esc(sp.label) + '" aria-label="Soi vật chứng ' + esc(sp.label) + '"></button>'
+            'title="' + esc(tip) + '" aria-label="' + esc(tip) + '"></button>'
         );
       }).join('');
       return (
@@ -1872,7 +1873,7 @@
         var r = waveCv.getBoundingClientRect();
         if (!r.width) return;
         vmState.progress = Math.max(0.01, Math.min(0.99, (ev.clientX - r.left) / r.width));
-        if (vmState.progress < 0.48) vmHauntedFired = false;
+        if (vmState.progress < 0.27) vmHauntedFired = false;
         var vmEl = (window.NoirSound && window.NoirSound.getVoicemailAudio) ? window.NoirSound.getVoicemailAudio() : null;
         if (vmEl && vmEl.duration && isFinite(vmEl.duration)) {
           vmEl.currentTime = vmState.progress * vmEl.duration;
@@ -3426,10 +3427,18 @@
         var r = cv.getBoundingClientRect();
         if (!r.width || !r.height) return;
         var yOffset = ev.pointerType === 'touch' ? -56 : 0;
+        var px = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+        var py = Math.max(0, Math.min(1, (ev.clientY + yOffset - r.top) / r.height));
         state.cellarMouse = {
-          x: Math.max(0, Math.min(cv.width, ((ev.clientX - r.left) / r.width) * cv.width)),
-          y: Math.max(0, Math.min(cv.height, ((ev.clientY + yOffset - r.top) / r.height) * cv.height)),
+          x: px * cv.width,
+          y: py * cv.height,
         };
+        $$('.cellar-spot', cellarStage).forEach(function (btn) {
+          var bx = (parseFloat(btn.style.left) || 0) / 100 * cv.width;
+          var by = (parseFloat(btn.style.top) || 0) / 100 * cv.height;
+          var dist = Math.hypot(state.cellarMouse.x - bx, state.cellarMouse.y - by);
+          btn.classList.toggle('is-lit', dist < 125);
+        });
       });
       $$('.cellar-spot', cellarStage).forEach(function (btn) {
         btn.addEventListener('click', function () { inspectCellarSpot(btn.dataset.cspot); });
