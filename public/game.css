@@ -1245,3 +1245,753 @@
   .cork-stage, .cork-canvas { min-height: 500px; height: 500px; }
   .pin-card { width: 134px; padding: 8px; }
 }
+
+/* ==========================================================================
+   AWWWARDS NOIR POLISH: CURSOR, HIGHLIGHTER, NOTEBOOK, ONBOARDING, POLYGRAPH,
+   OPTICAL UV MAGNIFIER, PYTHON SYNTAX + AST TREE, STAMPS & FILM GRAIN
+   ========================================================================== */
+
+/* 1. 35mm Film Grain + Hero Parallax */
+.film-grain-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 900;
+  opacity: 0.036;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.7) 0.7px, transparent 0.7px);
+  background-size: 3px 3px;
+  mix-blend-mode: overlay;
+}
+.hero-photo {
+  transform: translate3d(0, calc(var(--scroll-y, 0px) * 0.22), 0) scale(1.06);
+  will-change: transform;
+}
+.hero-copy h1 {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+body.is-revealed .hero-copy h1 {
+  opacity: 1;
+  transform: none;
+}
+
+/* 2. Cinematic Unsealing Intro Curtain */
+.intro-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at center, #111318 0%, #040406 72%);
+  cursor: pointer;
+  transition: opacity 0.58s ease, transform 0.62s cubic-bezier(0.76, 0, 0.24, 1);
+}
+.intro-curtain.is-opening {
+  opacity: 0;
+  transform: scale(1.06);
+  pointer-events: none;
+}
+.intro-seal {
+  text-align: center;
+  padding: 28px 36px;
+  border: 1px solid rgba(212, 59, 50, 0.45);
+  background: rgba(10, 11, 14, 0.88);
+  box-shadow: 0 0 80px rgba(212, 59, 50, 0.18);
+  animation: introPulse 0.9s ease both;
+}
+.intro-kicker {
+  display: block;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  color: var(--teal);
+  margin-bottom: 8px;
+}
+.intro-seal strong {
+  display: block;
+  font-family: var(--f-display);
+  font-size: 46px;
+  letter-spacing: 0.08em;
+  color: #f4f1ea;
+  line-height: 1.05;
+}
+.intro-rule {
+  height: 2px;
+  width: 0;
+  margin: 14px auto;
+  background: linear-gradient(90deg, transparent, #d43b32, #49c5b6, transparent);
+  animation: ruleDraw 0.9s ease forwards;
+}
+.intro-status {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+@keyframes introPulse {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes ruleDraw {
+  to { width: 220px; }
+}
+
+/* 3. Bespoke Context-Morphing Forensic Cursor */
+body.has-custom-cursor,
+body.has-custom-cursor a,
+body.has-custom-cursor button,
+body.has-custom-cursor .forensic-stage,
+body.has-custom-cursor .cork-stage {
+  cursor: none !important;
+}
+body.has-custom-cursor input[type="text"],
+body.has-custom-cursor input[type="password"],
+body.has-custom-cursor textarea {
+  cursor: text !important;
+}
+.noir-cursor {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.noir-cursor.is-visible { opacity: 1; }
+.nc-ring {
+  position: fixed;
+  top: 0; left: 0;
+  width: 30px; height: 30px;
+  margin: -15px 0 0 -15px;
+  border-radius: 50%;
+  border: 1.25px solid rgba(243, 241, 236, 0.58);
+  transition: width 0.18s ease, height 0.18s ease, margin 0.18s ease, border-color 0.18s ease, background 0.18s ease, border-radius 0.18s ease;
+  will-change: transform;
+}
+.nc-dot {
+  position: fixed;
+  top: 0; left: 0;
+  width: 5px; height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 8px rgba(73, 197, 182, 0.85);
+  will-change: transform;
+}
+.nc-label {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 7px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: var(--f-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  color: #e6faf7;
+  background: rgba(5, 7, 9, 0.88);
+  border: 1px solid rgba(73, 197, 182, 0.35);
+  padding: 2px 6px;
+  border-radius: 2px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.nc-label:not(:empty) { opacity: 1; }
+
+.noir-cursor.mode-pointer .nc-ring {
+  width: 44px; height: 44px; margin: -22px 0 0 -22px;
+  border-color: var(--teal);
+  background: rgba(73, 197, 182, 0.08);
+}
+.noir-cursor.mode-uv .nc-ring {
+  width: 54px; height: 54px; margin: -27px 0 0 -27px;
+  border-color: #7eece0;
+  border-style: dashed;
+  background: rgba(73, 197, 182, 0.06);
+  box-shadow: 0 0 22px rgba(73, 197, 182, 0.32);
+}
+.noir-cursor.mode-highlight .nc-ring {
+  width: 34px; height: 18px; margin: -9px 0 0 -17px;
+  border-radius: 3px;
+  border-color: #e2a346;
+  background: rgba(226, 163, 70, 0.16);
+}
+.noir-cursor.mode-pin .nc-ring {
+  width: 38px; height: 38px; margin: -19px 0 0 -19px;
+  border-color: #e5473d;
+  background: rgba(212, 59, 50, 0.12);
+}
+.noir-cursor.mode-pin .nc-dot { background: #e5473d; box-shadow: 0 0 10px rgba(229, 71, 61, 0.9); }
+.noir-cursor.mode-code .nc-ring {
+  width: 14px; height: 28px; margin: -14px 0 0 -7px;
+  border-radius: 2px;
+  border-color: var(--teal);
+}
+.noir-cursor.is-down .nc-ring { transform-origin: center; border-width: 2px; }
+
+/* 4. Topbar Audio Volume + Notebook Badge */
+.sound-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 6px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: rgba(11, 13, 17, 0.85);
+}
+.sound-ctrl .btn-chip { border: none; background: transparent; }
+.sound-vol {
+  width: 58px;
+  height: 4px;
+  accent-color: var(--teal);
+  cursor: pointer;
+}
+.nb-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  margin-left: 4px;
+  border-radius: 2px;
+  background: rgba(226, 163, 70, 0.22);
+  color: #f7c97a;
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+}
+
+/* 5. Real Optical UV Magnifier Lens on Forensic Photos */
+.uv-magnifier {
+  position: absolute;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(118, 240, 226, 0.78);
+  box-shadow: 0 0 28px rgba(73, 197, 182, 0.35), inset 0 0 22px rgba(73, 197, 182, 0.22);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.85);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  background-repeat: no-repeat;
+  z-index: 3;
+  overflow: hidden;
+}
+.forensic-stage:hover .uv-magnifier {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+.uv-magnifier::after {
+  content: "+";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--f-mono);
+  font-size: 14px;
+  color: rgba(118, 240, 226, 0.7);
+  text-shadow: 0 0 6px #49c5b6;
+}
+
+/* 6. 3D Card Specular Sheen */
+.suspect-card, .forensic-card, .timeline-card, .py-card {
+  position: relative;
+  transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  will-change: transform;
+}
+.suspect-card::after, .forensic-card::after, .timeline-card::after, .py-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(73, 197, 182, 0.11), transparent 60%);
+  border-radius: inherit;
+}
+.suspect-card:hover::after, .forensic-card:hover::after, .timeline-card:hover::after, .py-card:hover::after {
+  opacity: 1;
+}
+
+/* 7. Hand-Drawn Wax Highlighter, Redacted Bars & Detective Notebook Drawer */
+.hl-clue {
+  position: relative;
+  padding: 0 3px;
+  border-radius: 2px;
+  border-bottom: 1px dashed rgba(226, 163, 70, 0.45);
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.hl-clue:hover {
+  background: rgba(226, 163, 70, 0.16);
+  color: #fff;
+}
+.hl-clue.is-marked,
+.hl-user.hl-amber {
+  background: linear-gradient(104deg, rgba(226, 163, 70, 0.08) 0%, rgba(226, 163, 70, 0.34) 12%, rgba(226, 163, 70, 0.28) 88%, rgba(226, 163, 70, 0.06) 100%);
+  border-bottom: 2px solid #e2a346;
+  color: #fff6e0;
+}
+.hl-clue.is-marked.hl-crimson,
+.hl-user.hl-crimson {
+  background: linear-gradient(104deg, rgba(212, 59, 50, 0.1) 0%, rgba(212, 59, 50, 0.36) 14%, rgba(212, 59, 50, 0.3) 86%, rgba(212, 59, 50, 0.08) 100%);
+  border-bottom: 2px solid #e5473d;
+  color: #ffe5e3;
+}
+.hl-clue.is-marked.hl-teal,
+.hl-user.hl-teal {
+  background: linear-gradient(104deg, rgba(73, 197, 182, 0.1) 0%, rgba(73, 197, 182, 0.32) 14%, rgba(73, 197, 182, 0.25) 86%, rgba(73, 197, 182, 0.08) 100%);
+  border-bottom: 2px solid #49c5b6;
+  color: #e4fffb;
+}
+
+.redacted {
+  position: relative;
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 2px;
+  background: #020304;
+  color: transparent;
+  user-select: none;
+  border: 1px solid rgba(212, 59, 50, 0.45);
+  transition: color 0.45s ease, background 0.45s ease, border-color 0.45s ease;
+}
+.redacted::after {
+  content: "MẬT · RÊ ĐỂ SOI";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--f-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: rgba(240, 128, 118, 0.82);
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.redacted:hover,
+.redacted.is-declassified {
+  background: rgba(73, 197, 182, 0.14);
+  color: #d6faf5;
+  border-color: rgba(73, 197, 182, 0.55);
+}
+.redacted:hover::after,
+.redacted.is-declassified::after {
+  opacity: 0;
+}
+
+.hl-toolbar {
+  position: fixed;
+  z-index: 9600;
+  display: inline-flex;
+  gap: 5px;
+  padding: 5px 7px;
+  border-radius: 4px;
+  background: #090b0f;
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+  transform: translate(-50%, -115%);
+}
+.hl-swatch {
+  padding: 4px 8px;
+  border-radius: 2px;
+  border: 1px solid transparent;
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  color: #fff;
+  cursor: pointer;
+}
+.sw-amber { background: rgba(226, 163, 70, 0.25); border-color: #e2a346; }
+.sw-crimson { background: rgba(212, 59, 50, 0.28); border-color: #e5473d; }
+.sw-teal { background: rgba(73, 197, 182, 0.24); border-color: #49c5b6; }
+
+.notebook-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(370px, 92vw);
+  z-index: 9500;
+  display: flex;
+  flex-direction: column;
+  background: rgba(9, 11, 15, 0.97);
+  backdrop-filter: blur(14px);
+  border-left: 1px solid var(--line-strong);
+  box-shadow: -24px 0 60px rgba(0, 0, 0, 0.78);
+  padding: 20px;
+}
+.notebook-drawer[hidden] { display: none; }
+.nb-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+.nb-head h3 { margin: 2px 0 0; font-family: var(--f-display); font-size: 26px; }
+.nb-tip { margin: 0 0 14px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.nb-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+}
+.nb-item {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid #e2a346;
+  border-radius: 3px;
+  background: rgba(16, 19, 24, 0.88);
+  font-size: 12.5px;
+}
+.nb-item.col-crimson { border-left-color: #e5473d; }
+.nb-item.col-teal { border-left-color: #49c5b6; }
+.nb-item-meta {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.nb-item-quote { color: #f3f1ec; line-height: 1.48; margin-bottom: 8px; }
+.nb-item-actions { display: flex; justify-content: space-between; gap: 8px; }
+.nb-foot { padding-top: 12px; border-top: 1px solid var(--line); text-align: right; }
+
+/* 8. Live Python Syntax Highlighting & AST Graph + Step Debugger */
+.py-code-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+  border-radius: 3px;
+  background: #0a1216;
+  border: 1px solid rgba(73, 197, 182, 0.42);
+  overflow: hidden;
+}
+.py-code-wrap:focus-within {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2px rgba(73, 197, 182, 0.16);
+}
+.py-code-mirror,
+.py-code-wrap .code-input {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  padding: 7px 10px;
+  margin: 0;
+  white-space: pre;
+  letter-spacing: 0;
+}
+.py-code-mirror {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #dbe8ea;
+  overflow: hidden;
+}
+.py-code-wrap .code-input {
+  position: relative;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: transparent;
+  caret-color: #49c5b6;
+  outline: none;
+}
+.py-code-wrap .code-input::selection {
+  background: rgba(73, 197, 182, 0.28);
+}
+.tok-kw { color: #ff7b72; font-weight: 600; }
+.tok-str { color: #a5d6ff; }
+.tok-fn { color: #d2a8ff; }
+.tok-bool { color: #ffa657; font-weight: 600; }
+.tok-num { color: #79c0ff; }
+.tok-op { color: #49c5b6; font-weight: 600; }
+
+.ast-graph-wrap {
+  margin-top: 10px;
+  border: 1px solid rgba(73, 197, 182, 0.3);
+  border-radius: 3px;
+  background: #06080b;
+  overflow: hidden;
+}
+.ast-graph-head {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  color: var(--teal);
+}
+.ast-legend { color: var(--muted); }
+.ast-legend i { font-style: normal; }
+.ast-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.loop-step-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 7px 9px;
+  background: rgba(73, 197, 182, 0.08);
+  border: 1px solid rgba(73, 197, 182, 0.28);
+  border-radius: 3px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: #dff8f4;
+}
+
+/* 9. Simulacra Glitch & Phone Alert Banner */
+.phone-device.is-corrupted::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(73, 197, 182, 0.04) 0 1px, transparent 1px 4px);
+  animation: crtFlicker 6s infinite;
+  border-radius: inherit;
+}
+@keyframes crtFlicker {
+  0%, 94%, 100% { opacity: 0.25; }
+  95% { opacity: 0.85; transform: translateX(1px); }
+  97% { opacity: 0.4; transform: translateX(-1px); }
+}
+.phone-alert {
+  margin-bottom: 10px;
+  padding: 9px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(73, 197, 182, 0.55);
+  background: rgba(73, 197, 182, 0.14);
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: #e4fffb;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 10. Live Polygraph ECG & Dynamic Cracking Interrogation Room */
+.polygraph-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #050709;
+}
+.polygraph-canvas {
+  width: 140px;
+  height: 32px;
+  display: block;
+}
+.polygraph-bpm {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--teal);
+  min-width: 54px;
+  text-align: right;
+}
+.chat-shell.pressure-cracking {
+  border-color: rgba(229, 71, 61, 0.65);
+  box-shadow: 0 0 42px rgba(212, 59, 50, 0.16);
+}
+.chat-shell.pressure-cracking .polygraph-bpm {
+  color: #ff6b61;
+  animation: bpmPulse 0.5s infinite alternate;
+}
+.suspect-card.active.is-cracking {
+  border-color: #e5473d !important;
+  box-shadow: 0 0 24px rgba(212, 59, 50, 0.35);
+}
+@keyframes bpmPulse {
+  from { opacity: 0.65; }
+  to { opacity: 1; }
+}
+.evidence-slam-tag {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 7px;
+  border: 1px solid rgba(229, 71, 61, 0.65);
+  background: rgba(212, 59, 50, 0.18);
+  color: #ffd3cf;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+/* 11. Rubber-Stamp Slam & Micro-Shake */
+.ink-stamp-slam {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 12;
+  padding: 5px 11px;
+  border: 2px solid #e5473d;
+  color: #ff8e86;
+  background: rgba(15, 5, 5, 0.84);
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  pointer-events: none;
+  transform: rotate(-7deg);
+  animation: stampSlam 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards;
+}
+.ink-stamp-slam.tone-teal {
+  border-color: #49c5b6;
+  color: #8af5e8;
+  background: rgba(5, 16, 17, 0.88);
+}
+@keyframes stampSlam {
+  0% { opacity: 0; transform: scale(2.1) rotate(-18deg); }
+  75% { opacity: 1; transform: scale(0.94) rotate(-6deg); }
+  100% { opacity: 0.92; transform: scale(1) rotate(-7deg); }
+}
+body.micro-shake {
+  animation: microShake 0.22s ease;
+}
+@keyframes microShake {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-2px, 1.5px); }
+  50% { transform: translate(2px, -1.5px); }
+  75% { transform: translate(-1px, 1px); }
+}
+
+/* 12. Interactive Onboarding Spotlight Tour */
+.onboard-overlay {
+  position: fixed;
+  left: 20px;
+  right: 20px;
+  bottom: 22px;
+  z-index: 9700;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.onboard-overlay[hidden] { display: none; }
+.onboard-card {
+  pointer-events: auto;
+  width: min(560px, 100%);
+  padding: 20px 22px;
+  border-radius: 4px;
+  background: rgba(9, 11, 15, 0.97);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(73, 197, 182, 0.55);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.82), 0 0 32px rgba(73, 197, 182, 0.14);
+}
+.ob-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.onboard-card h3 {
+  margin: 0 0 8px;
+  font-family: var(--f-display);
+  font-size: 27px;
+  font-weight: 600;
+  color: #f4f1ea;
+}
+.onboard-card p {
+  margin: 0 0 16px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #cdd3da;
+}
+.ob-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.ob-dots { display: flex; gap: 6px; }
+.ob-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+}
+.ob-dot.active { background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+.ob-actions { display: flex; gap: 8px; }
+.ob-spotlight-target {
+  position: relative;
+  z-index: 40;
+  box-shadow: 0 0 0 2px #49c5b6, 0 0 36px rgba(73, 197, 182, 0.28) !important;
+  border-radius: 4px;
+  transition: box-shadow 0.25s ease;
+}
+
+/* 13. Toast Stack & Footer Keyboard Shortcuts */
+.toast-stack {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  z-index: 9650;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  max-width: min(350px, calc(100vw - 36px));
+}
+.noir-toast {
+  padding: 10px 14px;
+  border-radius: 3px;
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--teal);
+  background: rgba(8, 10, 14, 0.95);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.68);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+.noir-toast.is-in { opacity: 1; transform: none; }
+.noir-toast.tone-amber { border-left-color: #e2a346; }
+.noir-toast.tone-crimson { border-left-color: #e5473d; }
+.nt-title {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: #f3f1ec;
+  letter-spacing: 0.05em;
+}
+.nt-detail {
+  margin-top: 3px;
+  font-size: 12px;
+  color: #b7c0c8;
+  line-height: 1.45;
+}
+
+.kbd-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.kbd-bar kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #e6ebe9;
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+}
+
+@media (max-width: 780px) {
+  .sound-vol { display: none; }
+  .polygraph-strip { display: none; }
+}

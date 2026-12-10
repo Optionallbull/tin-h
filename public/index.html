@@ -15,6 +15,23 @@
   <link rel="stylesheet" href="/game.css">
 </head>
 <body>
+  <!-- LỚP NHIỄU PHIM 35MM & CON TRỎ PHÁP Y BIẾN HÌNH -->
+  <div class="film-grain-layer" aria-hidden="true"></div>
+  <div id="noirCursor" class="noir-cursor" aria-hidden="true">
+    <div class="nc-ring"><span class="nc-label"></span></div>
+    <div class="nc-dot"></div>
+  </div>
+
+  <!-- MÀN MỞ NIÊM PHONG HỒ SƠ (1.2s · BẤM ĐỂ BỎ QUA) -->
+  <div id="introCurtain" class="intro-curtain" role="presentation">
+    <div class="intro-seal">
+      <span class="intro-kicker">PHÒNG CẢNH SÁT HÌNH SỰ // TÂN AN HÒA</span>
+      <strong>HỒ SƠ SỐ 01</strong>
+      <div class="intro-rule"></div>
+      <span class="intro-status">ĐANG MỞ NIÊM PHONG... (Bấm để vào ngay)</span>
+    </div>
+  </div>
+
   <header class="topbar">
     <div class="wrap topbar-inner">
       <a class="brand" href="#top" aria-label="Về đầu trang">
@@ -32,7 +49,14 @@
           <span class="pill">Simulacra <b id="statSim">0/2</b></span>
           <span class="pill">Dây đỏ <b id="statLinks">0/3</b></span>
         </div>
-        <button type="button" class="btn-chip" id="soundToggleBtn" aria-pressed="false">Âm thanh: Tắt</button>
+        <div class="sound-ctrl" title="Âm thanh Noir Web Audio (phím M)">
+          <button type="button" class="btn-chip btn-chip-teal" id="soundToggleBtn" aria-pressed="true">🔊 Âm thanh</button>
+          <input type="range" id="soundVolRange" class="sound-vol" min="0" max="100" value="85" aria-label="Âm lượng">
+        </div>
+        <button type="button" class="btn-chip" id="openNotebookBtn" title="Sổ Tay Thám Tử (phím N)">
+          Sổ tay <b id="notebookCount" class="nb-count">0</b>
+        </button>
+        <button type="button" class="btn-chip" id="openOnboardBtn" title="Hướng dẫn chơi (phím ?)">Hướng dẫn</button>
         <button type="button" class="btn-chip" id="openGeminiBtn">
           <span class="dot" id="aiStatusDot"></span>
           <span id="aiStatusLabel">Kết nối Gemini AI</span>
@@ -181,11 +205,14 @@
                 <pre class="code-line">tong_rut_ruot = 0
 for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
 
-                <!-- CHẾ ĐỘ GÕ CODE THẬT (MẶC ĐỊNH) -->
+                <!-- CHẾ ĐỘ GÕ CODE THẬT (MẶC ĐỊNH · TÔ MÀU CÚ PHÁP LIVE) -->
                 <div id="auditCodeWrap" class="code-editor-row">
                   <code>    if </code>
-                  <input id="pyCustomCode" type="text" class="code-input" spellcheck="false" autocomplete="off"
-                    value='gd["nguoi_nhan"] == "Thép Miền Nam" or gd["co_phieu_nhap_kho"] == True'>
+                  <div class="py-code-wrap">
+                    <div class="py-code-mirror" aria-hidden="true"></div>
+                    <input id="pyCustomCode" type="text" class="code-input" spellcheck="false" autocomplete="off"
+                      value='gd["nguoi_nhan"] == "Thép Miền Nam" or gd["co_phieu_nhap_kho"] == True'>
+                  </div>
                   <code>:</code>
                 </div>
 
@@ -212,12 +239,20 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
                 <pre class="code-line">        tong_rut_ruot += gd["so_tien"]</pre>
                 <div class="workbench-actions">
                   <button type="submit" class="btn btn-primary btn-sm">Biên dịch &amp; Chạy Python (AST) →</button>
+                  <button type="button" class="mode-toggle" id="stepModeBtn" aria-pressed="false">Chế độ: Tự chạy</button>
                   <button type="button" class="btn-text" id="fillAuditHintBtn">Gợi ý cú pháp</button>
                 </div>
               </form>
 
               <div id="pyAuditOutput" class="py-output">
-                <span class="muted">Kết quả biên dịch AST, bộ đếm vòng lặp <code>for</code> từng dòng &amp; câu SQL lớp 11 sẽ hiện tại đây.</span>
+                <span class="muted">Kết quả biên dịch AST, đồ thị cây AST, bộ đếm vòng lặp <code>for</code> từng dòng &amp; câu SQL lớp 11 sẽ hiện tại đây.</span>
+              </div>
+              <div id="astGraphWrap" class="ast-graph-wrap" hidden>
+                <div class="ast-graph-head">
+                  <span>ĐỒ THỊ CÂY CÚ PHÁP PYTHON AST (THẬT TỪ <code>ast.parse()</code>)</span>
+                  <span class="ast-legend"><i>đỏ: toán tử</i> · <i>xanh: so sánh</i> · <i>vàng: truy cập []</i></span>
+                </div>
+                <canvas id="astTreeCanvas" class="ast-canvas" width="620" height="170"></canvas>
               </div>
               <div id="pyLoopVis" class="loop-vis" hidden></div>
             </section>
@@ -246,18 +281,27 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
               <form id="pyDecodeForm" class="code-workbench">
                 <label class="repl-row">
                   <code>ma_thuoc =</code>
-                  <input id="exprDrug" type="text" class="code-input" spellcheck="false" autocomplete="off"
-                    value="chr(int(byte1, 2))">
+                  <div class="py-code-wrap">
+                    <div class="py-code-mirror" aria-hidden="true"></div>
+                    <input id="exprDrug" type="text" class="code-input" spellcheck="false" autocomplete="off"
+                      value="chr(int(byte1, 2))">
+                  </div>
                 </label>
                 <label class="repl-row">
                   <code>tai_khoan =</code>
-                  <input id="exprAcc" type="text" class="code-input" spellcheck="false" autocomplete="off"
-                    value="log_ma[5:9]">
+                  <div class="py-code-wrap">
+                    <div class="py-code-mirror" aria-hidden="true"></div>
+                    <input id="exprAcc" type="text" class="code-input" spellcheck="false" autocomplete="off"
+                      value="log_ma[5:9]">
+                  </div>
                 </label>
                 <label class="repl-row">
                   <code>ma_pin =</code>
-                  <input id="exprPin" type="text" class="code-input" spellcheck="false" autocomplete="off"
-                    value="log_ma[:4]">
+                  <div class="py-code-wrap">
+                    <div class="py-code-mirror" aria-hidden="true"></div>
+                    <input id="exprPin" type="text" class="code-input" spellcheck="false" autocomplete="off"
+                      value="log_ma[:4]">
+                  </div>
                 </label>
                 <button type="submit" class="btn btn-primary btn-sm">Biên dịch &amp; Chạy 3 lệnh Python →</button>
               </form>
@@ -346,11 +390,15 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
             <div class="interrogate-main">
               <div class="suspect-strip" id="suspectStrip" aria-label="4 nhân chứng & nghi phạm"></div>
 
-              <div class="chat-shell">
+              <div class="chat-shell" id="chatShell">
                 <div class="chat-head">
                   <div>
                     <strong id="activeSuspectName">Trương Thị Lan</strong>
                     <span id="activeSuspectRole" class="chat-role">Người giúp việc · 51 tuổi</span>
+                  </div>
+                  <div class="polygraph-strip" title="Máy đo nhịp tim thẩm vấn trực tiếp">
+                    <canvas id="polygraphCanvas" class="polygraph-canvas" width="160" height="36" aria-hidden="true"></canvas>
+                    <span id="polygraphBpm" class="polygraph-bpm">72 BPM</span>
                   </div>
                   <div class="chat-badges">
                     <span class="mode-badge" id="chatModeBadge">Sẵn sàng</span>
@@ -411,6 +459,13 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
       <div>
         <strong>Hồ Sơ 01 · Mâm Cơm Giỗ Cuối Cùng</strong>
         <p>Đề bài Tin học lớp 10–11: Cloudflare Python Worker (`src/entry.py`) · Chatbot AI Gemini · Nghệ thuật JavaScript Canvas2D.</p>
+      </div>
+      <div class="kbd-bar" aria-label="Phím tắt nhanh">
+        <span><kbd>1</kbd>–<kbd>5</kbd> Tab</span>
+        <span><kbd>N</kbd> Sổ tay</span>
+        <span><kbd>M</kbd> Âm thanh</span>
+        <span><kbd>H</kbd> Gợi ý AI</span>
+        <span><kbd>?</kbd> Hướng dẫn</span>
       </div>
       <div class="footer-note">Nhân vật &amp; tình tiết hoàn toàn hư cấu phục vụ học tập.</div>
     </div>
@@ -536,8 +591,54 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
     </div>
   </dialog>
 
+  <!-- THANH CÔNG CỤ BÔI SÁP MÀU KHI QUÉT CHỌN CHỮ TRONG TÀI LIỆU -->
+  <div id="hlToolbar" class="hl-toolbar" hidden role="toolbar" aria-label="Công cụ bôi đánh dấu văn bản">
+    <button type="button" class="hl-swatch sw-amber" data-hl-color="amber" title="Bôi vàng sáp">Vàng</button>
+    <button type="button" class="hl-swatch sw-crimson" data-hl-color="crimson" title="Bôi đỏ máu">Đỏ</button>
+    <button type="button" class="hl-swatch sw-teal" data-hl-color="teal" title="Bôi xanh UV">UV</button>
+  </div>
+
+  <!-- SỔ TAY THÁM TỬ TRƯỢT CẠNH PHẢI (PHÍM N) -->
+  <aside id="notebookDrawer" class="notebook-drawer" hidden aria-label="Sổ tay thám tử">
+    <div class="nb-head">
+      <div>
+        <p class="kicker">SỔ TAY PHÁP Y · PHÍM N</p>
+        <h3>Dòng Đã Đánh Dấu</h3>
+      </div>
+      <button type="button" class="icon-close" id="closeNotebookBtn" aria-label="Đóng sổ tay">✕</button>
+    </div>
+    <p class="nb-tip">Bấm vào các cụm từ manh mối hoặc bôi đen bất kỳ đoạn chữ nào trong <strong>TL-01 → TL-06</strong> để ghi lại tại đây, rồi bấm <em>Chất vấn</em> để đưa thẳng sang Phòng Thẩm Vấn.</p>
+    <div id="notebookList" class="nb-list"></div>
+    <div class="nb-foot">
+      <button type="button" class="btn-text" id="clearNotebookBtn">Xóa hết ghi chú</button>
+    </div>
+  </aside>
+
+  <!-- ONBOARDING SPOTLIGHT TOUR (4 BƯỚC HƯỚNG DẪN TƯƠNG TÁC) -->
+  <div id="onboardOverlay" class="onboard-overlay" hidden role="dialog" aria-modal="false" aria-label="Hướng dẫn điều tra">
+    <div class="onboard-card">
+      <div class="ob-top">
+        <span class="kicker" id="obKicker">BƯỚC 01 / 04</span>
+        <button type="button" class="btn-text" id="obSkipBtn">Bỏ qua ✕</button>
+      </div>
+      <h3 id="obTitle">Chào mừng tới Hồ Sơ Số 01</h3>
+      <p id="obBody"></p>
+      <div class="ob-foot">
+        <div id="obDots" class="ob-dots"></div>
+        <div class="ob-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="obPrevBtn">← Trước</button>
+          <button type="button" class="btn btn-primary btn-sm" id="obNextBtn">Tiếp theo →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NGĂN THÔNG BÁO TOAST PHÁP Y -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
   <script src="/sound.js"></script>
   <script src="/art.js"></script>
+  <script src="/fx.js"></script>
   <script src="/game.js"></script>
 </body>
 </html>

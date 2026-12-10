@@ -832,7 +832,7 @@
   /* ------------------------------------------------------------------------
      5. BẢNG DÂY ĐỎ OBSIDIAN (DARK ARCHITECTURAL BOARD + CHỈ ĐỎ VẼ CỌ)
      ------------------------------------------------------------------------ */
-  function paintCorkboard(canvas, pins, links, selectedId) {
+  function paintCorkboard(canvas, pins, links, selectedId, hoverPt) {
     if (!canvas || !canvas.getContext) return;
     var w = canvas.width || 960;
     var h = canvas.height || 460;
@@ -881,7 +881,36 @@
     }
 
     if (selectedId && pos[selectedId]) {
-      waxCircle(ctx, pos[selectedId].x, pos[selectedId].y, 26, 26, '#49c5b6', rng);
+      var sp = pos[selectedId];
+      waxCircle(ctx, sp.x, sp.y, 26, 26, '#49c5b6', rng);
+      if (hoverPt && typeof hoverPt.x === 'number' && typeof hoverPt.y === 'number') {
+        var dist = Math.hypot(hoverPt.x - sp.x, hoverPt.y - sp.y);
+        var sag = Math.min(44, Math.max(12, dist * 0.14));
+        var cx = (sp.x + hoverPt.x) * 0.5;
+        var cy = (sp.y + hoverPt.y) * 0.5 + sag;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(212, 59, 50, 0.32)';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(sp.x, sp.y);
+        ctx.quadraticCurveTo(cx, cy, hoverPt.x, hoverPt.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ff6a5e';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(sp.x, sp.y);
+        ctx.quadraticCurveTo(cx, cy, hoverPt.x, hoverPt.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#49c5b6';
+        ctx.beginPath();
+        ctx.arc(hoverPt.x, hoverPt.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
     for (var j = 0; j < pins.length; j++) {
@@ -1194,6 +1223,177 @@
     filmGrain(ctx, w, h, rng);
   }
 
+  /* ------------------------------------------------------------------------
+     10. MÁY ĐO NHỊP TIM THẨM VẤN (LIVE POLYGRAPH ECG CANVAS2D)
+     ------------------------------------------------------------------------ */
+  function startPolygraph(canvas, getStateFn) {
+    if (!canvas || !canvas.getContext) return function () {};
+    var w = canvas.width || 260;
+    var h = canvas.height || 44;
+    var ctx = canvas.getContext('2d');
+    var samples = new Array(w);
+    for (var i = 0; i < w; i++) samples[i] = 0;
+    var phase = 0;
+    var rafId = 0;
+
+    function ecgSample(p, jitter) {
+      // Mô phỏng sóng P-QRS-T của điện tâm đồ thật
+      var val = 0;
+      if (p > 0.14 && p < 0.22) val = 0.16 * Math.sin(((p - 0.14) / 0.08) * Math.PI);
+      else if (p >= 0.28 && p < 0.31) val = -0.22;
+      else if (p >= 0.31 && p < 0.35) val = 0.96;
+      else if (p >= 0.35 && p < 0.39) val = -0.36;
+      else if (p >= 0.48 && p < 0.62) val = 0.24 * Math.sin(((p - 0.48) / 0.14) * Math.PI);
+      return val + (Math.random() - 0.5) * jitter;
+    }
+
+    function tick() {
+      rafId = requestAnimationFrame(tick);
+      var st = (typeof getStateFn === 'function' ? getStateFn() : null) || { bpm: 72, pressure: 'calm' };
+      var bpm = st.bpm || 72;
+      var color = st.pressure === 'cracking' ? '#e5473d' : (st.pressure === 'tense' || st.pressure === 'defensive' ? '#e2a346' : '#49c5b6');
+      var jitter = st.pressure === 'cracking' ? 0.14 : 0.03;
+
+      // Tiến pha theo nhịp BPM thật (60fps)
+      var step = (bpm / 60) / 60;
+      for (var s = 0; s < 2; s++) {
+        phase = (phase + step * 0.5) % 1;
+        samples.shift();
+        samples.push(ecgSample(phase, jitter));
+      }
+
+      ctx.fillStyle = '#050709';
+      ctx.fillRect(0, 0, w, h);
+
+      // Lưới đo mờ
+      ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.54);
+      ctx.lineTo(w, h * 0.54);
+      ctx.stroke();
+
+      // Đường sóng phát sáng
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.7;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      for (var x = 0; x < samples.length; x++) {
+        var y = h * 0.56 - samples[x] * (h * 0.44);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Đầu bút phát sáng
+      var lastY = h * 0.56 - samples[samples.length - 1] * (h * 0.44);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(w - 2, lastY, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    rafId = requestAnimationFrame(tick);
+    return function stop() { cancelAnimationFrame(rafId); };
+  }
+
+  /* ------------------------------------------------------------------------
+     11. ĐỒ THỊ CÂY CÚ PHÁP PYTHON AST (CANVAS2D)
+     ------------------------------------------------------------------------ */
+  function drawAstTree(canvas, astNodes) {
+    if (!canvas || !canvas.getContext || !astNodes || !astNodes.length) return;
+    var w = canvas.width || 620;
+    var h = canvas.height || 170;
+    var ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#06080b';
+    ctx.fillRect(0, 0, w, h);
+
+    // Lưới chấm mờ
+    ctx.fillStyle = 'rgba(73, 197, 182, 0.1)';
+    for (var gx = 16; gx < w; gx += 28) {
+      for (var gy = 16; gy < h; gy += 28) {
+        ctx.fillRect(gx, gy, 1.2, 1.2);
+      }
+    }
+
+    // Nhóm nút theo độ sâu để tính tọa độ đều
+    var byDepth = {};
+    var maxDepth = 0;
+    for (var i = 0; i < astNodes.length; i++) {
+      var d = astNodes[i].depth || 0;
+      if (d > maxDepth) maxDepth = d;
+      if (!byDepth[d]) byDepth[d] = [];
+      byDepth[d].push(astNodes[i]);
+    }
+
+    var coords = {};
+    var rowStep = (h - 46) / Math.max(1, maxDepth);
+    for (var depth = 0; depth <= maxDepth; depth++) {
+      var list = byDepth[depth] || [];
+      var colStep = w / (list.length + 1);
+      for (var j = 0; j < list.length; j++) {
+        coords[list[j].id] = {
+          x: colStep * (j + 1),
+          y: 24 + depth * rowStep,
+        };
+      }
+    }
+
+    // Vẽ cạnh nối cha -> con
+    ctx.strokeStyle = 'rgba(73, 197, 182, 0.38)';
+    ctx.lineWidth = 1.4;
+    for (var k = 0; k < astNodes.length; k++) {
+      var n = astNodes[k];
+      if (n.parent == null || !coords[n.parent] || !coords[n.id]) continue;
+      var p = coords[n.parent];
+      var c = coords[n.id];
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y + 11);
+      ctx.bezierCurveTo(p.x, (p.y + c.y) * 0.5, c.x, (p.y + c.y) * 0.5, c.x, c.y - 11);
+      ctx.stroke();
+    }
+
+    // Vẽ từng hộp nút AST
+    var colorMap = {
+      op: '#e5473d',
+      cmp: '#49c5b6',
+      sub: '#e2a346',
+      call: '#9d7ff5',
+      var: '#79c0ff',
+      val: '#a5d6ff',
+      other: '#9ca3af',
+    };
+    ctx.font = '600 10.5px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (var m = 0; m < astNodes.length; m++) {
+      var nd = astNodes[m];
+      var pt = coords[nd.id];
+      if (!pt) continue;
+      var text = String(nd.label || '');
+      var tw = Math.max(44, Math.min(118, text.length * 6.8 + 16));
+      var bh = 22;
+      var col = colorMap[nd.kind] || '#49c5b6';
+
+      ctx.fillStyle = '#0c1016';
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.rect(pt.x - tw * 0.5, pt.y - bh * 0.5, tw, bh);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f3f1ec';
+      ctx.fillText(text, pt.x, pt.y + 0.5);
+    }
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
   global.DossierArt = {
     startHeroLoop: startHeroLoop,
     startHeroOverlay: startHeroOverlay,
@@ -1204,6 +1404,8 @@
     paintCorkboard: paintCorkboard,
     drawWaveform: drawWaveform,
     renderVictoryCard: renderVictoryCard,
+    startPolygraph: startPolygraph,
+    drawAstTree: drawAstTree,
     installBrushTextures: installBrushTextures,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

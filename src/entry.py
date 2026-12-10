@@ -301,6 +301,54 @@ def safe_compile_ast(expr_str):
     return tree, summary
 
 
+def serialize_ast_graph(tree, max_nodes=15):
+    """Chuyển cây AST thành danh sách nút phẳng để vẽ đồ thị cây AST bằng Canvas2D."""
+    out = []
+
+    def describe(node):
+        if isinstance(node, ast.BoolOp):
+            return ("and" if isinstance(node.op, ast.And) else "or", "op")
+        if isinstance(node, ast.Compare):
+            op = node.ops[0] if node.ops else None
+            sym = {
+                ast.Eq: "==", ast.NotEq: "!=", ast.Lt: "<", ast.LtE: "<=",
+                ast.Gt: ">", ast.GtE: ">=", ast.Is: "is", ast.In: "in",
+            }.get(type(op), "cmp")
+            return (f"Compare ({sym})", "cmp")
+        if isinstance(node, ast.UnaryOp):
+            return ("not" if isinstance(node.op, ast.Not) else type(node.op).__name__, "op")
+        if isinstance(node, ast.BinOp):
+            return ("+" if isinstance(node.op, ast.Add) else type(node.op).__name__, "op")
+        if isinstance(node, ast.Subscript):
+            return ("Subscript []", "sub")
+        if isinstance(node, ast.Call):
+            fn = node.func.id if isinstance(node.func, ast.Name) else "call"
+            return (f"{fn}()", "call")
+        if isinstance(node, ast.Name):
+            return (node.id, "var")
+        if isinstance(node, ast.Constant):
+            val = repr(node.value)
+            return (val if len(val) <= 16 else val[:13] + "...", "val")
+        return (type(node).__name__, "other")
+
+    def walk(node, parent_id, depth):
+        if len(out) >= max_nodes or depth > 4:
+            return
+        if isinstance(node, (ast.Load, ast.Eq, ast.NotEq, ast.And, ast.Or, ast.Add, ast.Sub)):
+            return
+        label, kind = describe(node)
+        nid = len(out)
+        out.append({"id": nid, "parent": parent_id, "label": label, "kind": kind, "depth": depth})
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.Load, ast.Eq, ast.NotEq, ast.And, ast.Or, ast.Add, ast.Sub, ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.Is, ast.IsNot, ast.In, ast.NotIn)):
+                continue
+            walk(child, nid, depth + 1)
+
+    root = tree.body if isinstance(tree, ast.Expression) else tree
+    walk(root, None, 0)
+    return out
+
+
 # ---------------------------------------------------------------------------
 # 2. Các hàm Logic trò chơi Python lớp 10-11 (Giải đố trực tiếp trên manh mối)
 # ---------------------------------------------------------------------------
@@ -423,6 +471,7 @@ def run_ledger_audit(receiver=None, operator=None, receipt_flag=None, custom_cod
         "solved": solved,
         "syntax_error": None,
         "ast_summary": ast_summary,
+        "ast_nodes": serialize_ast_graph(tree),
         "steps": steps,
         "matched_rows": matched_rows,
         "count": len(matched_rows),

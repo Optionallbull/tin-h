@@ -1,62 +1,189 @@
 /* ==========================================================================
    SOUND.JS — HỆ THỐNG ÂM THANH NOIR THUẦN WEB AUDIO API (KHÔNG TẢI MP3)
-   Tạo tiếng mưa đêm, nút bấm điện thoại Simulacra, dây đỏ, biên dịch Python & phá án.
+   Tự động kích hoạt ngay từ cú click/phím đầu tiên (tuân thủ Autoplay Policy),
+   có bộ nén âm DynamicsCompressor chống rè, thanh chỉnh âm lượng & nút Tắt tiếng.
    ========================================================================== */
 (function (global) {
   'use strict';
 
+  var VOL_KEY = 'hs01_audio_vol_v2';
+  var MUTE_KEY = 'hs01_audio_muted_v2';
+
   var ctx = null;
-  var enabled = false;
+  var masterGain = null;
+  var compressor = null;
+  var enabled = true;
+  var unlocked = false;
+  var volume = 0.85;
   var rainNode = null;
   var rainGain = null;
+  var thunderTimer = null;
+  var hbTimer = null;
+  var roomMode = 'normal';
+  var heartbeatBpm = 0;
+  var lastHoverAt = 0;
+  var stateListeners = [];
+
+  try {
+    var savedVol = parseFloat(localStorage.getItem(VOL_KEY));
+    if (!isNaN(savedVol) && savedVol >= 0 && savedVol <= 1) volume = savedVol;
+    if (localStorage.getItem(MUTE_KEY) === '1') enabled = false;
+  } catch (e) {}
+
+  function notifyListeners() {
+    for (var i = 0; i < stateListeners.length; i++) {
+      try { stateListeners[i]({ enabled: enabled, unlocked: unlocked, volume: volume }); } catch (e) {}
+    }
+  }
 
   function ensureCtx() {
     if (ctx) return ctx;
     var AudioCtx = global.AudioContext || global.webkitAudioContext;
     if (!AudioCtx) return null;
     ctx = new AudioCtx();
+    compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -14;
+    compressor.knee.value = 18;
+    compressor.ratio.value = 6;
+    compressor.attack.value = 0.004;
+    compressor.release.value = 0.16;
+
+    masterGain = ctx.createGain();
+    masterGain.gain.value = enabled ? volume : 0;
+    masterGain.connect(compressor);
+    compressor.connect(ctx.destination);
     return ctx;
   }
 
-  function startRain() {
+  function withAudio(fn) {
+    if (!enabled) return;
     var ac = ensureCtx();
-    if (!ac || rainNode) return;
-    if (ac.state === 'suspended') ac.resume();
+    if (!ac) return;
+    if (ac.state === 'suspended') {
+      try {
+        var p = ac.resume();
+        if (p && typeof p.then === 'function') {
+          p.then(function () {
+            unlocked = true;
+            fn(ac);
+            notifyListeners();
+          }).catch(function () {});
+          return;
+        }
+      } catch (e) {}
+    }
+    unlocked = true;
+    fn(ac);
+  }
 
-    // Tạo bộ đệm nhiễu hồng (pink noise) nhẹ mô phỏng mưa đêm ngoài cửa kính
-    var bufSize = ac.sampleRate * 3;
-    var buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+  function makeNoiseBuffer(ac, seconds, pink) {
+    var size = Math.max(128, Math.floor(ac.sampleRate * seconds));
+    var buf = ac.createBuffer(1, size, ac.sampleRate);
     var out = buf.getChannelData(0);
     var b0 = 0, b1 = 0, b2 = 0;
-    for (var i = 0; i < bufSize; i++) {
-      var white = Math.random() * 2 - 1;
-      b0 = 0.997 * b0 + white * 0.029;
-      b1 = 0.985 * b1 + white * 0.032;
-      b2 = 0.950 * b2 + white * 0.048;
-      out[i] = (b0 + b1 + b2 + white * 0.018) * 0.25;
+    for (var i = 0; i < size; i++) {
+      var w = Math.random() * 2 - 1;
+      if (pink) {
+        b0 = 0.997 * b0 + w * 0.034;
+        b1 = 0.985 * b1 + w * 0.038;
+        b2 = 0.950 * b2 + w * 0.055;
+        out[i] = (b0 + b1 + b2 + w * 0.025) * 0.36;
+      } else {
+        out[i] = w;
+      }
     }
+    return buf;
+  }
 
-    var src = ac.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
+  function playThunder() {
+    withAudio(function (ac) {
+      var now = ac.currentTime;
+      var src = ac.createBufferSource();
+      src.buffer = makeNoiseBuffer(ac, 3.0, true);
+      var lp = ac.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(175, now);
+      lp.frequency.exponentialRampToValueAtTime(44, now + 2.8);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.24, now + 0.35);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 2.95);
+      src.connect(lp);
+      lp.connect(g);
+      g.connect(masterGain);
+      src.start(now);
+      src.stop(now + 3.0);
+    });
+  }
 
-    var filter = ac.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = 680;
-    filter.Q.value = 0.65;
+  function scheduleThunder() {
+    if (thunderTimer) clearTimeout(thunderTimer);
+    if (!enabled) return;
+    var delay = 22000 + Math.floor(Math.random() * 20000);
+    thunderTimer = setTimeout(function () {
+      if (!enabled) return;
+      playThunder();
+      scheduleThunder();
+    }, delay);
+  }
 
-    var gain = ac.createGain();
-    gain.gain.value = 0.045;
+  function playHeartbeatPulse() {
+    if (!enabled || roomMode !== 'interrogate' || heartbeatBpm < 60) return;
+    withAudio(function (ac) {
+      var now = ac.currentTime;
+      var intensity = heartbeatBpm >= 120 ? 0.22 : (heartbeatBpm >= 90 ? 0.13 : 0.075);
+      [0, 0.16].forEach(function (offset, idx) {
+        var osc = ac.createOscillator();
+        var g = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(idx === 0 ? 72 : 58, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(32, now + offset + 0.13);
+        g.gain.setValueAtTime(intensity * (idx === 0 ? 1 : 0.72), now + offset);
+        g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.15);
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.16);
+      });
+    });
+  }
 
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(ac.destination);
-    src.start();
-    rainNode = src;
-    rainGain = gain;
+  function restartHeartbeat() {
+    if (hbTimer) { clearInterval(hbTimer); hbTimer = null; }
+    if (!enabled || roomMode !== 'interrogate' || heartbeatBpm < 60) return;
+    var intervalMs = Math.max(420, Math.round(60000 / heartbeatBpm));
+    hbTimer = setInterval(playHeartbeatPulse, intervalMs);
+  }
+
+  function startRain() {
+    withAudio(function (ac) {
+      if (rainNode) return;
+      var src = ac.createBufferSource();
+      src.buffer = makeNoiseBuffer(ac, 3.2, true);
+      src.loop = true;
+
+      var filter = ac.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 720;
+      filter.Q.value = 0.55;
+
+      var gain = ac.createGain();
+      gain.gain.value = roomMode === 'interrogate' ? 0.075 : 0.14;
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterGain);
+      src.start();
+      rainNode = src;
+      rainGain = gain;
+      scheduleThunder();
+      restartHeartbeat();
+    });
   }
 
   function stopRain() {
+    if (thunderTimer) { clearTimeout(thunderTimer); thunderTimer = null; }
+    if (hbTimer) { clearInterval(hbTimer); hbTimer = null; }
     if (rainNode) {
       try { rainNode.stop(); } catch (e) {}
       rainNode.disconnect();
@@ -69,51 +196,174 @@
   }
 
   function tone(freq, dur, type, vol, slideTo) {
-    if (!enabled) return;
+    withAudio(function (ac) {
+      var now = ac.currentTime;
+      var osc = ac.createOscillator();
+      var g = ac.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
+      g.gain.setValueAtTime(vol || 0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + dur + 0.01);
+    });
+  }
+
+  function noiseBurst(dur, filterType, freqStart, freqEnd, vol) {
+    withAudio(function (ac) {
+      var now = ac.currentTime;
+      var src = ac.createBufferSource();
+      src.buffer = makeNoiseBuffer(ac, dur + 0.02, false);
+      var flt = ac.createBiquadFilter();
+      flt.type = filterType || 'bandpass';
+      flt.frequency.setValueAtTime(freqStart, now);
+      if (freqEnd) flt.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + dur);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(vol || 0.15, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(flt);
+      flt.connect(g);
+      g.connect(masterGain);
+      src.start(now);
+      src.stop(now + dur + 0.02);
+    });
+  }
+
+  // Tự động mở khóa Web Audio ngay ở cú click/chạm/phím đầu tiên trên trang
+  function unlockOnFirstGesture() {
+    if (unlocked || !enabled) return;
     var ac = ensureCtx();
     if (!ac) return;
-    if (ac.state === 'suspended') ac.resume();
-    var now = ac.currentTime;
-    var osc = ac.createOscillator();
-    var g = ac.createGain();
-    osc.type = type || 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
-    g.gain.setValueAtTime(vol || 0.07, now);
-    g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
-    osc.connect(g);
-    g.connect(ac.destination);
-    osc.start(now);
-    osc.stop(now + dur);
+    if (ac.state === 'suspended') {
+      try {
+        var p = ac.resume();
+        if (p && typeof p.then === 'function') {
+          p.then(function () {
+            unlocked = true;
+            startRain();
+            notifyListeners();
+          }).catch(function () {});
+        }
+      } catch (e) {}
+    } else {
+      unlocked = true;
+      startRain();
+      notifyListeners();
+    }
   }
+
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    ['pointerdown', 'keydown', 'click'].forEach(function (evName) {
+      window.addEventListener(evName, unlockOnFirstGesture, { capture: true, passive: true });
+    });
+  }
+
+  var DTMF = {
+    '1': [697, 1209], '2': [697, 1336], '3': [697, 1477],
+    '4': [770, 1209], '5': [770, 1336], '6': [770, 1477],
+    '7': [852, 1209], '8': [852, 1336], '9': [852, 1477],
+    'Xóa': [941, 1209], '0': [941, 1336], 'Mở': [941, 1477],
+  };
 
   global.NoirSound = {
     isEnabled: function () { return enabled; },
+    isUnlocked: function () { return unlocked; },
+    getVolume: function () { return volume; },
+    onChange: function (fn) { if (typeof fn === 'function') stateListeners.push(fn); },
+    setVolume: function (v) {
+      volume = Math.max(0, Math.min(1, Number(v)));
+      if (volume > 0 && !enabled) {
+        enabled = true;
+        try { localStorage.setItem(MUTE_KEY, '0'); } catch (e) {}
+        startRain();
+      }
+      if (masterGain && ctx) {
+        masterGain.gain.setTargetAtTime(enabled ? volume : 0, ctx.currentTime, 0.02);
+      }
+      try { localStorage.setItem(VOL_KEY, String(volume)); } catch (e) {}
+      notifyListeners();
+      return volume;
+    },
+    setRoomMode: function (mode) {
+      roomMode = mode === 'interrogate' ? 'interrogate' : 'normal';
+      if (rainGain && ctx) {
+        rainGain.gain.setTargetAtTime(roomMode === 'interrogate' ? 0.075 : 0.14, ctx.currentTime, 0.25);
+      }
+      restartHeartbeat();
+    },
+    setHeartbeat: function (bpm) {
+      heartbeatBpm = Number(bpm) || 0;
+      restartHeartbeat();
+    },
     toggle: function () {
       enabled = !enabled;
+      try { localStorage.setItem(MUTE_KEY, enabled ? '0' : '1'); } catch (e) {}
       if (enabled) {
+        var ac = ensureCtx();
+        if (masterGain && ac) masterGain.gain.setValueAtTime(volume, ac.currentTime);
         startRain();
-        tone(520, 0.08, 'sine', 0.04, 680);
+        tone(520, 0.1, 'sine', 0.16, 740);
       } else {
+        if (masterGain && ctx) masterGain.gain.setValueAtTime(0, ctx.currentTime);
         stopRain();
       }
+      notifyListeners();
       return enabled;
     },
-    shutter: function () { tone(1200, 0.05, 'triangle', 0.06, 280); },
-    pinKey: function () { tone(740, 0.06, 'sine', 0.05, 760); },
+    hoverTick: function () {
+      if (!enabled || !unlocked) return;
+      var now = Date.now();
+      if (now - lastHoverAt < 75) return;
+      lastHoverAt = now;
+      tone(1520, 0.022, 'sine', 0.045, 980);
+    },
+    paperRustle: function () {
+      noiseBurst(0.18, 'bandpass', 1900, 620, 0.18);
+    },
+    highlightScratch: function () {
+      noiseBurst(0.15, 'bandpass', 2400, 1100, 0.2);
+      tone(440, 0.075, 'triangle', 0.09, 620);
+    },
+    stampThud: function () {
+      tone(128, 0.18, 'sine', 0.34, 36);
+      noiseBurst(0.09, 'lowpass', 760, 180, 0.24);
+    },
+    typeTick: function () {
+      if (!enabled) return;
+      var jitter = 940 + Math.random() * 440;
+      tone(jitter, 0.02, 'triangle', 0.075, jitter * 0.55);
+    },
+    dtmf: function (key) {
+      var pair = DTMF[String(key)];
+      if (!pair) { tone(740, 0.07, 'sine', 0.14, 760); return; }
+      tone(pair[0], 0.11, 'sine', 0.13);
+      tone(pair[1], 0.11, 'sine', 0.13);
+    },
+    shutter: function () {
+      tone(1320, 0.055, 'triangle', 0.2, 250);
+      noiseBurst(0.06, 'highpass', 2400, 900, 0.15);
+    },
+    pinKey: function () { tone(760, 0.065, 'sine', 0.14, 820); },
     glitch: function () {
-      tone(190, 0.09, 'sawtooth', 0.04, 88);
-      setTimeout(function () { tone(420, 0.06, 'square', 0.03, 140); }, 55);
+      tone(195, 0.11, 'sawtooth', 0.15, 86);
+      setTimeout(function () { tone(430, 0.075, 'square', 0.11, 140); }, 55);
     },
-    stringSnap: function () { tone(240, 0.14, 'triangle', 0.08, 125); },
+    stringSnap: function () {
+      tone(250, 0.22, 'triangle', 0.25, 116);
+      tone(500, 0.14, 'sine', 0.11, 240);
+    },
     compileOk: function () {
-      tone(523, 0.09, 'sine', 0.055);
-      setTimeout(function () { tone(659, 0.14, 'sine', 0.06); }, 85);
+      tone(523.25, 0.11, 'sine', 0.17);
+      setTimeout(function () { tone(659.25, 0.15, 'sine', 0.18); }, 80);
+      setTimeout(function () { tone(783.99, 0.2, 'triangle', 0.16); }, 165);
     },
-    compileErr: function () { tone(165, 0.18, 'sawtooth', 0.05, 110); },
+    compileErr: function () { tone(165, 0.22, 'sawtooth', 0.18, 102); },
     victory: function () {
-      [440, 554, 659, 880].forEach(function (f, idx) {
-        setTimeout(function () { tone(f, 0.36, 'triangle', 0.055); }, idx * 110);
+      [440, 554.37, 659.25, 880].forEach(function (f, idx) {
+        setTimeout(function () { tone(f, 0.45, 'triangle', 0.2); }, idx * 115);
       });
     },
   };
