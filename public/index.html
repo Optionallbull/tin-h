@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#050506">
-  <meta name="description" content="Hồ Sơ 01: Mâm Cơm Giỗ Cuối Cùng — Trò chơi phá án noir tương tác ứng dụng Python lớp 10–11, Chatbot AI Gemini và nghệ thuật Canvas2D.">
-  <meta property="og:title" content="Hồ Sơ 01 · Mâm Cơm Giỗ Cuối Cùng">
-  <meta property="og:description" content="Soi hiện trường, khôi phục tin nhắn Simulacra, đối chiếu camera, nối dây đỏ và hỏi cung 4 nghi phạm bằng AI Gemini.">
-  <title>Hồ Sơ 01 · Mâm Cơm Giỗ Cuối Cùng</title>
+  <meta name="description" content="Hồ Sơ 01: Mâm Cơm Cho Người Chưa Đi — Trò chơi phá án kinh dị tâm lý & bi kịch gia đình ứng dụng Python lớp 10–11, Chatbot AI Gemini, Canvas2D & Web Audio.">
+  <meta property="og:title" content="Hồ Sơ 01 · Mâm Cơm Cho Người Chưa Đi">
+  <meta property="og:description" content="7 năm sau đêm bé Thiên An mất tích, ông Hồ Văn Phúc tắt thở trong phòng tầng 2 cạnh dấu chân ướt 19cm. Biên dịch Python AST, giải mã điện thoại Simulacra & lật tẩy bóng ma.">
+  <title>Hồ Sơ 01 · Mâm Cơm Cho Người Chưa Đi</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
@@ -25,10 +25,10 @@
   <!-- MÀN MỞ NIÊM PHONG HỒ SƠ (1.2s · BẤM ĐỂ BỎ QUA) -->
   <div id="introCurtain" class="intro-curtain" role="presentation">
     <div class="intro-seal">
-      <span class="intro-kicker">PHÒNG CẢNH SÁT HÌNH SỰ // TÂN AN HÒA</span>
-      <strong>HỒ SƠ SỐ 01</strong>
+      <span class="intro-kicker">CẢNH BÁO KINH DỊ TÂM LÝ · ĐÊM GIỖ THỨ 7 · TÂN AN HÒA</span>
+      <strong>Mâm Cơm Cho Người Chưa Đi</strong>
       <div class="intro-rule"></div>
-      <span class="intro-status">ĐANG MỞ NIÊM PHONG... (Bấm để vào ngay)</span>
+      <span class="intro-status">ĐANG MỞ NIÊM PHONG TẦNG HẦM... (Bấm để vào ngay)</span>
     </div>
   </div>
 
@@ -37,8 +37,8 @@
       <a class="brand" href="#top" aria-label="Về đầu trang">
         <canvas id="brandSeal" class="brand-seal" width="72" height="72" aria-hidden="true"></canvas>
         <div class="brand-text">
-          <span class="brand-kicker">CASE FILE 01 · TÂN AN HÒA</span>
-          <strong class="brand-name">Mâm Cơm Giỗ Cuối Cùng</strong>
+          <span class="brand-kicker">CASE FILE 01 · ĐÊM GIỖ THỨ 7</span>
+          <strong class="brand-name">Mâm Cơm Cho Người Chưa Đi</strong>
         </div>
       </a>
 
@@ -53,6 +53,7 @@
           <button type="button" class="btn-chip btn-chip-teal" id="soundToggleBtn" aria-pressed="true">🔊 Âm thanh</button>
           <input type="range" id="soundVolRange" class="sound-vol" min="0" max="100" value="85" aria-label="Âm lượng">
         </div>
+        <button type="button" class="btn-chip btn-chip-horror" id="jumpscareToggleBtn" aria-pressed="true" title="Bật/tắt hiệu ứng Jumpscare kinh dị">👻 Jumpscare: Bật</button>
         <button type="button" class="btn-chip" id="openNotebookBtn" title="Sổ Tay Thám Tử (phím N)">
           Sổ tay <b id="notebookCount" class="nb-count">0</b>
         </button>
@@ -67,33 +68,34 @@
   </header>
 
   <main id="top">
-    <!-- BÌA ĐIỆN ẢNH AWWWARDS: ẢNH NOIR + LỚP PHỦ MƯA & ĐÈN PIN CANVAS2D -->
+    <!-- BÌA ĐIỆN ẢNH KINH DỊ TÂM LÝ: ẢNH KHE CỬA + MƯA & ĐÈN PIN CANVAS2D -->
     <section class="hero" aria-label="Mở đầu vụ án">
-      <img class="hero-photo" src="/img/hero_bedroom.jpg" alt="Khe cửa phòng ngủ tầng 2 đêm mưa tại Tân An Hòa">
+      <img class="hero-photo" src="/img/hero_bedroom.jpg" alt="Khe cửa phòng ngủ tầng 2 đêm mưa giỗ thứ 7 tại Tân An Hòa">
       <canvas id="heroCanvas" class="hero-canvas" width="1280" height="720" aria-hidden="true"></canvas>
       <div class="hero-scrim" aria-hidden="true"></div>
       <div class="wrap hero-inner">
         <div class="hero-copy">
-          <p class="kicker">HỒ SƠ SỐ 01 // 13 THÁNG 04 · 22:15</p>
-          <h1>Mâm Cơm Giỗ<br><em>Cuối Cùng</em></h1>
+          <p class="kicker">HỒ SƠ SỐ 01 // ĐÊM GIỖ THỨ 7 · 13 THÁNG 04 · 22:15</p>
+          <h1>Mâm Cơm Cho<br><em>Người Chưa Đi</em></h1>
           <p class="hero-lead">
-            Ông <strong>Hồ Văn Phúc</strong> (68 tuổi) qua đời trong phòng ngủ sau bữa giỗ.
-            Người nhà nói nhồi máu cơ tim. <strong>Thượng úy Khoa</strong> từ chối ký giấy báo tử —
-            vì 09:00 sáng mai, ông hẹn công chứng bản di chúc mới.
+            Bảy năm sau đêm bé <strong>Hồ Thiên An</strong> (9 tuổi) biến mất trong mưa, ông <strong>Hồ Văn Phúc</strong>
+            tắt thở trên giường tầng 2 — đôi mắt mở trừng nhìn ra khe cửa hé, tay nắm bức tranh sáp đỏ nhàu nát,
+            cạnh giường in hằn <strong>vết chân ướt nhỏ xíu cỡ 19cm</strong>.
           </p>
           <p class="hero-sub">
-            Biên dịch &amp; chạy code Python thật (<code>ast.parse</code>) trên máy chủ để kiểm toán 1,8 tỷ, giải mã nhị phân ASCII &amp; cắt đảo xâu <code>[::-1]</code>, khôi phục điện thoại Simulacra và đối chất 4 nghi phạm bằng AI Gemini.
+            Cả nhà run rẩy tin rằng <em>“bé An đã về đón ông nội”</em>. Hãy biên dịch code Python thật (<code>ast.parse</code>),
+            khôi phục chiếc điện thoại nhiễu sóng Simulacra và đối chất 4 con người mang đầy bí mật để lật tẩy bóng ma tầng hầm trước bình minh 14/04.
           </p>
           <div class="hero-cta">
-            <a href="#desk" class="btn btn-primary">Mở Hồ Sơ Điều Tra →</a>
+            <a href="#desk" class="btn btn-primary">Mở Cửa Phòng Tầng 2 →</a>
             <button type="button" class="btn btn-ghost" id="heroGeminiBtn">Cấu hình Gemini AI</button>
             <button type="button" class="btn btn-ghost-teal" id="heroHintBtn">Hỏi Trợ Lý Pháp Y</button>
           </div>
           <ul class="hero-facts">
+            <li>Kinh dị tâm lý &amp; Jumpscare</li>
             <li>Trình biên dịch Python AST</li>
-            <li>Nhị phân ASCII &amp; Slicing</li>
-            <li>Simulacra &amp; Dây Đỏ</li>
-            <li>Gemini AI + Web Audio</li>
+            <li>Simulacra &amp; Bảng Dây Đỏ</li>
+            <li>Gemini AI + Web Audio 3D</li>
           </ul>
         </div>
       </div>
@@ -635,6 +637,11 @@ for gd in SAO_KE:  # 12 bản ghi tháng 03–04</pre>
 
   <!-- NGĂN THÔNG BÁO TOAST PHÁP Y -->
   <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- LỚP PHỦ JUMPSCARE KINH DỊ TOÀN MÀN HÌNH (CANVAS2D) -->
+  <div id="jumpscareOverlay" class="jumpscare-overlay" hidden aria-hidden="true">
+    <canvas id="jumpscareCanvas" class="jumpscare-canvas" width="960" height="540"></canvas>
+  </div>
 
   <script src="/sound.js"></script>
   <script src="/art.js"></script>

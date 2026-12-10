@@ -1189,19 +1189,22 @@
 
     ctx.fillStyle = '#49c5b6';
     ctx.font = '600 18px "JetBrains Mono", monospace';
-    ctx.fillText('HỒ SƠ SỐ 01 // TÂN AN HÒA · ĐÃ PHÁ ÁN', 76, 108);
+    ctx.fillText('HỒ SƠ SỐ 01 // ĐÊM GIỖ THỨ 7 · ĐÃ GIẢI OAN SAU 7 NĂM', 76, 108);
 
     ctx.fillStyle = '#f5f2eb';
-    ctx.font = '600 66px "Cormorant Garamond", Georgia, serif';
-    ctx.fillText('Mâm Cơm Giỗ Cuối Cùng', 76, 194);
+    ctx.font = '600 62px "Cormorant Garamond", Georgia, serif';
+    ctx.fillText('Mâm Cơm Cho Người Chưa Đi', 76, 194);
 
-    waxPencil(ctx, 76, 218, 680, 218, '#d43b32', 3, 0.85, rng);
+    waxPencil(ctx, 76, 218, 720, 218, '#d43b32', 3, 0.85, rng);
 
     ctx.fillStyle = '#cfd4da';
     ctx.font = '500 22px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('Người trực tiếp đổi viên K8: Trương Thị Lan (bị khống chế)', 76, 282);
-    ctx.fillText('Chủ mưu đứng sau: Nguyễn Thị Hạnh (Giám đốc Công ty Gia Hưng)', 76, 322);
+    ctx.fillText('Người đổi thuốc & đặt loa: Trương Thị Lan (bị khống chế vì bé Nhi)', 76, 282);
+    ctx.fillText('Chủ mưu & bí mật tầng hầm: Nguyễn Thị Hạnh (Giám đốc Gia Hưng)', 76, 322);
     ctx.fillText('Hạng điều tra viên: HẠNG ' + rank + '  ·  ' + stats, 76, 378);
+    ctx.fillStyle = '#9dd8d1';
+    ctx.font = 'italic 21px "Cormorant Garamond", Georgia, serif';
+    ctx.fillText('“Ông nội ơi đừng khóc, An ngủ ngoan rồi.” — Quỹ Nhi Đồng Thiên An · 14/04', 76, 438);
 
     ctx.fillStyle = '#8f969e';
     ctx.font = '500 16px "JetBrains Mono", monospace';
@@ -1394,6 +1397,134 @@
     ctx.textBaseline = 'alphabetic';
   }
 
+  /* ------------------------------------------------------------------------
+     12. HÌNH ẢNH JUMPSCARE KINH DỊ TÂM LÝ THUẦN CANVAS2D ('door'|'glitch'|'mirror')
+     ------------------------------------------------------------------------ */
+  function renderJumpscareFrame(canvas, variant, progress, caption) {
+    if (!canvas || !canvas.getContext) return;
+    var w = canvas.width || 960;
+    var h = canvas.height || 540;
+    var ctx = canvas.getContext('2d');
+    var t = Math.max(0, Math.min(1, progress || 0));
+    var jitterX = (Math.random() - 0.5) * 34 * (1 - t * 0.4);
+    var jitterY = (Math.random() - 0.5) * 28 * (1 - t * 0.4);
+    var lunge = 1 + t * 0.34;
+    var flash = Math.random() > 0.62;
+
+    // Nền nhấp nháy đen / đỏ sẫm / trắng lóa đột ngột
+    ctx.fillStyle = flash ? (variant === 'glitch' ? '#240507' : '#190304') : '#020203';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.translate(w * 0.5 + jitterX, h * 0.5 + jitterY);
+    ctx.scale(lunge, lunge);
+
+    // Hào quang lạnh sau bóng ma
+    var bgG = ctx.createRadialGradient(0, -10, 20, 0, 0, w * 0.46);
+    bgG.addColorStop(0, variant === 'glitch' ? 'rgba(220, 35, 35, 0.38)' : 'rgba(180, 205, 200, 0.22)');
+    bgG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = bgG;
+    ctx.fillRect(-w * 0.5, -h * 0.5, w, h);
+
+    if (variant === 'door') {
+      // Khe cửa tầng 2 nứt dọc với hai bàn tay bấu khung gỗ
+      ctx.fillStyle = '#050304';
+      ctx.fillRect(-w * 0.6, -h * 0.6, w * 0.36, h * 1.2);
+      ctx.fillRect(w * 0.24, -h * 0.6, w * 0.36, h * 1.2);
+      ctx.strokeStyle = 'rgba(212, 59, 50, 0.72)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.24, -h * 0.6); ctx.lineTo(-w * 0.24, h * 0.6);
+      ctx.moveTo(w * 0.24, -h * 0.6); ctx.lineTo(w * 0.24, h * 0.6);
+      ctx.stroke();
+
+      // Những ngón tay gầy guộc bấu chặt vào mép cửa
+      ctx.strokeStyle = '#d8d2c7';
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      for (var f = 0; f < 4; f++) {
+        var fy = -38 + f * 22;
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.24 + 6, fy);
+        ctx.lineTo(-w * 0.24 - 28, fy + 6);
+        ctx.stroke();
+      }
+    }
+
+    // Khuôn mặt bóng tối kinh dị (chiaroscuro than chì + hốc mắt sâu + con ngươi trắng nhỏ xíu)
+    ctx.fillStyle = flash ? '#d4cec4' : '#aeb0aa';
+    ctx.beginPath();
+    ctx.ellipse(0, -12, 118, 152, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tóc đen rối đổ dọc hai bên má
+    ctx.fillStyle = '#030304';
+    for (var s = -8; s <= 8; s++) {
+      if (Math.abs(s) < 3) continue;
+      ctx.beginPath();
+      ctx.moveTo(s * 16, -168);
+      ctx.quadraticCurveTo(s * 21 + (Math.random() - 0.5) * 14, 0, s * 17, 195);
+      ctx.lineTo(s * 17 + 22, 195);
+      ctx.lineTo(s * 16 + 18, -168);
+      ctx.fill();
+    }
+
+    // Hốc mắt đen sâu hoắm + chấm đồng tử trắng rợn người nhìn chằm chằm
+    [-46, 46].forEach(function (ex) {
+      ctx.fillStyle = '#010102';
+      ctx.beginPath();
+      ctx.ellipse(ex, -34, 28, 22, ex < 0 ? -0.14 : 0.14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Chấm sáng nhỏ li ti trong tròng mắt
+      ctx.fillStyle = variant === 'glitch' ? '#ff3b30' : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex + (Math.random() - 0.5) * 4, -34 + (Math.random() - 0.5) * 3, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Miệng há dọc đen kịt như tiếng thét câm
+    ctx.fillStyle = '#020102';
+    ctx.beginPath();
+    ctx.ellipse(0, 56, 36 + t * 14, 58 + t * 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Vết rạn kính phòng thẩm vấn cho variant 'mirror'
+    if (variant === 'mirror') {
+      ctx.strokeStyle = 'rgba(245, 248, 250, 0.72)';
+      ctx.lineWidth = 2;
+      for (var c = 0; c < 11; c++) {
+        var ang = (c / 11) * Math.PI * 2 + 0.2;
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.lineTo(Math.cos(ang) * 130, -10 + Math.sin(ang) * 110);
+        ctx.lineTo(Math.cos(ang + 0.14) * 360, -10 + Math.sin(ang + 0.14) * 280);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Dải nhiễu VHS đỏ xé ngang màn hình
+    for (var b = 0; b < 16; b++) {
+      var by = Math.random() * h;
+      var bh = 2 + Math.random() * 14;
+      ctx.fillStyle = Math.random() > 0.45 ? 'rgba(229, 55, 45, 0.34)' : 'rgba(240, 245, 245, 0.24)';
+      ctx.fillRect(0, by, w, bh);
+    }
+
+    // Dòng chữ nguệch ngoạc màu đỏ máu
+    if (caption) {
+      ctx.save();
+      ctx.fillStyle = '#ff3b30';
+      ctx.shadowColor = '#ff1f14';
+      ctx.shadowBlur = 18;
+      ctx.font = '700 32px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(caption, w * 0.5 + jitterX * 0.4, h - 54 + jitterY * 0.3);
+      ctx.restore();
+    }
+  }
+
   global.DossierArt = {
     startHeroLoop: startHeroLoop,
     startHeroOverlay: startHeroOverlay,
@@ -1406,6 +1537,7 @@
     renderVictoryCard: renderVictoryCard,
     startPolygraph: startPolygraph,
     drawAstTree: drawAstTree,
+    renderJumpscareFrame: renderJumpscareFrame,
     installBrushTextures: installBrushTextures,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

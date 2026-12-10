@@ -409,6 +409,98 @@
     });
   }
 
+  /* ------------------------------------------------------------------------
+     8. HỆ THỐNG JUMPSCARE KINH DỊ TÂM LÝ & NHÁY TIÊU ĐỀ ÁM ẢNH
+     ------------------------------------------------------------------------ */
+  var JS_KEY = 'hs01_jumpscare_v1';
+  var jumpscareEnabled = true;
+  var playedScares = {};
+  var scareActive = false;
+
+  try {
+    if (localStorage.getItem(JS_KEY) === '0') jumpscareEnabled = false;
+  } catch (e) {}
+
+  function fireScareBurst(variant, caption) {
+    var overlay = $('#jumpscareOverlay');
+    var cv = $('#jumpscareCanvas');
+    if (!overlay || !cv) return;
+    scareActive = true;
+    overlay.hidden = false;
+    overlay.classList.add('is-active');
+    document.body.classList.add('horror-shake');
+    if (window.NoirSound && window.NoirSound.jumpscare) {
+      window.NoirSound.jumpscare(variant || 'door');
+    }
+
+    var start = Date.now();
+    var duration = variant === 'mirror' ? 760 : 620;
+    function frame() {
+      var elapsed = Date.now() - start;
+      var p = Math.min(1, elapsed / duration);
+      if (window.DossierArt && window.DossierArt.renderJumpscareFrame) {
+        window.DossierArt.renderJumpscareFrame(cv, variant || 'door', p, caption || '');
+      }
+      if (elapsed < duration) {
+        requestAnimationFrame(frame);
+      } else {
+        overlay.classList.remove('is-active');
+        overlay.hidden = true;
+        document.body.classList.remove('horror-shake');
+        scareActive = false;
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function triggerJumpscare(variant, caption, opts) {
+    opts = opts || {};
+    if (opts.onceKey && playedScares[opts.onceKey] && !opts.force) return false;
+    if (opts.onceKey) playedScares[opts.onceKey] = true;
+
+    if (!jumpscareEnabled || reducedMotion) {
+      if (caption) showToast('⚠ Tín hiệu rợn người', caption, 'crimson');
+      if (window.NoirSound && window.NoirSound.glassKnocks) window.NoirSound.glassKnocks();
+      return false;
+    }
+    if (scareActive) return false;
+
+    if (opts.knocksFirst) {
+      if (window.NoirSound && window.NoirSound.glassKnocks) window.NoirSound.glassKnocks();
+      document.body.classList.add('lights-flicker');
+      setTimeout(function () {
+        document.body.classList.remove('lights-flicker');
+        fireScareBurst(variant, caption);
+      }, 980);
+    } else {
+      fireScareBurst(variant, caption);
+    }
+    return true;
+  }
+
+  function initHorrorFlicker() {
+    if (reducedMotion) return;
+    var h1 = $('.hero-copy h1');
+    if (!h1) return;
+    var originalHtml = h1.innerHTML;
+    var eerieLines = [
+      'Mở Cửa Hầm<br><em>Ra Đi Ông...</em>',
+      'Bảy Năm Dưới<br><em>Tầng Hầm Lạnh</em>',
+      'Cốc... Cốc...<br><em>Cốc...</em>',
+    ];
+    setInterval(function () {
+      if (!jumpscareEnabled || scareActive || document.hidden) return;
+      if (window.scrollY > 420) return;
+      var line = eerieLines[Math.floor(Math.random() * eerieLines.length)];
+      h1.classList.add('is-haunted');
+      h1.innerHTML = line;
+      setTimeout(function () {
+        h1.innerHTML = originalHtml;
+        h1.classList.remove('is-haunted');
+      }, 240);
+    }, 18000);
+  }
+
   global.NoirFX = {
     init: function (opts) {
       opts = opts || {};
@@ -417,6 +509,7 @@
       initOnboardingControls();
       bindSyntaxMirrors();
       attachTilt();
+      initHorrorFlicker();
       runIntroCurtain(function () {
         if (opts.autoOnboard) startOnboarding(false, opts.switchTab);
       });
@@ -428,5 +521,12 @@
     closeOnboarding: closeOnboarding,
     highlightPythonSyntax: highlightPythonSyntax,
     syncSyntaxMirrors: syncSyntaxMirrors,
+    isJumpscareEnabled: function () { return jumpscareEnabled; },
+    toggleJumpscare: function () {
+      jumpscareEnabled = !jumpscareEnabled;
+      try { localStorage.setItem(JS_KEY, jumpscareEnabled ? '1' : '0'); } catch (e) {}
+      return jumpscareEnabled;
+    },
+    triggerJumpscare: triggerJumpscare,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

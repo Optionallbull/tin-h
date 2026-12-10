@@ -455,6 +455,9 @@
         persistProgress();
         renderForensicScenes();
         toast('Đã thu giữ vật chứng ' + spotId, res.spot ? res.spot.title : 'Vật chứng hiện trường đã lưu vào hồ sơ.', 'teal');
+        if (spotId === 'F3' && window.NoirFX && window.NoirFX.triggerJumpscare) {
+          window.NoirFX.triggerJumpscare('door', 'MỞ CỬA HẦM RA ĐI ÔNG...', { knocksFirst: true, onceKey: 'scare_f3' });
+        }
       }
     } catch (err) {}
   }
@@ -482,10 +485,16 @@
     });
   }
 
-  // Cụm từ pháp y có thể bấm đánh dấu trực tiếp bằng sáp màu trên tài liệu
+  // Cụm từ pháp y & kinh dị có thể bấm đánh dấu trực tiếp bằng sáp màu trên tài liệu
   var CLUE_PHRASES = [
     { text: '12 phút 08 giây', color: 'crimson' },
     { text: '0907 334 417', color: 'crimson' },
+    { text: 'bức tranh sáp đỏ', color: 'crimson' },
+    { text: 'hầm kho tầng trệt', color: 'crimson' },
+    { text: '3 tiếng gõ kính', color: 'crimson' },
+    { text: 'cỡ 19cm', color: 'crimson' },
+    { text: 'bé Thiên An', color: 'teal' },
+    { text: 'bé Nhi', color: 'amber' },
     { text: 'Công ty Gia Hưng', color: 'amber' },
     { text: 'Gia Hưng', color: 'amber' },
     { text: '1,8 tỷ', color: 'crimson' },
@@ -966,17 +975,29 @@
       var vmCap = $('#vmCaption');
       var vmBtn = $('#vmPlayBtn');
       var vmLines = [
-        { at: 0.0, text: '[00:01] “Anh Phúc ơi, giữ sức khỏe tối nay nhé...”' },
-        { at: 0.34, text: '[00:03] “Đúng 09:00 sáng ngày 14 tháng 04 (14/04) anh qua Văn phòng Công chứng Tân An...”' },
-        { at: 0.7, text: '[00:06] “...để ký bản di chúc mới và bàn giao hồ sơ kiểm toán Gia Hưng nhé anh.”' },
+        { at: 0.0, text: '[00:01] “Anh Phúc ơi, giữ bình tĩnh tối nay nhé...”' },
+        { at: 0.28, text: '[00:03] “Đúng 09:00 sáng ngày 14 tháng 04 (14/04) — tròn 7 năm ngày của bé An — anh qua Công chứng Tân An...”' },
+        { at: 0.58, haunted: true, text: '[00:05] [NHIỄU SÓNG] Cốc... Cốc... Cốc... “Ông ơi... lạnh quá... mở cửa hầm ra đi ông...”' },
+        { at: 0.82, text: '[00:07] “...ký di chúc Quỹ Thiên An và nộp bức tranh sáp đỏ cho công an nhé anh!”' },
       ];
+      var vmHauntedFired = false;
       function updateVmUI() {
         if (window.DossierArt) window.DossierArt.drawWaveform(waveCv, vmState.progress, vmState.playing);
-        var line = vmLines[0].text;
+        var cur = vmLines[0];
         for (var i = 0; i < vmLines.length; i++) {
-          if (vmState.progress >= vmLines[i].at) line = vmLines[i].text;
+          if (vmState.progress >= vmLines[i].at) cur = vmLines[i];
         }
-        if (vmState.progress > 0) vmCap.textContent = line;
+        if (vmState.progress > 0) {
+          vmCap.textContent = cur.text;
+          vmCap.classList.toggle('is-haunted', Boolean(cur.haunted));
+          if (cur.haunted && !vmHauntedFired) {
+            vmHauntedFired = true;
+            sfx('whisperStatic');
+            if (window.NoirFX && window.NoirFX.triggerJumpscare) {
+              window.NoirFX.triggerJumpscare('glitch', 'ÔNG ƠI... LẠNH QUÁ...', { onceKey: 'scare_vm' });
+            }
+          }
+        }
         vmBtn.textContent = vmState.playing ? '❚❚ Dừng' : '▶ Phát';
       }
       updateVmUI();
@@ -986,7 +1007,7 @@
           updateVmUI();
           return;
         }
-        if (vmState.progress >= 1) vmState.progress = 0;
+        if (vmState.progress >= 1) { vmState.progress = 0; vmHauntedFired = false; }
         vmState.playing = true;
         sfx('pinKey');
         vmState.timer = setInterval(function () {
@@ -1063,7 +1084,7 @@
 
     var badges = [];
     if (state.progress.reconstructed) {
-      badges.push('<div class="unlocked-banner"><strong>✓ Đã khôi phục tin nhắn vỡ P0:</strong> Số 0907 334 417 (trùng SĐT Nguyễn Thị Hạnh trong TL-05) đã đặt cọc 80 triệu ép Chị Lan đổi thuốc ngăn CN.</div>');
+      badges.push('<div class="unlocked-banner"><strong>✓ Đã khôi phục tin nhắn vỡ P0:</strong> Số 0907 334 417 (SĐT Nguyễn Thị Hạnh trong TL-05) đã dọa rút 80 triệu mổ tim của bé Nhi để ép bà Lan đổi viên K8 và đặt chiếc loa gõ kính dưới gầm giường.</div>');
     }
     if (state.progress.unlockedNote) {
       badges.push('<div class="unlocked-banner"><strong>✓ Đã giải mã Ghi chú mật P1:</strong> ' + esc(state.progress.unlockedNote.summary) + '</div>');
@@ -1086,7 +1107,12 @@
         persistProgress();
         renderPhone();
         stamp($('.phone-brief'), 'KHÔI PHỤC · P0', 'teal');
-        toast('Đã khôi phục tin nhắn vỡ P0!', 'Số 0907 334 417 đã ép Chị Lan đổi viên thuốc ngăn Chủ Nhật.', 'teal');
+        toast('Đã khôi phục tin nhắn vỡ P0!', 'Số 0907 334 417 đã ép bà Lan đổi viên K8 & đặt loa gõ kính.', 'crimson');
+        if (window.NoirFX && window.NoirFX.triggerJumpscare) {
+          setTimeout(function () {
+            window.NoirFX.triggerJumpscare('glitch', 'KHÓA CHẶT CỬA HẦM LẠI!', { onceKey: 'scare_p0' });
+          }, 360);
+        }
       } else if (st) {
         sfx('glitch');
         st.textContent = res.message;
@@ -1133,13 +1159,16 @@
         renderPhone();
         renderVerdictForm();
         stamp($('.phone-brief'), 'GIẢI MÃ · P1', 'teal');
-        toast('Đã mở khóa Ghi chú mật P1!', 'Bằng chứng thép buộc tội chủ mưu đã được lưu vào hồ sơ!', 'teal');
+        toast('Đã mở khóa Bí mật Tầng Hầm (P1)!', 'Bằng chứng thép vạch trần kẻ chủ mưu 7 năm trước đã hiện rõ.', 'crimson');
       } else {
         sfx('glitch');
         if (st) st.textContent = res.message || 'Sai mã PIN.';
         state.pinBuffer = '';
         var disp = $('#pinDisplay');
         if (disp) disp.textContent = '• • • •';
+        if (window.NoirFX && window.NoirFX.triggerJumpscare) {
+          window.NoirFX.triggerJumpscare('glitch', 'ĐỪNG NHÌN SAU LƯNG...', { onceKey: 'scare_pin' });
+        }
       }
     } catch (err) {
       sfx('glitch');
@@ -1462,6 +1491,9 @@
       if (res.pressure === 'cracking') {
         sfx('glitch');
         toast('Nghi phạm đang rạn nứt!', 'Nhịp tim tăng vọt ' + state.suspectBpm + ' BPM — tiếp tục ép khai!', 'crimson');
+        if (window.NoirFX && window.NoirFX.triggerJumpscare) {
+          window.NoirFX.triggerJumpscare('mirror', 'CỐC... CỐC... CỐC... TẮT TIẾNG ĐÓ ĐI!!', { onceKey: 'scare_crack_' + sid });
+        }
       }
     } catch (err) {
       hist.push({ role: 'notice', text: 'Lỗi: ' + err.message });
@@ -1732,6 +1764,25 @@
       });
       volRange.addEventListener('change', function () {
         sfx('pinKey');
+      });
+    }
+
+    // Nút bật/tắt Jumpscare kinh dị (mặc định Bật)
+    var jsBtn = $('#jumpscareToggleBtn');
+    function syncJsUI() {
+      if (!jsBtn || !window.NoirFX) return;
+      var on = window.NoirFX.isJumpscareEnabled();
+      jsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      jsBtn.textContent = on ? '👻 Jumpscare: Bật' : '👻 Jumpscare: Tắt';
+      jsBtn.classList.toggle('is-off', !on);
+    }
+    if (jsBtn && window.NoirFX) {
+      syncJsUI();
+      jsBtn.addEventListener('click', function () {
+        var on = window.NoirFX.toggleJumpscare();
+        syncJsUI();
+        sfx(on ? 'glassKnocks' : 'pinKey');
+        toast(on ? 'Chế độ Kinh dị · Jumpscare đang BẬT' : 'Đã tắt Jumpscare', on ? 'Cẩn thận khi soi gầm giường, nghe hộp thư thoại và ép nghi phạm...' : 'Hiệu ứng hù dọa đã chuyển sang chế độ nhẹ.', on ? 'crimson' : 'amber');
       });
     }
 

@@ -568,7 +568,7 @@ def reconstruct_message(order):
         )
     return (
         True,
-        "Khôi phục hoàn tất! Số 0907 334 417 đã đặt cọc 80 triệu mổ tim và ép Chị Lan đổi viên thuốc ngăn Chủ Nhật (đã lưu chứng cứ P0).",
+        "Khôi phục hoàn tất! Số 0907 334 417 đã dọa rút 80 triệu mổ tim của bé Nhi để ép bà Lan đổi viên K8 và đặt chiếc loa gõ kính dưới gầm giường (đã lưu P0).",
     )
 
 
@@ -582,7 +582,7 @@ def check_timeline_lies(flagged_ids):
     if flagged == TIMELINE_LIES_ANSWER:
         return (
             True,
-            "Chính xác! Bạn đã vạch trần 2 lời khai dối: Chị Lan (12p08s vs khai 2–3 phút) và Hồ Quốc Anh (đậu xe đầu ngõ 21:46 vs nhắn đã về Quận 7 lúc 21:35). Đã lưu chứng cứ T1!",
+            "Chính xác! Bạn đã vạch trần 2 lời khai dối trong đêm mưa: Bà Lan (12p08s mang túi vải & quỳ khóc vs khai 2–3p) và Quốc Anh (đậu xe đầu ngõ 21:46 nghe tiếng gõ kính vs nhắn đã về Quận 7). Đã lưu T1!",
         )
     wrong = flagged - TIMELINE_LIES_ANSWER
     missing = TIMELINE_LIES_ANSWER - flagged
@@ -606,9 +606,9 @@ def decrypt_phone_note(pin_code):
         return (
             False,
             None,
-            "Sai mã PIN. Gợi ý: giải mã log_ma[:4][::-1] ở Phòng Kỹ Thuật Python hoặc xem ngày công chứng trong TL-04 / Hộp thư thoại 18:20.",
+            "Sai mã PIN — tín hiệu nhiễu mạnh! Gợi ý: giải mã log_ma[:4][::-1] ở Tab 02 hoặc xem ngày định mệnh của bé Thiên An & lịch công chứng trong TL-04 / Hộp thư thoại 18:20.",
         )
-    return True, UNLOCKED_NOTE_P1, "Giải mã thành công! Đã khôi phục chuỗi tin nhắn mật ngày 02/04 (DT-01 / P1)."
+    return True, UNLOCKED_NOTE_P1, "Giải mã thành công! Bí mật kinh hoàng dưới hầm kho 7 năm trước đã hiện rõ trong tệp DT-01 (P1)."
 
 
 def check_connection(node_a, node_b):
@@ -641,23 +641,23 @@ def evaluate_verdict(executor, mastermind, proofs):
     if executor != "lan":
         return (
             False,
-            "Chưa đúng người trực tiếp đổi viên thuốc. Đối chiếu CAM-02 (12 phút 08 giây) với lời khai 2–3 phút.",
+            "Chưa đúng người trực tiếp đổi viên thuốc & đặt loa giả ma. Đối chiếu CAM-02 (12 phút 08 giây) với lời khai 2–3 phút.",
             None,
         )
     if mastermind != "hanh":
         return (
             False,
-            "Đúng người đổi thuốc, nhưng chưa đúng CHỦ MƯU đứng sau. Hãy xem kiểm toán Python PY1, giải mã log PY2, hóa đơn TL-02, SĐT 0907 334 417 và tệp giải mã P1.",
+            "Đúng người đổi thuốc, nhưng chưa đúng KẺ CHỦ MƯU đứng sau màn kịch bóng ma & bí mật tầng hầm. Hãy xem PY1, PY2, hóa đơn TL-02, SĐT 0907 334 417 và tệp giải mã P1.",
             None,
         )
     matched = proof_set & MASTERMIND_KEY_PROOFS
     if len(matched) < 2:
         return (
             False,
-            "Người đổi thuốc và chủ mưu đã chính xác! Nhưng cần chọn đúng 2 chứng cứ trực tiếp buộc tội Nguyễn Thị Hạnh (TL-02 Hóa đơn Gia Hưng, TL-05 SĐT 0907 334 417, TL-06 Email 02/04, hoặc DT-01 Tin nhắn mật).",
+            "Người đổi thuốc và chủ mưu đã chính xác! Nhưng cần chọn đúng 2 chứng cứ trực tiếp buộc tội Nguyễn Thị Hạnh (TL-02 Hóa đơn Gia Hưng, TL-05 SĐT 0907 334 417, TL-06 Email 02/04, hoặc DT-01 Tin nhắn mật tầng hầm).",
             None,
         )
-    return True, "Chính xác tuyệt đối! Bạn đã phá giải trọn vẹn Hồ sơ số 01.", EPILOGUE
+    return True, "Chính xác tuyệt đối! Bạn đã giải oan sau 7 năm mưa giông và khép lại Hồ sơ số 01.", EPILOGUE
 
 
 def python_rule_hint(progress):
@@ -671,27 +671,27 @@ def python_rule_hint(progress):
     links = set(progress.get("links") or [])
 
     if len(hotspots) < 3:
-        return "Bước tiếp theo: Vào tab 01 · Soi Hiện Trường, rê đèn UV trên 2 ảnh pháp y để thu đủ 3 vật chứng (ngăn Chủ Nhật, mép hóa đơn và viên thuốc dưới chân giường)."
+        return "Bước tiếp theo: Vào Tab 01 · Soi Hiện Trường, rê kính lúp UV trên 2 ảnh pháp y để thu đủ 3 vật chứng (ngăn Chủ Nhật, mép hóa đơn và dấu vết rợn người dưới chân giường tầng 2)."
     if not py_audit:
-        return "Bước tiếp theo: Vào tab 02 · Phòng Kỹ Thuật Python, hoàn thiện điều kiện if (`nguoi_nhan == 'Gia Hưng' and co_phieu_nhap_kho == False`) để lọc 9 lệnh rút ruột 1,8 tỷ."
+        return "Bước tiếp theo: Vào Tab 02 · Biên Dịch Python, sửa & biên dịch điều kiện if (`gd['nguoi_nhan'] == 'Gia Hưng' and gd['co_phieu_nhap_kho'] == False`) để phanh phui 9 lệnh rút ruột 1,8 tỷ."
     if not py_decode:
-        return "Bước tiếp theo: Ngay trong tab 02 · Phòng Kỹ Thuật Python, đổi 2 byte nhị phân 8-bit sang ASCII và đảo ngược xâu `4041_HNAH_0141` bằng `[::-1]` để lấy tên tài khoản và mã PIN."
+        return "Bước tiếp theo: Ngay trong Tab 02, biên dịch 3 biểu thức Python đổi nhị phân 8-bit sang ASCII và cắt đảo xâu `log_ma` (`[::-1]`) để lật mặt tài khoản mở trộm bức tranh sáp đỏ và lấy mã PIN."
     if not timeline_ok:
-        return "Bước tiếp theo: Ở cuối tab 02, gắn cờ đúng 2 mốc Camera trái ngược với lời khai (Chị Lan 14:04 và xe Quốc Anh 21:46)."
+        return "Bước tiếp theo: Ở cuối Tab 02, gắn cờ đúng 2 mốc Camera trái ngược với lời khai trong đêm mưa (Bà Lan 14:04 và xe Quốc Anh 21:46)."
     if not reconstructed:
-        return "Bước tiếp theo: Mở tab 03 · Điện Thoại Simulacra, ghép lại 3 mảnh tin nhắn bị vỡ bám theo câu hỏi cố định của Chị Lan lúc 20:17."
+        return "Bước tiếp theo: Mở Tab 03 · Điện Thoại Simulacra, ghép lại 3 mảnh tin nhắn tống tiền bị vỡ bám theo lời cầu xin của Bà Lan lúc 20:17."
     if not pin_ok:
-        return "Bước tiếp theo: Nhập mã PIN 4 chữ số vừa giải từ `log_ma[:4][::-1]` (cũng là ngày công chứng di chúc) vào tab Ghi chú PIN trên Điện thoại Simulacra."
+        return "Bước tiếp theo: Nhập mã PIN 4 chữ số vừa giải từ Python (cũng là ngày định mệnh của bé Thiên An trong Hộp thư thoại 18:20) vào tab Ghi chú PIN trên Điện thoại Simulacra."
     if len(links) < 3:
-        return "Bước tiếp theo: Vào tab 04 · Bảng Dây Đỏ để nối đủ 3 cặp tài liệu mâu thuẫn trước khi đối chất."
-    return "Bạn đã nắm đủ mọi chứng cứ thép! Vào tab 05 · Hỏi Cung AI, đặt bằng chứng P1 hoặc PY2 lên bàn ép Nguyễn Thị Hạnh, rồi nộp Phiếu Kết Luận Phá Án."
+        return "Bước tiếp theo: Vào Tab 04 · Bảng Dây Đỏ để nối đủ 3 cặp tài liệu mâu thuẫn vạch trần màn kịch ma ám."
+    return "Bạn đã nắm đủ mọi chứng cứ thép! Vào Tab 05 · Hỏi Cung AI, đặt bằng chứng P1 hoặc PY2 lên bàn ép Nguyễn Thị Hạnh sụp đổ, rồi nộp Phiếu Kết Luận Phá Án."
 
 
 # ---------------------------------------------------------------------------
 # 3. Gemini AI Prompt Engineering & REST Client
 # ---------------------------------------------------------------------------
 def build_gemini_prompt(suspect_id, clues, links, presented_clue=""):
-    """Xây dựng System Prompt tiếng Việt sắc sảo cho phiên hỏi cung Gemini."""
+    """Xây dựng System Prompt tiếng Việt phong cách kinh dị tâm lý & bi kịch gia đình cho Gemini."""
     profile = SUSPECT_PROFILES[suspect_id]
     suspect_meta = next(s for s in SUSPECTS if s["id"] == suspect_id)
 
@@ -704,15 +704,15 @@ def build_gemini_prompt(suspect_id, clues, links, presented_clue=""):
             sp = HOTSPOT_MAP[cid]
             clue_lines.append(f"- [{sp['id']}] {sp['title']}: {sp['detail']}")
         elif cid == "P0":
-            clue_lines.append("- [P0] Tin nhắn khôi phục từ 0907 334 417 ép Chị Lan đổi viên thuốc ngăn CN bằng 80 triệu mổ tim.")
+            clue_lines.append("- [P0] Tin nhắn khôi phục từ 0907 334 417 dọa rút 80 triệu mổ tim của bé Nhi để ép bà Lan đổi viên K8 và đặt loa gõ kính dưới gầm giường.")
         elif cid == "T1":
-            clue_lines.append("- [T1] Đối chiếu Camera: Chị Lan ở phòng 12p08s (khai 2-3p); xe Quốc Anh đậu ngõ 21:46 (khai về Quận 7).")
+            clue_lines.append("- [T1] Đối chiếu Camera: Bà Lan ở phòng 12p08s rồi quỳ sụp khóc (khai 2-3p); xe Quốc Anh đậu đầu ngõ 21:46 nghe tiếng gõ kính (khai về Quận 7).")
         elif cid == "P1":
             clue_lines.append(f"- [P1] {UNLOCKED_NOTE_P1['title']}: {UNLOCKED_NOTE_P1['summary']}")
         elif cid == "PY1":
             clue_lines.append("- [PY1] Kiểm toán Python bảng SAO_KE: 9 lệnh chuyển tiền sang Gia Hưng với co_phieu_nhap_kho == False, tổng 1,8 tỷ đồng.")
         elif cid == "PY2":
-            clue_lines.append("- [PY2] Giải mã Tin học 10: tem nhị phân 01001011 00111000 = mã thuốc K8; log_ma='4041_HNAH_0141' đảo ngược ra tài khoản HANH mở trộm email lúc 14:10 và mã PIN 1404.")
+            clue_lines.append("- [PY2] Giải mã Tin học 10: tem nhị phân 01001011 00111000 = mã thuốc K8; log_ma='4041_HNAH_0141' đảo ngược ra tài khoản HANH mở trộm email & bức tranh sáp đỏ lúc 14:10 và mã PIN 1404.")
 
     clue_block = "\n".join(clue_lines) if clue_lines else "- Điều tra viên mới bắt đầu thu thập chứng cứ."
     link_block = ", ".join(links) if links else "Chưa nối dây đỏ nào."
@@ -721,7 +721,7 @@ def build_gemini_prompt(suspect_id, clues, links, presented_clue=""):
     if presented_clue == "P1":
         presented_text = (
             "ĐIỀU TRA VIÊN VỪA ĐẶT BẰNG CHỨNG THÉP LÊN BÀN: [P1] Tin nhắn mật ngày 02/04 của Hạnh gửi Quốc Anh "
-            "('Đại lý ba lấy lại hết rồi đó... 1,8 tỷ chuyển sang Gia Hưng... Còn đúng 12 ngày. Bà Lan đang kẹt tiền mổ tim')."
+            "thú nhận đã thấy TỜ TRANH SÁP ĐỎ của bé Thiên An, sợ lộ chuyện khóa cửa hầm kho tầng trệt 7 năm trước nên dàn dựng tiếng gõ kính & dấu chân bé An để giết ông Phúc."
         )
     elif presented_clue == "PY1":
         presented_text = (
@@ -729,15 +729,15 @@ def build_gemini_prompt(suspect_id, clues, links, presented_clue=""):
         )
     elif presented_clue == "PY2":
         presented_text = (
-            "ĐIỀU TRA VIÊN VỪA ĐẶT KẾT QUẢ GIẢI MÃ LOG VĂN PHÒNG LÊN BÀN: [PY2] Tem nhị phân lô thuốc giải mã ra K8; nhật ký đảo ngược 4041_HNAH_0141 chứng minh tài khoản HANH mở trộm email lúc 14:10 ngày 02/04."
+            "ĐIỀU TRA VIÊN VỪA ĐẶT KẾT QUẢ GIẢI MÃ LOG VĂN PHÒNG LÊN BÀN: [PY2] Tem nhị phân lô thuốc giải mã ra K8; nhật ký đảo ngược 4041_HNAH_0141 chứng minh tài khoản HANH mở trộm email & ảnh bức vẽ sáp đỏ lúc 14:10 ngày 02/04."
         )
     elif presented_clue == "P0":
         presented_text = (
-            "ĐIỀU TRA VIÊN VỪA ĐẶT BẰNG CHỨNG LÊN BÀN: [P0] Tin nhắn khôi phục giữa 0907 334 417 và Chị Lan về 80 triệu đặt cọc mổ tim và lệnh đổi viên thuốc ngăn CN."
+            "ĐIỀU TRA VIÊN VỪA ĐẶT BẰNG CHỨNG LÊN BÀN: [P0] Tin nhắn khôi phục giữa 0907 334 417 và Bà Lan đe dọa rút 80 triệu mổ tim của bé Nhi để ép đổi viên K8 và đặt chiếc loa gõ kính dưới gầm giường."
         )
     elif presented_clue == "T1":
         presented_text = (
-            "ĐIỀU TRA VIÊN VỪA ĐẶT BẰNG CHỨNG LÊN BÀN: [T1] Kết quả đối chiếu Camera xác nhận Chị Lan ở phòng 12p08s và xe Quốc Anh đậu đầu ngõ lúc 21:46."
+            "ĐIỀU TRA VIÊN VỪA ĐẶT BẰNG CHỨNG LÊN BÀN: [T1] Kết quả đối chiếu Camera xác nhận Bà Lan ở phòng 12p08s rồi quỳ khóc, và xe Quốc Anh đậu đầu ngõ lúc 21:46."
         )
     elif presented_clue in DOC_MAP:
         doc = DOC_MAP[presented_clue]
@@ -747,9 +747,11 @@ def build_gemini_prompt(suspect_id, clues, links, presented_clue=""):
         presented_text = f"ĐIỀU TRA VIÊN VỪA ĐẶT VẬT CHỨNG SOI HIỆN TRƯỜNG LÊN BÀN: [{sp['id']}] {sp['title']} — {sp['detail']}"
 
     return (
-        "BỐI CẢNH TRÒ CHƠI PHÁ ÁN TIẾNG VIỆT (PHONG CÁCH NOIR ĐIỆN ẢNH):\n"
-        "Vụ án: Ông Hồ Văn Phúc (68 tuổi) qua đời tối 13/04 sau bữa cơm giỗ tại Tân An Hòa. "
-        "Người chơi là điều tra viên đang trực tiếp hỏi cung bạn tại phòng thẩm vấn.\n\n"
+        "BỐI CẢNH TRÒ CHƠI PHÁ ÁN KINH DỊ TÂM LÝ & BI KỊCH GIA ĐÌNH TIẾNG VIỆT (NOIR HORROR-THRILLER):\n"
+        "Vụ án: 'Mâm Cơm Cho Người Chưa Đi' — 7 năm sau đêm bé Hồ Thiên An (9 tuổi) mất tích (14/04/2019), "
+        "ông Hồ Văn Phúc (68 tuổi) tắt thở trên giường tầng 2 trong đêm mưa giỗ thứ 7 (13/04), mắt mở trừng nhìn ra khe cửa hé, "
+        "cạnh giường có dấu chân ướt 19cm, bức tranh sáp đỏ và chiếc loa phát 3 tiếng gõ kính rợn người.\n"
+        "Người chơi là điều tra viên đang trực tiếp thẩm vấn bạn trong căn phòng tối lạnh lẽo.\n\n"
         f"NHÂN VẬT CỦA BẠN: {suspect_meta['name']} ({suspect_meta['role']}).\n"
         f"{profile['persona']}\n\n"
         f"SỰ THẬT BÍ MẬT MÀ NHÂN VẬT BIẾT:\n{profile['truth']}\n\n"
@@ -758,10 +760,10 @@ def build_gemini_prompt(suspect_id, clues, links, presented_clue=""):
         f"Các dây đỏ đã nối: {link_block}\n"
         f"Tình huống ngay lúc này: {presented_text}\n\n"
         "YÊU CẦU TRẢ LỜI:\n"
-        "1. Trả lời HOÀN TOÀN bằng tiếng Việt tự nhiên, giàu cảm xúc trinh thám, gói gọn 2–4 câu.\n"
+        "1. Trả lời HOÀN TOÀN bằng tiếng Việt giàu cảm xúc (ám ảnh, run sợ, nghẹn ngào hoặc lạnh buốt tùy nhân vật), gói gọn 2–4 câu.\n"
         "2. Không phá vai, không nói mình là AI, không liệt kê gạch đầu dòng hay tiết lộ lời giải nếu chưa đủ bằng chứng.\n"
-        "3. Giữ chính xác mọi con số trong hồ sơ (12 phút 08 giây, 0907 334 417, 1,8 tỷ, 09:00 ngày 14/04, K8, H5, MT-0304).\n"
-        "4. Có thể mở đầu bằng một cử chỉ ngắn gọn (ví dụ: 'Hạnh khẽ siết cổ áo vest...') để tăng kịch tính."
+        "3. Giữ chính xác mọi con số trong hồ sơ (7 năm, 12 phút 08 giây, 0907 334 417, 1,8 tỷ, 09:00 ngày 14/04, 19cm, K8, H5, MT-0304).\n"
+        "4. Mở đầu bằng một cử chỉ ngắn giàu không khí điện ảnh kinh dị/bi kịch (ví dụ: 'Đèn phòng thẩm vấn chợt chớp tắt, Hạnh siết chặt hai tay trắng bệch...')."
     )
 
 

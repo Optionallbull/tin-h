@@ -1995,3 +1995,66 @@ body.micro-shake {
   .sound-vol { display: none; }
   .polygraph-strip { display: none; }
 }
+
+/* ==========================================================================
+   HORROR-THRILLER & JUMPSCARE LAYER (OVERLAY, SHAKE, BLACKOUT, HAUNTED TEXT)
+   ========================================================================== */
+.btn-chip-horror {
+  border-color: rgba(212, 59, 50, 0.55) !important;
+  color: #ffb8b2 !important;
+  background: rgba(212, 59, 50, 0.14) !important;
+}
+.btn-chip-horror.is-off {
+  border-color: var(--line) !important;
+  color: var(--muted) !important;
+  background: transparent !important;
+}
+
+.jumpscare-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  background: #000;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.jumpscare-overlay[hidden] { display: none; }
+.jumpscare-canvas {
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  display: block;
+}
+
+body.horror-shake {
+  animation: horrorShake 0.12s linear infinite;
+}
+@keyframes horrorShake {
+  0% { transform: translate(0, 0) scale(1.01); }
+  20% { transform: translate(-9px, 6px) scale(1.02); }
+  40% { transform: translate(10px, -7px) scale(1.01); }
+  60% { transform: translate(-8px, -6px) scale(1.03); }
+  80% { transform: translate(9px, 8px) scale(1.01); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+body.lights-flicker {
+  animation: lightsFlicker 0.96s steps(2, end);
+}
+@keyframes lightsFlicker {
+  0%, 100% { filter: brightness(1); }
+  14%, 38%, 70% { filter: brightness(0.18) contrast(1.4); }
+  22%, 52%, 84% { filter: brightness(0.95); }
+}
+
+.hero-copy h1.is-haunted {
+  color: #ff443a;
+  text-shadow: 2px 0 0 rgba(73, 197, 182, 0.7), -3px 0 18px rgba(255, 45, 35, 0.85);
+  letter-spacing: 0.04em;
+}
+.vm-caption.is-haunted {
+  border-left-color: #e5473d;
+  color: #ff9c95;
+  background: rgba(55, 6, 6, 0.75);
+}

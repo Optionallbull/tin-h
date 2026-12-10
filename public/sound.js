@@ -155,6 +155,10 @@
     hbTimer = setInterval(playHeartbeatPulse, intervalMs);
   }
 
+  var droneOsc1 = null;
+  var droneOsc2 = null;
+  var droneGain = null;
+
   function startRain() {
     withAudio(function (ac) {
       if (rainNode) return;
@@ -176,6 +180,29 @@
       src.start();
       rainNode = src;
       rainGain = gain;
+
+      // Lớp nền kinh dị quãng 2 thứ (55Hz + 58.3Hz) cực trầm, tạo cảm giác lạnh gáy
+      var o1 = ac.createOscillator();
+      var o2 = ac.createOscillator();
+      var lp = ac.createBiquadFilter();
+      var dg = ac.createGain();
+      o1.type = 'sawtooth';
+      o2.type = 'triangle';
+      o1.frequency.value = 55;
+      o2.frequency.value = 58.27;
+      lp.type = 'lowpass';
+      lp.frequency.value = 145;
+      dg.gain.value = 0.032;
+      o1.connect(lp);
+      o2.connect(lp);
+      lp.connect(dg);
+      dg.connect(masterGain);
+      o1.start();
+      o2.start();
+      droneOsc1 = o1;
+      droneOsc2 = o2;
+      droneGain = dg;
+
       scheduleThunder();
       restartHeartbeat();
     });
@@ -193,6 +220,12 @@
       rainGain.disconnect();
       rainGain = null;
     }
+    [droneOsc1, droneOsc2].forEach(function (o) {
+      if (o) { try { o.stop(); } catch (e) {} o.disconnect(); }
+    });
+    droneOsc1 = null;
+    droneOsc2 = null;
+    if (droneGain) { droneGain.disconnect(); droneGain = null; }
   }
 
   function tone(freq, dur, type, vol, slideTo) {
@@ -364,6 +397,88 @@
     victory: function () {
       [440, 554.37, 659.25, 880].forEach(function (f, idx) {
         setTimeout(function () { tone(f, 0.45, 'triangle', 0.2); }, idx * 115);
+      });
+    },
+    glassKnocks: function () {
+      // 3 tiếng gõ kính rỗng lạnh sống lưng (mô-típ của bé Thiên An)
+      [0, 320, 650].forEach(function (delay, idx) {
+        setTimeout(function () {
+          tone(340 - idx * 12, 0.09, 'triangle', 0.28, 120);
+          noiseBurst(0.055, 'bandpass', 1750, 680, 0.22);
+        }, delay);
+      });
+    },
+    whisperStatic: function () {
+      // Nhiễu radio lạnh gáy khi hộp thư thoại bị giọng thì thầm chen ngang
+      noiseBurst(0.75, 'bandpass', 2600, 520, 0.26);
+      tone(622.25, 0.65, 'sawtooth', 0.08, 415);
+      tone(659.25, 0.65, 'sine', 0.07, 392);
+    },
+    jumpscare: function (variant) {
+      withAudio(function (ac) {
+        var now = ac.currentTime;
+        // 1. Cú giáng sub-bass làm rung lồng ngực
+        var sub = ac.createOscillator();
+        var subG = ac.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(125, now);
+        sub.frequency.exponentialRampToValueAtTime(26, now + 0.65);
+        subG.gain.setValueAtTime(0.68, now);
+        subG.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+        sub.connect(subG);
+        subG.connect(masterGain);
+        sub.start(now);
+        sub.stop(now + 0.74);
+
+        // 2. Hợp âm kim loại nghịch tai (quãng 2 thứ & quãng 4 tăng) ré lên đột ngột
+        var freqs = variant === 'glitch'
+          ? [587, 622, 1174, 1244]
+          : (variant === 'mirror' ? [466, 493, 932, 1480] : [523, 554, 1046, 1568]);
+        freqs.forEach(function (f, idx) {
+          var osc = ac.createOscillator();
+          var g = ac.createGain();
+          osc.type = idx % 2 === 0 ? 'sawtooth' : 'square';
+          osc.frequency.setValueAtTime(f, now);
+          osc.frequency.exponentialRampToValueAtTime(f * (variant === 'glitch' ? 0.42 : 0.68), now + 0.58);
+          g.gain.setValueAtTime(0.24, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+          osc.connect(g);
+          g.connect(masterGain);
+          osc.start(now);
+          osc.stop(now + 0.65);
+        });
+
+        // 3. Tiếng nổ nhiễu trắng xé màn hình (static scream slam)
+        var nSrc = ac.createBufferSource();
+        nSrc.buffer = makeNoiseBuffer(ac, 0.68, false);
+        var bp = ac.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(3400, now);
+        bp.frequency.exponentialRampToValueAtTime(420, now + 0.6);
+        bp.Q.value = 1.6;
+        var nG = ac.createGain();
+        nG.gain.setValueAtTime(0.45, now);
+        nG.gain.exponentialRampToValueAtTime(0.001, now + 0.64);
+        nSrc.connect(bp);
+        bp.connect(nG);
+        nG.connect(masterGain);
+        nSrc.start(now);
+        nSrc.stop(now + 0.66);
+
+        // 4. Tiếng máy đo nhịp tim kéo ngang (ECG flatline) cho cú jumpscare phòng thẩm vấn
+        if (variant === 'mirror') {
+          var fl = ac.createOscillator();
+          var flG = ac.createGain();
+          fl.type = 'sine';
+          fl.frequency.setValueAtTime(1046.5, now + 0.22);
+          flG.gain.setValueAtTime(0.001, now + 0.22);
+          flG.gain.linearRampToValueAtTime(0.2, now + 0.28);
+          flG.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+          fl.connect(flG);
+          flG.connect(masterGain);
+          fl.start(now + 0.22);
+          fl.stop(now + 1.18);
+        }
       });
     },
   };
