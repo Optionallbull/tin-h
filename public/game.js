@@ -60,11 +60,11 @@
   }
 
   var INITIAL_SORT_LOGS = [
-    { id: 'L5', time: '21:46', mins: 1306, label: 'CAM-04 · Xe Quốc Anh còn đậu đầu ngõ' },
-    { id: 'L1', time: '14:04', mins: 844, label: 'CAM-02 · Bà Lan vào phòng tầng 2 (12p08s)' },
-    { id: 'L3', time: '20:17', mins: 1217, label: 'SIMULACRA · Tin nhắn tống tiền bé Nhi' },
-    { id: 'L2', time: '18:20', mins: 1100, label: 'VOICEMAIL · Luật sư hẹn 09:00 ngày 14/04' },
-    { id: 'L4', time: '21:15', mins: 1275, label: 'AUDIO · Loa 820Hz & lời gọi bé An' },
+    { id: 'L5', time: '21:46', mins: 1306, label: 'CAM-04 · Xe 51G-448.12 dừng tắt đèn đầu ngõ' },
+    { id: 'L1', time: '14:04', mins: 844, label: 'CAM-02 · Cửa phòng tầng 2 mở trong 12 phút 08 giây' },
+    { id: 'L3', time: '20:17', mins: 1217, label: 'DỮ LIỆU XÓA TẠM · Đoạn tin nhắn vỡ từ số lạ' },
+    { id: 'L2', time: '18:20', mins: 1100, label: 'NHẬT KÝ GỌI · Hộp thư thoại từ Luật sư Trần Minh' },
+    { id: 'L4', time: '21:15', mins: 1275, label: 'BĂNG GHI ÂM · Tín hiệu nhiễu phát ra từ tầng 2' },
   ];
 
   var state = {
@@ -733,6 +733,9 @@
           fb.className = 'py-output err';
           fb.textContent = '✕ ' + res.message;
         }
+        if (window.NoirFX && window.NoirFX.triggerWrongAnswerScare) {
+          window.NoirFX.triggerWrongAnswerScare('Mật mã Caesar');
+        }
       }
     } catch (err) {
       sfx('compileErr');
@@ -999,6 +1002,9 @@
         sfx('compileErr');
         fb.className = 'feedback-bar err';
         fb.textContent = '✕ ' + res.message;
+        if (window.NoirFX && window.NoirFX.triggerWrongAnswerScare) {
+          window.NoirFX.triggerWrongAnswerScare('Đối chiếu Camera');
+        }
       }
     } catch (err) {
       fb.className = 'feedback-bar err';
@@ -1156,6 +1162,7 @@
         sfx('compileErr');
         out.className = 'py-output err';
         out.innerHTML = '<strong>✕ Lỗi biên dịch Python (ast.parse):</strong><br><code>' + esc(res.syntax_error || res.message) + '</code>';
+        if (window.NoirFX && window.NoirFX.triggerWrongAnswerScare) window.NoirFX.triggerWrongAnswerScare('Lỗi cú pháp Python');
         return;
       }
       sfx(res.solved ? 'compileOk' : 'compileErr');
@@ -1175,6 +1182,8 @@
         } else {
           toast('Đã mở khóa PY1 & TL-04, TL-06', '9 lệnh rút ruột 1,8 tỷ sang Công ty Gia Hưng đã được giải mật!', 'teal');
         }
+      } else if (window.NoirFX && window.NoirFX.triggerWrongAnswerScare) {
+        setTimeout(function () { window.NoirFX.triggerWrongAnswerScare('Sai bộ lọc sao kê'); }, 450);
       }
     } catch (err) {
       sfx('compileErr');
@@ -1215,6 +1224,8 @@
             window.NoirFX.triggerJumpscare('lock', 'KHÓA CHẶT CỬA HẦM LẠI!', { force: true });
           }, 320);
         }
+      } else if (window.NoirFX && window.NoirFX.triggerWrongAnswerScare) {
+        window.NoirFX.triggerWrongAnswerScare('Sai biểu thức giải mã');
       }
     } catch (err) {
       sfx('compileErr');
@@ -1293,6 +1304,7 @@
       } else {
         sfx('compileErr');
         if (out) { out.className = 'py-output err'; out.textContent = '✕ ' + res.message; }
+        if (window.NoirFX && window.NoirFX.triggerWrongAnswerScare) window.NoirFX.triggerWrongAnswerScare('Sai thứ tự mốc giờ');
       }
     } catch (err) {
       if (out) { out.className = 'py-output err'; out.textContent = err.message; }
@@ -1521,12 +1533,12 @@
       var waveCv = $('#voicemailWave');
       var vmCap = $('#vmCaption');
       var vmBtn = $('#vmPlayBtn');
-      // Mốc phụ đề khớp chính xác độ dài các đoạn trong /audio/voicemail_minh.mp3 (18.62s)
+      // Mốc phụ đề khớp chính xác độ dài các đoạn trong /audio/voicemail_minh.mp3 (20.04s)
       var vmLines = [
         { at: 0.0, text: '[00:01] “Anh Phúc ơi, giữ bình tĩnh tối nay nhé...”' },
-        { at: 0.14, text: '[00:03] “Đúng 09:00 sáng ngày 14 tháng 04 (14/04) — tròn 7 năm ngày của bé An — anh qua Công chứng Tân An...”' },
-        { at: 0.50, haunted: true, text: '[00:09] [NHIỄU SÓNG] Cốc... Cốc... Cốc... “Ông ơi... lạnh quá... mở cửa hầm ra đi ông...”' },
-        { at: 0.76, text: '[00:14] “...ký di chúc Quỹ Thiên An và nộp bức tranh sáp đỏ cho công an nhé anh!”' },
+        { at: 0.13, text: '[00:03] “Đúng 09:00 sáng ngày 14 tháng 04 (14/04) — tròn 7 năm ngày của bé An — anh qua Công chứng Tân An...”' },
+        { at: 0.45, haunted: true, text: '[00:09] [NHIỄU SÓNG] Cốc... Cốc... Cốc... “Ông ơi... cứu con... lạnh quá... mở cửa hầm ra đi ông!”' },
+        { at: 0.78, text: '[00:15] “...ký di chúc Quỹ Thiên An và nộp bức tranh sáp đỏ cho công an nhé anh!”' },
       ];
       var vmHauntedFired = false;
       function updateVmUI() {
@@ -1541,9 +1553,9 @@
           if (cur.haunted && !vmHauntedFired) {
             vmHauntedFired = true;
             if (window.NoirFX && window.NoirFX.triggerJumpscare) {
-              window.NoirFX.triggerJumpscare('knock', 'ÔNG ƠI... LẠNH QUÁ... MỞ CỬA HẦM RA!', { silentClip: true, force: true });
+              window.NoirFX.triggerJumpscare('knock', 'ÔNG ƠI... CỨU CON... MỞ CỬA HẦM RA!', { silentClip: true, force: true });
             }
-          } else if (!cur.haunted && vmState.progress < 0.45) {
+          } else if (!cur.haunted && vmState.progress < 0.42) {
             vmHauntedFired = false;
           }
         }
@@ -1684,7 +1696,7 @@
           '<div id="tunerStatus" class="pin-status">' +
             (state.progress.audioTuned
               ? '✓ Đã giải mã băng ghi âm 21:15 (820Hz · 75%) — Bằng chứng A1 đã lưu!'
-              : 'Kéo tần số về dải giọng nói (~800–850Hz) & khử nhiễu (~70–80%) tới khi sóng chuyển xanh ngọc (' + curClarity + '%).') +
+              : 'Bấm "▶ Nghe lọc trực tiếp", kéo Tần số lên dải trung giọng nói & điều chỉnh Khử nhiễu tới khi nghe rõ giọng ông Phúc và sóng chuyển xanh ngọc (Độ rõ hiện tại: ' + curClarity + '%).') +
           '</div>' +
           transcriptHtml +
         '</div>';
@@ -1810,6 +1822,7 @@
       } else {
         sfx('glitch');
         if (st) st.textContent = '✕ ' + res.message;
+        if (window.NoirFX && window.NoirFX.triggerWrongAnswerScare) window.NoirFX.triggerWrongAnswerScare('Sai tần số băng');
       }
     } catch (err) {
       sfx('glitch');
@@ -1844,9 +1857,10 @@
             window.NoirFX.triggerJumpscare('lock', 'KHÓA CHẶT CỬA HẦM LẠI!', { force: true });
           }, 260);
         }
-      } else if (st) {
+      } else {
         sfx('glitch');
-        st.textContent = res.message;
+        if (st) st.textContent = res.message;
+        if (window.NoirFX && window.NoirFX.triggerWrongAnswerScare) window.NoirFX.triggerWrongAnswerScare('Sai thứ tự tin nhắn');
       }
     } catch (err) {
       sfx('glitch');
@@ -1904,7 +1918,7 @@
         var disp = $('#pinDisplay');
         if (disp) disp.textContent = '• • • •';
         if (window.NoirFX && window.NoirFX.triggerJumpscare) {
-          window.NoirFX.triggerJumpscare('mirror', 'ĐỪNG NHÌN SAU LƯNG...', { force: true });
+          window.NoirFX.triggerJumpscare('rush', 'SAI MÃ PIN!! CÔ TA ĐANG CHẠY TỚI!!', { force: true });
         }
       }
     } catch (err) {
@@ -1997,11 +2011,15 @@
           state.progress.links.push(res.link);
           persistProgress();
           if (state.progress.links.length >= 3) {
-            sfx('doorCreak');
+            if (window.NoirFX && window.NoirFX.triggerBoardSolvedAnimation) {
+              window.NoirFX.triggerBoardSolvedAnimation();
+            } else {
+              sfx('doorCreak');
+            }
             if ((state.progress.cellarSpots || []).length >= 3) {
               toast('✓ Hoàn tất Tab 04 — Đã mở Phòng Thẩm Vấn!', 'Vào Tab 05 đối chất 4 con người trong căn nhà và khép lại Hồ sơ 01!', 'teal');
             } else {
-              toast('✓ Đủ 3/3 Dây Đỏ — Đã phá khóa Hầm Kho Tầng Trệt!', 'Cuộn xuống bên dưới, chiếu đèn pin tìm đủ 3 dấu vết của bé Thiên An!', 'crimson');
+              toast('✓ Đủ 3/3 Dây Đỏ — Đã phá khóa Hầm Kho Tầng Trệt!', 'Cửa hầm vừa mở — chiếu đèn pin tìm đủ 3 dấu vết của bé Thiên An!', 'crimson');
             }
           } else {
             toast('Đã nối dây đỏ: ' + res.link.pair.join(' ↔ '), res.link.title, 'crimson');
@@ -2013,6 +2031,9 @@
         sfx('compileErr');
         fb.className = 'feedback-inline err';
         fb.textContent = '✕ ' + res.message;
+        if (window.NoirFX && window.NoirFX.triggerWrongAnswerScare) {
+          window.NoirFX.triggerWrongAnswerScare('Nối sai cặp dây đỏ');
+        }
       }
     } catch (err) {
       sfx('compileErr');
@@ -2097,11 +2118,16 @@
           persistProgress();
           sfx(spotId === 'CL3' ? 'playMusicBox' : 'shutter', true);
           toast('Đã soi thấy ' + (res.spot ? res.spot.code : spotId), res.spot ? res.spot.title : 'Vật chứng hầm kho đã lưu.', 'crimson');
+          if (spotId === 'CL3' && window.NoirFX && window.NoirFX.triggerJumpscare) {
+            setTimeout(function () {
+              window.NoirFX.triggerJumpscare('bang', 'RẦM!! CỬA HẦM VỪA ĐÓNG SẦM LẠI!!', { force: true });
+            }, 420);
+          }
           if (state.progress.cellarSpots.length >= 3) {
             setTimeout(function () {
               sfx('doorCreak');
               toast('✓ Đã mở Phòng Thẩm Vấn AI (Tab 05)!', 'Bạn đã tìm thấy toàn bộ sự thật dưới hầm kho — hãy bước vào đối chất!', 'teal');
-            }, 650);
+            }, 1550);
           }
         }
         renderCellar();
@@ -2572,6 +2598,9 @@
         sfx('compileErr');
         resBox.className = 'verdict-result err';
         resBox.textContent = res.message;
+        if (window.NoirFX && window.NoirFX.triggerWrongAnswerScare) {
+          window.NoirFX.triggerWrongAnswerScare('Kết luận sai hung thủ', true);
+        }
       }
     } catch (err) {
       sfx('compileErr');
@@ -2804,8 +2833,8 @@
         var sModal = $('#settingsModal');
         if (sModal && sModal.open) sModal.close();
         var demos = [
-          { v: 'lock', c: 'KHÓA CHẶT CỬA HẦM LẠI!' },
-          { v: 'knock', c: 'MỞ CỬA HẦM RA ĐI ÔNG...' },
+          { v: 'rush', c: 'CÔ TA ĐANG CHẠY TỚI ĐẬP CỬA!!' },
+          { v: 'bang', c: 'KHÓA CHẶT CỬA HẦM LẠI!' },
           { v: 'mirror', c: 'ĐỪNG NHÌN SAU LƯNG...' },
         ];
         var d = demos[testJsIdx % demos.length];

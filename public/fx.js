@@ -419,6 +419,16 @@
   var scareActive = false;
   var lastScareAt = 0;
   var popupCloseTimer = null;
+  var rushImpactTimer = null;
+  var wrongScareCount = 0;
+
+  // Tải trước 3 ảnh kinh dị để bung popup trong 0ms không bị trễ
+  if (typeof Image !== 'undefined') {
+    ['/img/scare_woman_rush.jpg', '/img/scare_door_hands.jpg', '/img/scare_corridor.jpg'].forEach(function (u) {
+      var im = new Image();
+      im.src = u;
+    });
+  }
 
   try {
     if (localStorage.getItem(JS_KEY) === '0') jumpscareEnabled = false;
@@ -427,15 +437,23 @@
   function closeHorrorPopup() {
     var popup = $('#horrorPopup');
     if (popup) {
-      popup.classList.remove('is-open', 'mode-lock', 'mode-knock', 'mode-mirror');
+      popup.classList.remove('is-open', 'mode-lock', 'mode-knock', 'mode-mirror', 'mode-rush', 'is-rush-hit');
       popup.hidden = true;
     }
-    document.body.classList.remove('horror-shake', 'lights-flicker');
+    document.body.classList.remove('horror-shake', 'horror-shake-hard', 'lights-flicker');
     scareActive = false;
-    if (popupCloseTimer) {
-      clearTimeout(popupCloseTimer);
-      popupCloseTimer = null;
-    }
+    if (popupCloseTimer) { clearTimeout(popupCloseTimer); popupCloseTimer = null; }
+    if (rushImpactTimer) { clearTimeout(rushImpactTimer); rushImpactTimer = null; }
+  }
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && scareActive) closeHorrorPopup();
+  });
+
+  function setPopupImage(src) {
+    $$('#horrorPopup .hp-img').forEach(function (im) {
+      if (im.getAttribute('src') !== src) im.setAttribute('src', src);
+    });
   }
 
   function fireHorrorPopup(variant, caption, opts) {
@@ -446,53 +464,86 @@
     scareActive = true;
     lastScareAt = Date.now();
 
-    var mode = variant === 'lock' ? 'lock' : (variant === 'mirror' ? 'mirror' : 'knock');
+    var v = variant || 'rush';
+    var mode = 'knock';
+    var imgSrc = '/img/scare_door_hands.jpg';
+    var recText = '● CAM-02 HÀNH LANG · NHIỄU SÓNG';
+    var badgeText = '⚠ PHÁT HIỆN BÓNG NGƯỜI';
+    var defaultCap = 'MỞ CỬA HẦM RA ĐI ÔNG...';
+    var duration = 1100;
+
+    if (v === 'rush' || v === 'punish') {
+      mode = 'rush';
+      imgSrc = '/img/scare_woman_rush.jpg';
+      recText = '● CAM-02 HÀNH LANG · CHẠY LAO TỚI';
+      badgeText = '⚠ ĐANG ĐẬP CỬA!!';
+      defaultCap = 'MỞ CỬA RA!! KHÔNG!! MỞ RA!!';
+      duration = v === 'rush' ? 2100 : 1450;
+    } else if (v === 'lock' || v === 'bang') {
+      mode = 'lock';
+      imgSrc = '/img/scare_door_hands.jpg';
+      recText = '● HẦM KHO TẦNG TRỆT · 03:14:07';
+      badgeText = '🔒 ĐẬP CỬA & KHÓA HẦM';
+      defaultCap = 'KHÓA CHẶT CỬA HẦM LẠI!';
+      duration = 1400;
+    } else if (v === 'mirror') {
+      mode = 'mirror';
+      imgSrc = '/img/scare_corridor.jpg';
+      recText = '● PHÒNG THẨM VẤN · KÍNH RẠN';
+      badgeText = '✕ VỠ KÍNH';
+      defaultCap = 'ĐỪNG NHÌN SAU LƯNG...';
+      duration = 1150;
+    }
+
+    setPopupImage(imgSrc);
     var recEl = $('#hpRecLabel');
     var badgeEl = $('#hpBadge');
     var capEl = $('#hpCaption');
+    if (recEl) recEl.textContent = recText;
+    if (badgeEl) badgeEl.textContent = badgeText;
+    if (capEl) capEl.textContent = caption || defaultCap;
 
-    if (recEl) {
-      recEl.textContent = mode === 'lock'
-        ? '● CẢNH BÁO TẦNG HẦM · 03:14:07'
-        : (mode === 'mirror' ? '● PHÒNG THẨM VẤN · KÍNH RẠN' : '● CAM-02 HÀNH LANG · NHIỄU SÓNG');
-    }
-    if (badgeEl) {
-      badgeEl.textContent = mode === 'lock'
-        ? '🔒 ĐÃ KHÓA CHẶT CỬA'
-        : (mode === 'mirror' ? '✕ VỠ KÍNH' : '⚠ PHÁT HIỆN BÓNG NGƯỜI');
-    }
-    if (capEl) {
-      capEl.textContent = caption || (mode === 'lock' ? 'KHÓA CHẶT CỬA HẦM LẠI!' : 'MỞ CỬA RA ĐI ÔNG...');
+    // Kỹ thuật Dead-Silence Drop: ngắt tiếng mưa trước khi bùng nổ
+    if (window.NoirSound && window.NoirSound.cutAmbientFor) {
+      window.NoirSound.cutAmbientFor(duration + 350);
     }
 
     popup.hidden = false;
-    // Buộc reflow để CSS keyframes chạy lại sắc nét mỗi lần kích hoạt
     void popup.offsetWidth;
     popup.classList.add('is-open', 'mode-' + mode);
-    document.body.classList.add('horror-shake');
-
-    // Cho phép bấm tắt tức thì nếu muốn
+    document.body.classList.add(mode === 'rush' ? 'horror-shake-hard' : 'horror-shake');
     popup.onclick = closeHorrorPopup;
 
     if (!opts.silentClip) {
       if (window.NoirSound && window.NoirSound.playScareClip) {
-        window.NoirSound.playScareClip(variant || mode);
+        window.NoirSound.playScareClip(v);
       } else if (window.NoirSound && window.NoirSound.jumpscare) {
-        window.NoirSound.jumpscare(variant || 'door');
+        window.NoirSound.jumpscare(v);
       }
     } else if (window.NoirSound && window.NoirSound.subliminalThud) {
-      // Cú rung sub-bass ngắn đồng bộ với giọng bé An đang phát trong Hộp thư thoại
       window.NoirSound.subliminalThud();
     }
 
-    var duration = mode === 'lock' ? 1120 : (mode === 'mirror' ? 980 : 940);
+    // Với 'rush' (tiếng chạy 0->1.25s rồi đập cửa 4 phát RẦM!), kích cú giật impact đúng khoảnh khắc đập cửa!
+    if (v === 'rush') {
+      rushImpactTimer = setTimeout(function () {
+        if (!scareActive) return;
+        popup.classList.add('is-rush-hit');
+      }, 1150);
+    } else if (v === 'punish') {
+      rushImpactTimer = setTimeout(function () {
+        if (!scareActive) return;
+        popup.classList.add('is-rush-hit');
+      }, 280);
+    }
+
     popupCloseTimer = setTimeout(closeHorrorPopup, duration);
   }
 
   function triggerJumpscare(variant, caption, opts) {
     opts = opts || {};
     var now = Date.now();
-    if (!opts.force && now - lastScareAt < 1800) return false;
+    if (!opts.force && now - lastScareAt < 1500) return false;
 
     if (!jumpscareEnabled || reducedMotion) {
       if (caption) showToast('⚠ Tín hiệu rợn người', caption, 'crimson');
@@ -502,16 +553,75 @@
     if (scareActive && !opts.force) return false;
 
     if (opts.knocksFirst) {
+      if (window.NoirSound && window.NoirSound.cutAmbientFor) window.NoirSound.cutAmbientFor(1800);
       if (window.NoirSound && window.NoirSound.glassKnocks) window.NoirSound.glassKnocks();
       document.body.classList.add('lights-flicker');
       setTimeout(function () {
         document.body.classList.remove('lights-flicker');
         fireHorrorPopup(variant, caption, opts);
-      }, 880);
+      }, 820);
     } else {
       fireHorrorPopup(variant, caption, opts);
     }
     return true;
+  }
+
+  function triggerWrongAnswerScare(contextLabel, severe) {
+    // Cơ chế trừng phạt khi làm sai câu đố: xoay vòng 4 kiểu kinh dị để người chơi không bao giờ quen mặt!
+    wrongScareCount++;
+    if (!jumpscareEnabled || reducedMotion) {
+      if (window.NoirSound && window.NoirSound.glassKnocks) window.NoirSound.glassKnocks();
+      return false;
+    }
+    var rotation = [
+      { v: 'punish', cap: 'SAI RỒI!! CÓ TIẾNG CHẠY SAU LƯNG!!' },
+      { v: 'rush', cap: 'CÔ TA ĐANG CHẠY TỚI ĐẬP CỬA!!' },
+      { v: 'bang', cap: 'RẦM!! ĐỪNG LÀM SAI NỮA — MỞ CỬA RA!!' },
+      { v: 'mirror', cap: 'SAI RỒI... ĐỪNG NHÌN VÀO GƯƠNG...' },
+    ];
+    var pick = severe
+      ? (wrongScareCount % 2 === 1 ? rotation[1] : rotation[2])
+      : rotation[(wrongScareCount - 1) % rotation.length];
+    var finalCap = contextLabel ? (pick.cap + ' (' + contextLabel + ')') : pick.cap;
+    return triggerJumpscare(pick.v, finalCap, { force: !!severe });
+  }
+
+  function triggerBoardSolvedAnimation() {
+    var stage = $('.cork-stage');
+    if (stage) {
+      stage.classList.remove('is-solved-surge');
+      void stage.offsetWidth;
+      stage.classList.add('is-solved-surge');
+
+      var oldSeal = $('.board-solved-fx', stage);
+      if (oldSeal) oldSeal.remove();
+      var fx = document.createElement('div');
+      fx.className = 'board-solved-fx';
+      fx.innerHTML =
+        '<div class="bsfx-ring"></div>' +
+        '<div class="bsfx-card">' +
+          '<span class="bsfx-kicker">PYTHON FROZENSET · 3/3 MÂU THUẪN KHỚP</span>' +
+          '<strong>🔓 ĐÃ PHÁ KHÓA HẦM KHO TẦNG TRỆT</strong>' +
+          '<span>Bản lề cửa hầm đang mở — kéo xuống soi đèn pin ngay!</span>' +
+        '</div>';
+      stage.appendChild(fx);
+      setTimeout(function () {
+        if (fx.parentNode) fx.parentNode.removeChild(fx);
+      }, 2200);
+    }
+
+    if (window.NoirSound && window.NoirSound.playBoardSolvedChord) {
+      window.NoirSound.playBoardSolvedChord();
+    }
+    setTimeout(function () {
+      if (window.NoirSound && window.NoirSound.doorCreak) window.NoirSound.doorCreak();
+      var cellar = $('#cellarSection');
+      if (cellar) {
+        cellar.classList.add('is-just-unlocked');
+        if (cellar.scrollIntoView) cellar.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(function () { cellar.classList.remove('is-just-unlocked'); }, 2200);
+      }
+    }, 1050);
   }
 
   function triggerSubliminalFlash(caption) {
@@ -559,12 +669,16 @@
       }, 17000);
     }
 
-    // Tiếng 3 nhịp gõ kính & bước chân ướt 3D Stereo (trái → phải) bất chợt khi đọc hồ sơ đêm
+    // Tâm lý "False Calm": đang yên lặng đọc hồ sơ bỗng mất điện + bước chân chạy hoặc 1 khung hình lướt qua 140ms
     var eerieBeat = 0;
     setInterval(function () {
       if (!jumpscareEnabled || scareActive || document.hidden) return;
       if ($('#introCurtain')) return;
       eerieBeat++;
+      if (eerieBeat % 3 === 0) {
+        triggerSubliminalFlash('CÔ TA ĐANG ĐỨNG SAU CỬA...');
+        return;
+      }
       if (window.NoirSound) {
         if (eerieBeat % 2 === 1 && window.NoirSound.glassKnocks) {
           window.NoirSound.glassKnocks();
@@ -574,7 +688,7 @@
       }
       document.body.classList.add('lights-flicker');
       setTimeout(function () { document.body.classList.remove('lights-flicker'); }, 900);
-    }, 56000);
+    }, 48000);
   }
 
   function triggerObjectionFlash(label) {
@@ -617,6 +731,8 @@
       return jumpscareEnabled;
     },
     triggerJumpscare: triggerJumpscare,
+    triggerWrongAnswerScare: triggerWrongAnswerScare,
+    triggerBoardSolvedAnimation: triggerBoardSolvedAnimation,
     triggerSubliminalFlash: triggerSubliminalFlash,
     triggerObjectionFlash: triggerObjectionFlash,
   };

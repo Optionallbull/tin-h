@@ -434,12 +434,12 @@ UNLOCKED_NOTE_P1 = {
 
 # 3 mối nối Dây Đỏ cốt lõi (kiểm tra bằng frozenset trong Python)
 BOARD_PINS = [
-    {"id": "S1", "label": "TL-01 · Pháp y K8", "sub": "Viên K8 + loa gõ kính + dấu chân 19cm", "x": 16, "y": 24},
-    {"id": "S2", "label": "TL-02 · Hóa đơn K8", "sub": "Công ty Gia Hưng (Hạnh) mua vỉ K8", "x": 50, "y": 17},
-    {"id": "S3", "label": "TL-03 · Camera", "sub": "Lan 12p08s khóc · Xe Anh đậu ngõ 21:46", "x": 84, "y": 24},
-    {"id": "S5", "label": "TL-05 · Lời khai", "sub": "Lan chối 2-3p · Hạnh dùng 0907 334 417", "x": 82, "y": 76},
-    {"id": "S4", "label": "TL-04 · Di chúc", "sub": "Quỹ Thiên An · 1,8 tỷ & tranh sáp đỏ", "x": 18, "y": 76},
-    {"id": "S6", "label": "TL-06 · Email 02/04", "sub": "Hạnh mở trộm email & ảnh tranh lúc 14:10", "x": 50, "y": 82},
+    {"id": "S1", "label": "TL-01 · Pháp y tầng 2", "sub": "Viên K8 + loa gõ kính + vết chân 19cm", "x": 16, "y": 24},
+    {"id": "S2", "label": "TL-02 · Hóa đơn MT-0304", "sub": "Toa H5 gốc vs đơn mua thuốc K8", "x": 50, "y": 17},
+    {"id": "S3", "label": "TL-03 · Camera 13/04", "sub": "Hành lang 14:04 (12p08s) · Ngõ 21:46", "x": 84, "y": 24},
+    {"id": "S5", "label": "TL-05 · Biên bản lời khai", "sub": "Khai 2–3p, đã về Q.7 · SĐT 0907 334 417", "x": 82, "y": 76},
+    {"id": "S4", "label": "TL-04 · Di chúc & Sao kê", "sub": "Quỹ Thiên An 14/04 · 1,8 tỷ chuyển khống", "x": 18, "y": 76},
+    {"id": "S6", "label": "TL-06 · Nhật ký Email", "sub": "Mở trộm thư Luật sư 14:10 ngày 02/04", "x": 50, "y": 82},
 ]
 
 RED_STRING_RULES = [
@@ -685,25 +685,25 @@ FALLBACK_REPLY = {
 
 VERDICT_OPTIONS = {
     "executors": [
-        {"id": "lan", "label": "Trương Thị Lan (Người giúp việc · bị khống chế vì bé Nhi)"},
-        {"id": "quoc_anh", "label": "Hồ Quốc Anh (Con trai thứ)"},
-        {"id": "hanh", "label": "Nguyễn Thị Hạnh (Vợ Quốc Anh · Giám đốc Gia Hưng)"},
-        {"id": "mai", "label": "Hồ Thị Mai (Con gái thứ hai)"},
+        {"id": "quoc_anh", "label": "Hồ Quốc Anh (Con trai thứ · 42 tuổi)"},
+        {"id": "mai", "label": "Hồ Thị Mai (Con gái thứ hai · 39 tuổi)"},
+        {"id": "lan", "label": "Trương Thị Lan (Người giúp việc · 51 tuổi)"},
+        {"id": "hanh", "label": "Nguyễn Thị Hạnh (Con dâu · Giám đốc Gia Hưng · 40 tuổi)"},
     ],
     "masterminds": [
-        {"id": "hanh", "label": "Nguyễn Thị Hạnh (Chủ mưu · Kẻ khóa hầm kho 7 năm trước)"},
-        {"id": "quoc_anh", "label": "Hồ Quốc Anh (Con trai thứ)"},
-        {"id": "lan", "label": "Trương Thị Lan (Người giúp việc)"},
-        {"id": "mai", "label": "Hồ Thị Mai (Con gái thứ hai)"},
+        {"id": "quoc_anh", "label": "Hồ Quốc Anh (Con trai thứ · 42 tuổi)"},
+        {"id": "lan", "label": "Trương Thị Lan (Người giúp việc · 51 tuổi)"},
+        {"id": "mai", "label": "Hồ Thị Mai (Con gái thứ hai · 39 tuổi)"},
+        {"id": "hanh", "label": "Nguyễn Thị Hạnh (Con dâu · Giám đốc Gia Hưng · 40 tuổi)"},
     ],
     "proofs": [
-        {"id": "S1", "label": "TL-01 · Pháp y K8, loa gõ kính giả ma & dấu chân 19cm"},
-        {"id": "S2", "label": "TL-02 · Hóa đơn MT-0304 Công ty Gia Hưng mua vỉ K8"},
-        {"id": "S3", "label": "TL-03 · Camera hành lang 12p08s & xe đầu ngõ 21:46"},
-        {"id": "S4", "label": "TL-04 · Di chúc Quỹ Thiên An, 1,8 tỷ & tranh sáp đỏ"},
-        {"id": "S5", "label": "TL-05 · SĐT 0907 334 417 của Hạnh khống chế bà Lan"},
-        {"id": "S6", "label": "TL-06 · Hạnh mở trộm email & ảnh tranh lúc 14:10 ngày 02/04"},
-        {"id": "P1", "label": "DT-01 · Tin nhắn giải mã ngày 02/04 thú nhận bí mật hầm kho"},
+        {"id": "S1", "label": "TL-01 · Biên bản khám nghiệm phòng tầng 2 & dấu chân 19cm"},
+        {"id": "S2", "label": "TL-02 · Toa tim mạch H5 & Hóa đơn nhà thuốc MT-0304"},
+        {"id": "S3", "label": "TL-03 · Trích xuất Camera hành lang CAM-02 & đầu ngõ CAM-04"},
+        {"id": "S4", "label": "TL-04 · Dự thảo Di chúc Quỹ Thiên An & Sao kê đại lý"},
+        {"id": "S5", "label": "TL-05 · Trích lục biên bản lời khai rạng sáng 14/04"},
+        {"id": "S6", "label": "TL-06 · Nhật ký truy cập Email văn phòng ngày 02/04"},
+        {"id": "P1", "label": "DT-01 · Tệp tin nhắn mật giải mã từ điện thoại (02/04)"},
     ],
 }
 

@@ -3396,6 +3396,153 @@ body.lights-flicker {
   100% { transform: scale(5.4); opacity: 0; }
 }
 
+/* Chế độ RUSH: Chạy lao thẳng vào ống kính + 4 cú đập cửa RẦM RẦM! */
+.horror-popup.mode-rush .hp-modal {
+  width: min(640px, 95vw);
+  border-width: 3px;
+}
+.horror-popup.is-open.mode-rush .hp-img-base {
+  animation: hpRushSprint 1.15s cubic-bezier(0.32, 0.05, 0.85, 0.35) forwards;
+}
+.horror-popup.is-open.mode-rush.is-rush-hit .hp-modal {
+  animation: hpDoorPound 0.72s steps(2, end) forwards;
+}
+.horror-popup.is-open.mode-rush.is-rush-hit .hp-img-base {
+  animation: hpRushImpactZoom 0.72s ease-out forwards;
+}
+.horror-popup.is-open.mode-rush.is-rush-hit .hp-flash {
+  animation: hpStrobeHard 0.55s steps(2, end) forwards;
+}
+body.horror-shake-hard {
+  animation: horrorShakeHard 0.14s linear infinite;
+}
+
+@keyframes hpRushSprint {
+  0% { transform: scale(1.02) translateY(6px); filter: brightness(0.45) contrast(1.4); }
+  25% { transform: scale(1.08) translate(-5px, -3px); filter: brightness(0.62) contrast(1.5); }
+  50% { transform: scale(1.16) translate(6px, 4px); filter: brightness(0.75) contrast(1.55); }
+  75% { transform: scale(1.28) translate(-7px, -5px); filter: brightness(0.92) contrast(1.65); }
+  100% { transform: scale(1.45) translate(0, 0); filter: brightness(1.08) contrast(1.75); }
+}
+@keyframes hpRushImpactZoom {
+  0% { transform: scale(1.48); filter: contrast(1.9) brightness(1.15); }
+  25% { transform: scale(1.62) translate(-12px, 8px); filter: contrast(2.0) saturate(0.2); }
+  50% { transform: scale(1.54) translate(14px, -9px); }
+  75% { transform: scale(1.68) translate(-10px, -6px); }
+  100% { transform: scale(1.60); filter: contrast(1.8) brightness(0.85); }
+}
+@keyframes hpDoorPound {
+  0% { transform: scale(1.12) translate(-14px, 10px) rotate(-2deg); }
+  22% { transform: scale(0.96) translate(15px, -11px) rotate(2deg); }
+  45% { transform: scale(1.10) translate(-12px, -8px) rotate(-1.5deg); }
+  68% { transform: scale(0.98) translate(12px, 9px) rotate(1.5deg); }
+  88% { transform: scale(1.06) translate(0, 0); opacity: 1; }
+  100% { transform: scale(0.95); opacity: 0; }
+}
+@keyframes hpStrobeHard {
+  0% { background: rgba(255, 255, 255, 0.72); opacity: 1; }
+  20% { background: rgba(220, 12, 12, 0.58); opacity: 1; }
+  40% { background: rgba(0, 0, 0, 0.1); opacity: 0; }
+  60% { background: rgba(255, 40, 32, 0.6); opacity: 1; }
+  80% { background: rgba(255, 255, 255, 0.45); opacity: 0.85; }
+  100% { opacity: 0; }
+}
+@keyframes horrorShakeHard {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-8px, 6px); }
+  50% { transform: translate(9px, -7px); }
+  75% { transform: translate(-7px, -5px); }
+  100% { transform: translate(6px, 7px); }
+}
+
+/* ==========================================================================
+   ANIMATION KHI HOÀN THÀNH 3/3 BẢNG DÂY ĐỎ (TAB 04 -> PHÁ KHÓA HẦM KHO)
+   ========================================================================== */
+.cork-stage.is-solved-surge {
+  box-shadow: 0 0 0 2px rgba(73, 197, 182, 0.85), 0 0 48px rgba(229, 57, 46, 0.55);
+  animation: boardSurgePulse 1.6s ease-out;
+}
+.board-solved-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, rgba(16, 4, 6, 0.78), rgba(4, 9, 11, 0.9));
+  animation: bsfxFade 2.15s ease forwards;
+  pointer-events: none;
+}
+.bsfx-ring {
+  position: absolute;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  border: 3px solid var(--teal);
+  box-shadow: 0 0 28px rgba(73, 197, 182, 0.75);
+  animation: bsfxExpand 1.15s cubic-bezier(0.16, 0.9, 0.25, 1) forwards;
+}
+.bsfx-card {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 26px;
+  background: rgba(8, 16, 19, 0.96);
+  border: 2px solid var(--teal);
+  border-radius: 4px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 36px rgba(73, 197, 182, 0.4);
+  text-align: center;
+  animation: bsfxSlam 0.42s cubic-bezier(0.16, 0.96, 0.24, 1) forwards;
+}
+.bsfx-kicker {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  color: var(--teal);
+}
+.bsfx-card strong {
+  font-family: var(--f-display);
+  font-size: clamp(20px, 3vw, 28px);
+  color: #fff;
+  letter-spacing: 0.04em;
+}
+.bsfx-card span:last-child {
+  font-size: 12.5px;
+  color: #f3c892;
+}
+.cellar-section.is-just-unlocked {
+  animation: cellarUnlockGlow 2s ease-out;
+}
+
+@keyframes boardSurgePulse {
+  0% { filter: brightness(1.6) saturate(1.4); }
+  35% { filter: brightness(1.18); }
+  100% { filter: brightness(1); }
+}
+@keyframes bsfxExpand {
+  0% { transform: scale(0.4); opacity: 1; }
+  100% { transform: scale(5.6); opacity: 0; }
+}
+@keyframes bsfxSlam {
+  0% { transform: scale(1.45); opacity: 0; }
+  70% { transform: scale(0.96); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes bsfxFade {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes cellarUnlockGlow {
+  0% { box-shadow: 0 0 0 3px var(--teal), 0 0 50px rgba(73, 197, 182, 0.65); }
+  100% { box-shadow: none; }
+}
+
+
 
 
 

@@ -629,16 +629,48 @@
         }, ci * 1500);
       });
     },
+    cutAmbientFor: function (ms) {
+      // Kỹ thuật "Im lặng chết chóc" (Dead-Silence Drop): ngắt tiếng mưa 400ms ngay trước cú jumpscare để khuếch đại độ giật mình
+      if (!enabled || !ctx) return;
+      var dur = Math.max(200, Math.min(2500, Number(ms) || 450)) / 1000;
+      var now = ctx.currentTime;
+      if (rainGain) {
+        var prevRain = roomMode === 'interrogate' ? 0.075 : 0.14;
+        rainGain.gain.cancelScheduledValues(now);
+        rainGain.gain.setValueAtTime(0.0005, now);
+        rainGain.gain.setValueAtTime(0.0005, now + dur);
+        rainGain.gain.linearRampToValueAtTime(prevRain, now + dur + 0.8);
+      }
+      if (droneGain) {
+        droneGain.gain.cancelScheduledValues(now);
+        droneGain.gain.setValueAtTime(0.0005, now);
+        droneGain.gain.setValueAtTime(0.0005, now + dur);
+        droneGain.gain.linearRampToValueAtTime(0.032, now + dur + 0.8);
+      }
+    },
+    playBoardSolvedChord: function () {
+      // Hợp âm mở khóa hầm kho đầy kịch tính khi nối đủ 3/3 dây đỏ
+      tone(73.42, 0.9, 'sine', 0.36, 55);
+      noiseBurst(0.24, 'bandpass', 950, 260, 0.22);
+      [293.66, 349.23, 440.0, 587.33].forEach(function (f, idx) {
+        setTimeout(function () {
+          tone(f, 0.85, idx % 2 === 0 ? 'triangle' : 'sine', 0.14);
+        }, idx * 75);
+      });
+    },
     playScareClip: function (variant) {
       if (!enabled) return;
       var map = {
+        rush: '/audio/scare_woman_rush.mp3',
+        bang: '/audio/scare_door_lock.mp3',
         lock: '/audio/scare_door_lock.mp3',
+        punish: '/audio/scare_wrong_punish.mp3',
         mirror: '/audio/scare_mirror_crack.mp3',
         door: '/audio/scare_cellar_knock.mp3',
         knock: '/audio/scare_cellar_knock.mp3',
         glitch: '/audio/scare_cellar_knock.mp3',
       };
-      var src = map[variant] || map.door;
+      var src = map[variant] || map.rush;
       try {
         if (!global.__hsScareCache) global.__hsScareCache = {};
         var el = global.__hsScareCache[src];
@@ -653,6 +685,50 @@
         var p = el.play();
         if (p && typeof p.catch === 'function') p.catch(function () {});
       } catch (e) {}
+    },
+    speakWithGeminiTts: async function (text, stylePrompt) {
+      // Tùy chọn nâng cao: nếu người dùng đã dán Gemini API Key trong ⚙, gọi trực tiếp Gemini 2.5 Flash TTS diễn xuất cảm xúc thật
+      if (!enabled) return false;
+      var apiKey = '';
+      try { apiKey = (localStorage.getItem('hs01_gemini_key') || '').trim(); } catch (e) {}
+      if (!apiKey) return false;
+      try {
+        var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=' + encodeURIComponent(apiKey);
+        var resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: (stylePrompt || 'Nói bằng giọng tiếng Việt tuyệt vọng, run rẩy, hoảng loạn:') + '\n' + text }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } },
+            },
+          }),
+        });
+        if (!resp.ok) return false;
+        var data = await resp.json();
+        var part = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0];
+        var inline = part && part.inlineData;
+        if (!inline || !inline.data) return false;
+        var bin = atob(inline.data);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        // Gemini TTS trả PCM 24kHz 16-bit mono -> phát thẳng qua Web Audio
+        var ac = ensureCtx();
+        if (!ac) return false;
+        var samples = bytes.length / 2;
+        var buf = ac.createBuffer(1, samples, 24000);
+        var ch = buf.getChannelData(0);
+        var dv = new DataView(bytes.buffer);
+        for (var s = 0; s < samples; s++) ch[s] = dv.getInt16(s * 2, true) / 32768;
+        var src = ac.createBufferSource();
+        src.buffer = buf;
+        src.connect(masterGain);
+        src.start();
+        return true;
+      } catch (e) {
+        return false;
+      }
     },
     getVoicemailAudio: function () {
       if (typeof Audio === 'undefined') return null;

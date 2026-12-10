@@ -482,13 +482,13 @@ def run_ledger_audit(receiver=None, operator=None, receipt_flag=None, custom_cod
         )
     elif len(matched_rows) > 9:
         msg = (
-            f"Biên dịch thành công nhưng điều kiện lọc ra tới {len(matched_rows)} giao dịch (dư giao dịch hợp lệ). "
-            "Hãy dùng toán tử 'and' để bắt ĐỒNG THỜI nguoi_nhan == \"Gia Hưng\" và co_phieu_nhap_kho == False!"
+            f"Điều kiện hiện tại lọc ra tới {len(matched_rows)} giao dịch (tổng {total_million} triệu — đang lẫn cả giao dịch hợp lệ!). "
+            "Hãy kiểm tra lại bảng 12 dòng phía trên và chú ý toán tử AND vs OR."
         )
     else:
         msg = (
-            f"Biên dịch thành công! Điều kiện hiện tại lọc ra {len(matched_rows)} giao dịch (tổng {total_million} triệu), "
-            "chưa khớp 9 lệnh rút ruột 1.800 triệu sang Gia Hưng không có phiếu nhập kho."
+            f"Điều kiện hiện tại lọc ra {len(matched_rows)} giao dịch (tổng {total_million} triệu), "
+            "chưa khớp đúng 1.800 triệu bị rút ruột. Quan sát lại đối tác nào có nhiều dòng 'Không phiếu' nhất trên bảng!"
         )
 
     return {
@@ -661,7 +661,7 @@ def check_connection(node_a, node_b):
     return (
         False,
         None,
-        "Hai tài liệu này chưa trực tiếp bác bỏ nhau. Hãy thử so: Pháp y ↔ Hóa đơn, Camera ↔ Lời khai, hoặc Di chúc ↔ Email.",
+        "Hai hồ sơ này chưa tạo thành cặp chứng cứ đối chứng trực tiếp. Hãy đối chiếu theo 3 trục: nguồn gốc thuốc, sự sai lệch thời gian, và kẻ biết trước hạn chót 14/04.",
     )
 
 
@@ -671,20 +671,20 @@ def evaluate_verdict(executor, mastermind, proofs):
     if executor != "lan":
         return (
             False,
-            "Chưa đúng người trực tiếp đổi viên thuốc & đặt loa giả ma. Đối chiếu CAM-02 (12 phút 08 giây) với lời khai 2–3 phút.",
+            "Chưa đúng người trực tiếp vào phòng đánh tráo thuốc! Hãy kiểm tra lại ai ở trong phòng tầng 2 lâu bất thường trên CAM-02 và đã bị khống chế qua tin nhắn P0.",
             None,
         )
     if mastermind != "hanh":
         return (
             False,
-            "Đúng người đổi thuốc, nhưng chưa đúng KẺ CHỦ MƯU đứng sau màn kịch bóng ma & bí mật tầng hầm. Hãy xem PY1, PY2, hóa đơn TL-02, SĐT 0907 334 417 và tệp giải mã P1.",
+            "Đúng người trực tiếp ra tay, nhưng chưa đúng KẺ CHỦ MƯU đứng sau giật dây! Hãy kiểm tra chủ sở hữu hóa đơn thuốc, SĐT tống tiền trong TL-05, người ở văn phòng lúc 14:10 ngày 02/04 và tin nhắn giải mã DT-01.",
             None,
         )
     matched = proof_set & MASTERMIND_KEY_PROOFS
     if len(matched) < 2:
         return (
             False,
-            "Người đổi thuốc và chủ mưu đã chính xác! Nhưng cần chọn đúng 2 chứng cứ trực tiếp buộc tội Nguyễn Thị Hạnh (TL-02 Hóa đơn Gia Hưng, TL-05 SĐT 0907 334 417, TL-06 Email 02/04, hoặc DT-01 Tin nhắn mật tầng hầm).",
+            "Người ra tay và kẻ chủ mưu đã chính xác! Nhưng 2 tài liệu bạn chọn chưa phải bằng chứng trực tiếp trói chặt kẻ chủ mưu (hãy chọn 2 tài liệu gắn liền trực tiếp với hóa đơn mua thuốc, SĐT tống tiền, nhật ký mở email hoặc tin nhắn mật 02/04).",
             None,
         )
     return True, "Chính xác tuyệt đối! Bạn đã giải oan sau 7 năm mưa giông và khép lại Hồ sơ số 01.", EPILOGUE
@@ -724,7 +724,7 @@ def decode_caesar_cipher(shift):
     else:
         msg = (
             f"Với bước dịch k = {k}, công thức chr((ord(ch) - 65 - {k}) % 26 + 65) ra '{decoded}' (chưa có nghĩa). "
-            "Gợi ý: Đếm số tiếng gõ kính trong đêm mưa (3 tiếng) rồi xoay đúng k = 3!"
+            "Gợi ý suy luận: đọc lại biên bản TL-01 xem đêm mưa có mấy nhịp gõ kính, rồi xoay đĩa đến khi dòng chữ hiện ra tiếng Việt có nghĩa!"
         )
     return {
         "solved": solved,
@@ -773,14 +773,14 @@ def verify_audio_filter(freq_hz, denoise):
         transcript = []
         hints = []
         if f < 760:
-            hints.append("tần số lọc đang quá trầm (lẫn ù mưa 50Hz — tăng lên vùng giọng nói ~800–850Hz)")
+            hints.append("tần số đang quá trầm (bị lấn bởi tiếng ù mưa — hãy tăng dần về dải trung giọng nói)")
         elif f > 880:
-            hints.append("tần số lọc đang quá chói (lẫn rít loa — giảm về vùng ~800–850Hz)")
+            hints.append("tần số đang quá chói (bị rít loa — hãy giảm dần về dải trung giọng nói)")
         if d < 68:
-            hints.append("khử nhiễu còn yếu (tăng lên khoảng 70–80%)")
+            hints.append("mức khử nhiễu còn thấp — hãy kéo mạnh tay hơn")
         elif d > 84:
-            hints.append("khử nhiễu quá mạnh làm méo giọng nói (hạ về khoảng 70–80%)")
-        msg = f"Độ rõ hiện tại: {clarity}% (SNR {snr_db:+.1f} dB) — chưa đủ tách giọng nói: " + "; ".join(hints) + "."
+            hints.append("khử nhiễu quá mạnh làm méo giọng — hãy giảm bớt lại")
+        msg = f"Độ rõ hiện tại: {clarity}% (SNR {snr_db:+.1f} dB) — chưa tách rõ giọng nói: " + "; ".join(hints) + "."
 
     return {
         "solved": solved,
@@ -825,11 +825,11 @@ def check_cellar_spot(spot_id):
 
 
 SCRAMBLED_LOGS = [
-    {"id": "L5", "time": "21:46", "mins": 21 * 60 + 46, "label": "CAM-04 · Xe Quốc Anh còn đậu đầu ngõ"},
-    {"id": "L1", "time": "14:04", "mins": 14 * 60 + 4, "label": "CAM-02 · Bà Lan vào phòng tầng 2 (12p08s)"},
-    {"id": "L3", "time": "20:17", "mins": 20 * 60 + 17, "label": "SIMULACRA · Tin nhắn tống tiền bé Nhi"},
-    {"id": "L2", "time": "18:20", "mins": 18 * 60 + 20, "label": "VOICEMAIL · Luật sư hẹn 09:00 ngày 14/04"},
-    {"id": "L4", "time": "21:15", "mins": 21 * 60 + 15, "label": "AUDIO · Loa 820Hz & lời gọi bé An"},
+    {"id": "L5", "time": "21:46", "mins": 21 * 60 + 46, "label": "CAM-04 · Xe 51G-448.12 dừng tắt đèn đầu ngõ"},
+    {"id": "L1", "time": "14:04", "mins": 14 * 60 + 4, "label": "CAM-02 · Cửa phòng tầng 2 mở trong 12 phút 08 giây"},
+    {"id": "L3", "time": "20:17", "mins": 20 * 60 + 17, "label": "DỮ LIỆU XÓA TẠM · Đoạn tin nhắn vỡ từ số lạ"},
+    {"id": "L2", "time": "18:20", "mins": 18 * 60 + 20, "label": "NHẬT KÝ GỌI · Hộp thư thoại từ Luật sư Trần Minh"},
+    {"id": "L4", "time": "21:15", "mins": 21 * 60 + 15, "label": "BĂNG GHI ÂM · Tín hiệu nhiễu phát ra từ tầng 2"},
 ]
 
 
