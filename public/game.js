@@ -95,8 +95,13 @@
     busyAsk: false,
     traces: [],
     progress: Object.assign(freshProgress(), loadJson(STORAGE_PROGRESS, {})),
-    gemini: loadJson(STORAGE_GEMINI, { apiKey: '', model: 'gemini-2.5-flash' }),
+    gemini: loadJson(STORAGE_GEMINI, { apiKey: '', model: 'gemini-3.5-flash-lite' }),
   };
+  if (!state.gemini || typeof state.gemini !== 'object') state.gemini = { apiKey: '', model: 'gemini-3.5-flash-lite' };
+  if (!state.gemini.model || /^gemini-2\./.test(state.gemini.model)) {
+    state.gemini.model = 'gemini-3.5-flash-lite';
+    saveJson(STORAGE_GEMINI, state.gemini);
+  }
   if (!Array.isArray(state.progress.highlights)) state.progress.highlights = [];
   if (!Array.isArray(state.progress.audioTranscript)) state.progress.audioTranscript = [];
   if (!Array.isArray(state.progress.cellarSpots)) state.progress.cellarSpots = [];
@@ -2673,7 +2678,7 @@
         links: state.progress.links.map(function (l) { return l.title; }),
         history: apiHistory,
         presented_clue: clue,
-        model: state.gemini.model || 'gemini-2.5-flash',
+        model: state.gemini.model || 'gemini-3.5-flash-lite',
       }, headers);
 
       if (res.notice) hist.push({ role: 'notice', text: res.notice });
@@ -2727,7 +2732,7 @@
       var headers = {};
       if (state.gemini.apiKey && state.gemini.apiKey.trim()) headers['x-gemini-key'] = state.gemini.apiKey.trim();
       var res = await apiRequest('/api/hint', 'POST', {
-        model: state.gemini.model || 'gemini-2.5-flash',
+        model: state.gemini.model || 'gemini-3.5-flash-lite',
         progress: {
           hotspots: state.progress.hotspots,
           caesar_solved: state.progress.caesarSolved,
@@ -2908,7 +2913,7 @@
     function openGemini() {
       closeSettings();
       $('#geminiKeyInput').value = state.gemini.apiKey || '';
-      $('#geminiModelSelect').value = state.gemini.model || 'gemini-2.5-flash';
+      $('#geminiModelSelect').value = state.gemini.model || 'gemini-3.5-flash-lite';
       $('#geminiTestStatus').hidden = true;
       gModal.showModal();
     }

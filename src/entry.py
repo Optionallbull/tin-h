@@ -53,11 +53,11 @@ VALID_CLUE_IDS = set(DOC_MAP.keys()) | set(HOTSPOT_MAP.keys()) | {"P0", "T1", "P
 VALID_BOARD_IDS = set(DOC_MAP.keys())
 VALID_SUSPECT_IDS = {suspect["id"] for suspect in SUSPECTS}
 ALLOWED_MODELS = {
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-3.5-pro",
 }
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 STOP_WORDS = set(
     "ban minh toi cau em anh chi ong ba co chu cho hoi la cua khong hay mot nhung "
