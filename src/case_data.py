@@ -739,8 +739,9 @@ def public_case_payload(gemini_server_ready=False):
         "verdict_options": VERDICT_OPTIONS,
         "gemini_server_ready": bool(gemini_server_ready),
         "allowed_models": [
-            {"id": "gemini-3.5-flash-lite", "label": "Gemini 3.5 Flash-Lite (Khuyên dùng)"},
-            {"id": "gemini-3.5-flash", "label": "Gemini 3.5 Flash"},
-            {"id": "gemini-3.5-pro", "label": "Gemini 3.5 Pro"},
+            {"id": "gemini-4-hydrogen", "label": "Gemini 4 Hydrogen (Mặc định · Tự chuyển khi 429)"},
+            {"id": "gemini-3.5-flash-lite", "label": "Gemini 3.5 Flash-Lite (Quota cao)"},
+            {"id": "gemini-3.1-flash-lite", "label": "Gemini 3.1 Flash-Lite (15 RPM · 500 RPD)"},
+            {"id": "gemma-3-27b-it", "label": "Gemma 3 27B (30 RPM · 14.400 RPD)"},
         ],
     }

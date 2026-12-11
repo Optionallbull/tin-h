@@ -95,11 +95,11 @@
     busyAsk: false,
     traces: [],
     progress: Object.assign(freshProgress(), loadJson(STORAGE_PROGRESS, {})),
-    gemini: loadJson(STORAGE_GEMINI, { apiKey: '', model: 'gemini-3.5-flash-lite' }),
+    gemini: loadJson(STORAGE_GEMINI, { apiKey: '', model: 'gemini-4-hydrogen' }),
   };
-  if (!state.gemini || typeof state.gemini !== 'object') state.gemini = { apiKey: '', model: 'gemini-3.5-flash-lite' };
-  if (!state.gemini.model || /^gemini-2\./.test(state.gemini.model)) {
-    state.gemini.model = 'gemini-3.5-flash-lite';
+  if (!state.gemini || typeof state.gemini !== 'object') state.gemini = { apiKey: '', model: 'gemini-4-hydrogen' };
+  if (['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemma-3-27b-it'].indexOf(state.gemini.model) === -1) {
+    state.gemini.model = 'gemini-4-hydrogen';
     saveJson(STORAGE_GEMINI, state.gemini);
   }
   if (!Array.isArray(state.progress.highlights)) state.progress.highlights = [];
@@ -2678,7 +2678,7 @@
         links: state.progress.links.map(function (l) { return l.title; }),
         history: apiHistory,
         presented_clue: clue,
-        model: state.gemini.model || 'gemini-3.5-flash-lite',
+        model: state.gemini.model || 'gemini-4-hydrogen',
       }, headers);
 
       if (res.notice) hist.push({ role: 'notice', text: res.notice });
@@ -2732,7 +2732,7 @@
       var headers = {};
       if (state.gemini.apiKey && state.gemini.apiKey.trim()) headers['x-gemini-key'] = state.gemini.apiKey.trim();
       var res = await apiRequest('/api/hint', 'POST', {
-        model: state.gemini.model || 'gemini-3.5-flash-lite',
+        model: state.gemini.model || 'gemini-4-hydrogen',
         progress: {
           hotspots: state.progress.hotspots,
           caesar_solved: state.progress.caesarSolved,
@@ -2913,7 +2913,7 @@
     function openGemini() {
       closeSettings();
       $('#geminiKeyInput').value = state.gemini.apiKey || '';
-      $('#geminiModelSelect').value = state.gemini.model || 'gemini-3.5-flash-lite';
+      $('#geminiModelSelect').value = state.gemini.model || 'gemini-4-hydrogen';
       $('#geminiTestStatus').hidden = true;
       gModal.showModal();
     }

@@ -53,11 +53,18 @@ VALID_CLUE_IDS = set(DOC_MAP.keys()) | set(HOTSPOT_MAP.keys()) | {"P0", "T1", "P
 VALID_BOARD_IDS = set(DOC_MAP.keys())
 VALID_SUSPECT_IDS = {suspect["id"] for suspect in SUSPECTS}
 ALLOWED_MODELS = {
+    "gemini-4-hydrogen",
     "gemini-3.5-flash-lite",
-    "gemini-3.5-flash",
-    "gemini-3.5-pro",
+    "gemini-3.1-flash-lite",
+    "gemma-3-27b-it",
 }
-DEFAULT_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_MODEL = "gemini-4-hydrogen"
+FALLBACK_MODEL_CHAIN = (
+    "gemini-4-hydrogen",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemma-3-27b-it",
+)
 
 STOP_WORDS = set(
     "ban minh toi cau em anh chi ong ba co chu cho hoi la cua khong hay mot nhung "
@@ -1059,10 +1066,9 @@ def build_gemini_prompt(suspect_id, clues, links, presented_clue=""):
     )
 
 
-async def call_gemini_api(api_key, model, system_prompt, history, question, presented_clue=""):
-    """Gọi trực tiếp Google Gemini REST API từ Cloudflare Python Worker."""
-    safe_model = model if model in ALLOWED_MODELS else DEFAULT_MODEL
+async def _single_gemini_request(api_key, safe_model, system_prompt, history, question, presented_clue=""):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{safe_model}:generateContent"
+    is_gemma = safe_model.startswith("gemma-")
 
     contents = []
     for item in history[-6:]:
@@ -1076,16 +1082,22 @@ async def call_gemini_api(api_key, model, system_prompt, history, question, pres
     user_turn = question.strip()
     if presented_clue:
         user_turn = f"[Đặt chứng cứ {presented_clue} lên bàn thẩm vấn] {user_turn}"
+    if is_gemma and system_prompt:
+        if contents and contents[0]["role"] == "user":
+            contents[0]["parts"][0]["text"] = f"[CHỈ DẪN NHẬP VAI]\n{system_prompt}\n\n[CÂU HỎI]\n{contents[0]['parts'][0]['text']}"
+        else:
+            user_turn = f"[CHỈ DẪN NHẬP VAI]\n{system_prompt}\n\n[CÂU HỎI]\n{user_turn}"
     contents.append({"role": "user", "parts": [{"text": user_turn}]})
 
     payload = {
-        "system_instruction": {"parts": [{"text": system_prompt}]},
         "contents": contents,
         "generationConfig": {
             "temperature": 0.72,
             "maxOutputTokens": 280,
         },
     }
+    if not is_gemma and system_prompt:
+        payload["system_instruction"] = {"parts": [{"text": system_prompt}]}
 
     response = await fetch(
         url,
@@ -1107,17 +1119,46 @@ async def call_gemini_api(api_key, model, system_prompt, history, question, pres
                 err_msg = f"Gemini HTTP {status}: {detail[:160]}"
         except ValueError:
             pass
-        return None, err_msg
+        return None, err_msg, status
 
     parsed = json.loads(raw_text)
     candidates = parsed.get("candidates") or []
     if not candidates:
-        return None, "Gemini không trả về nội dung phản hồi."
+        return None, "Gemini không trả về nội dung phản hồi.", status
     parts = candidates[0].get("content", {}).get("parts") or []
     text_out = "".join(str(p.get("text", "")) for p in parts).strip()
     if not text_out:
-        return None, "Phản hồi từ Gemini bị trống."
-    return text_out, None
+        return None, "Phản hồi từ Gemini bị trống.", status
+    return text_out, None, status
+
+
+async def call_gemini_api(api_key, model, system_prompt, history, question, presented_clue="", fallback_api_key=""):
+    """Gọi Google Gemini REST API từ Cloudflare Python Worker kèm tự động chuyển model khi gặp 429/404."""
+    primary = model if model in ALLOWED_MODELS else DEFAULT_MODEL
+    candidates = [primary] + [m for m in FALLBACK_MODEL_CHAIN if m != primary]
+    keys = [api_key]
+    if fallback_api_key and fallback_api_key != api_key:
+        keys.append(fallback_api_key)
+
+    last_err = "Không thể kết nối Gemini AI."
+    for key in keys:
+        auth_failed = False
+        for cand_model in candidates:
+            text_out, err_msg, status = await _single_gemini_request(
+                key, cand_model, system_prompt, history, question, presented_clue
+            )
+            if text_out and not err_msg:
+                return text_out, None, cand_model
+            last_err = err_msg or last_err
+            if status in (401, 403):
+                auth_failed = True
+                break
+            if status in (404, 429, 500, 502, 503, 504):
+                continue
+            break
+        if not auth_failed:
+            break
+    return None, last_err, primary
 
 
 def get_server_gemini_key(env):
@@ -1373,13 +1414,16 @@ class Default(WorkerEntrypoint):
                         "tuyệt đối KHÔNG tiết lộ thẳng đáp án hay mã PIN 1404."
                     )
                     q = f"Tiến độ hiện tại: {json.dumps(progress, ensure_ascii=False)}. Gợi ý gốc hệ thống: {fallback_hint}"
-                    ans, g_err = await call_gemini_api(api_key, model, sys_p, [], q)
+                    ans, g_err, used_model = await call_gemini_api(
+                        api_key, model, sys_p, [], q, fallback_api_key=server_key
+                    )
                     if ans and not g_err:
                         return reply({
                             "hint": ans,
                             "mode": "gemini",
+                            "model": used_model,
                             "python_trace": {
-                                "function": "call_gemini_api(role='advisor')",
+                                "function": f"call_gemini_api(role='advisor', model='{used_model}')",
                                 "concepts": "async fetch, JSON, Gemini REST",
                                 "result": "GEMINI_HINT",
                             },
@@ -1405,18 +1449,19 @@ class Default(WorkerEntrypoint):
             if not api_key:
                 return reply({"ok": False, "message": "Chưa có Gemini API Key để kiểm tra."}, 400)
             try:
-                text_out, g_err = await call_gemini_api(
+                text_out, g_err, used_model = await call_gemini_api(
                     api_key=api_key,
                     model=model,
                     system_prompt="Bạn là trợ lý xác nhận kết nối. Trả lời đúng 1 câu tiếng Việt ngắn gọn.",
                     history=[],
                     question="Trả lời đúng chữ: Kết nối Gemini AI sẵn sàng cho phòng thẩm vấn.",
+                    fallback_api_key=server_key,
                 )
                 if g_err:
                     return reply({"ok": False, "message": g_err}, 200)
                 return reply({
                     "ok": True,
-                    "model": model if model in ALLOWED_MODELS else DEFAULT_MODEL,
+                    "model": used_model,
                     "message": text_out,
                 })
             except Exception as exc:
@@ -1453,33 +1498,34 @@ class Default(WorkerEntrypoint):
                         links=[str(x) for x in links if isinstance(x, str)],
                         presented_clue=presented_clue,
                     )
-                    answer, g_err = await call_gemini_api(
+                    answer, g_err, used_model = await call_gemini_api(
                         api_key=api_key,
                         model=model,
                         system_prompt=sys_prompt,
                         history=history if isinstance(history, list) else [],
                         question=question,
                         presented_clue=presented_clue,
+                        fallback_api_key=server_key,
                     )
                     if answer:
                         pressure = "cracking" if presented_clue in {"S2", "S3", "S5", "S6", "P0", "T1", "P1", "F1", "F2", "F3", "PY1", "PY2", "PY3", "C1", "A1", "CL1", "CL2", "CL3"} else "tense"
                         return reply({
                             "answer": answer,
                             "mode": "gemini",
-                            "model": model if model in ALLOWED_MODELS else DEFAULT_MODEL,
+                            "model": used_model,
                             "pressure": pressure,
                             "notice": "",
                             "contradiction": detect_contradiction(suspect_id, pressure, clues, presented_clue),
                             "ai_xray": {
                                 "engine": "gemini",
-                                "model": model if model in ALLOWED_MODELS else DEFAULT_MODEL,
+                                "model": used_model,
                                 "tokens": tokenize_vi(question)[:12],
                                 "prompt_chars": len(sys_prompt),
                                 "clues_injected": clues[:10],
                                 "guardrails": "Anti-spoiler + Roleplay Persona + Exact Forensic Numbers",
                             },
                             "python_trace": {
-                                "function": f"build_gemini_prompt('{suspect_id}') -> call_gemini_api()",
+                                "function": f"build_gemini_prompt('{suspect_id}') -> call_gemini_api('{used_model}')",
                                 "concepts": "Prompt Engineering, async fetch, JSON",
                                 "result": "GEMINI_REPLY",
                             },
